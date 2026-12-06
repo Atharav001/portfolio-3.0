@@ -1,32 +1,9 @@
 import React, { useCallback, useRef, useEffect } from 'react';
 import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ArrowDown, ArrowUpRight, FileText } from 'lucide-react';
+import { ArrowDown, FileText } from 'lucide-react';
 import { useTextScramble } from '../hooks/useTextScramble';
 import ChatWidget from './ChatWidget';
 import './Hero.css';
-
-// Proof shown in the first screen. Every number comes from a published
-// project result or certificate; each chip links to its evidence.
-const PROOF = [
-  {
-    value: '30/30',
-    label: 'correct routing actions',
-    source: 'WhatsApp Message Router',
-    href: '/projects/hybrid-multimodal-whatsapp-router.html',
-  },
-  {
-    value: '374',
-    label: 'papers in a local research agent',
-    source: 'Agentic Deep Research',
-    href: '/projects/deep-research.html',
-  },
-  {
-    value: '#323',
-    label: 'of 1,983 on the leaderboard',
-    source: 'HackerRank Orchestrate',
-    href: '/projects/hybrid-multimodal-whatsapp-router.html',
-  },
-];
 
 const RESUME_URL = '/Atharav Narang.pdf';
 
@@ -112,21 +89,6 @@ const Hero = () => {
               </motion.div>
             </div>
 
-            <motion.ul variants={itemVariants} className="hero-proof" aria-label="Selected results">
-              {PROOF.map((item) => (
-                <li key={item.value + item.source}>
-                  <a className="hero-proof-chip" href={item.href}>
-                    <span className="hero-proof-value">{item.value}</span>
-                    <span className="hero-proof-text">
-                      <span className="hero-proof-label">{item.label}</span>
-                      <span className="hero-proof-source">
-                        {item.source} <ArrowUpRight size={12} aria-hidden="true" />
-                      </span>
-                    </span>
-                  </a>
-                </li>
-              ))}
-            </motion.ul>
           </div>
         </motion.div>
       </div>

@@ -134,54 +134,6 @@ html.light-theme .status-dot,
 
 .hero-badge-short { display: none; }
 
-/* Proof chips: one line of evidence under the CTAs */
-.hero-proof {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.75rem;
-  margin-top: 1.6rem;
-  padding: 0;
-  list-style: none;
-}
-
-.hero-proof-chip {
-  display: flex;
-  align-items: center;
-  gap: 0.9rem;
-  height: 100%;
-  padding: 0.85rem 1rem;
-  border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--bg-card);
-  color: inherit;
-  text-decoration: none;
-  transition: border-color var(--transition-fast), transform var(--transition-fast);
-}
-
-.hero-proof-chip:hover { border-color: var(--border-light); transform: translateY(-2px); }
-.hero-proof-chip:focus-visible { outline: 2px solid var(--accent-lime); outline-offset: 3px; }
-
-.hero-proof-value {
-  flex-shrink: 0;
-  font-size: clamp(1.4rem, 2vw, 1.85rem);
-  font-weight: 750;
-  letter-spacing: -0.02em;
-  color: var(--accent-lime);
-  font-variant-numeric: tabular-nums;
-}
-
-.hero-proof-text { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; }
-.hero-proof-label { font-size: 0.9rem; line-height: 1.3; color: var(--text-primary); }
-.hero-proof-source {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.02em;
-  color: var(--text-secondary);
-}
-
 @media (max-width: 959px) {
   .hero-lower { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
 }
@@ -239,8 +191,6 @@ html.light-theme .status-dot,
   .hero-badge-full { display: none; }
   .hero-badge-short { display: inline; }
 
-  .hero-proof { grid-template-columns: 1fr; gap: 0.55rem; margin-top: 1.25rem; }
-  .hero-proof-chip { padding: 0.7rem 0.9rem; }
 
   .hero-description-container {
     background: var(--bg-card);
