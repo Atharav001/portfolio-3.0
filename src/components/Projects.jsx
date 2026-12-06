@@ -1,4 +1,4 @@
-import React, { createRef, useMemo, useRef, useState } from 'react';
+import React, { createRef, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, X } from 'lucide-react';
@@ -55,16 +55,39 @@ const buildTitles = {
   precicast: 'PreciCast',
 };
 
+// Progressive reveal: the image stays blurred and slightly zoomed until it has
+// loaded AND scrolled into view, then resolves with one scan-line sweep.
 const ProjectImage = ({ project, className = '' }) => {
   const base = project.image.split('/').pop().replace(/\.(png|jpe?g)$/i, '');
+  const ref = useRef(null);
+  const [loaded, setLoaded] = useState(false);
+  const [seen, setSeen] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    // A cached image may finish before React attaches onLoad.
+    const img = el.querySelector('img');
+    const raf = requestAnimationFrame(() => { if (img?.complete && img.naturalWidth) setLoaded(true); });
+    if (!('IntersectionObserver' in window)) {
+      const raf2 = requestAnimationFrame(() => setSeen(true));
+      return () => { cancelAnimationFrame(raf); cancelAnimationFrame(raf2); };
+    }
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setSeen(true); io.disconnect(); }
+    }, { rootMargin: '0px 0px -12% 0px', threshold: 0.15 });
+    io.observe(el);
+    return () => { cancelAnimationFrame(raf); io.disconnect(); };
+  }, []);
+
   return (
-    <picture className={className}>
+    <picture ref={ref} className={`work-progressive ${loaded && seen ? 'is-ready' : ''} ${className}`.trim()}>
       <source
         srcSet={`/assets/optimized/${base}-mobile.webp 800w, /assets/optimized/${base}.webp 1600w`}
         sizes="(max-width: 720px) 90vw, 52vw"
         type="image/webp"
       />
-      <img src={`/assets/optimized/${base}.jpg`} alt={`${project.title} project preview`} loading="lazy" />
+      <img src={`/assets/optimized/${base}.jpg`} alt={`${project.title} project preview`} loading="lazy" onLoad={() => setLoaded(true)} />
     </picture>
   );
 };
