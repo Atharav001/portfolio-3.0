@@ -61,76 +61,90 @@ export default function CosmicBackground({ theme = 'dark' }) {
   const themeRef = useRef(theme);
 
   // ---------------------------------------------------------------------------
-  // Energy ball. While the pointer is on the page the tubes follow it exactly
-  // as before (original behaviour). When the pointer leaves the window, the
-  // tubes rush to a point just inside where it left and race around it in
-  // tight, precessing orbits with pulsing light, forming an energy ball.
-  // They follow the pointer again the moment it comes back.
+  // Away mode. While the pointer is on the page the tubes follow it exactly as
+  // before (original behaviour). When the pointer leaves the window, the tubes
+  // glide to the screen corner nearest to where it left and keep "idling"
+  // there: the same loose drift they have under a still cursor, only bigger,
+  // brighter and slowly breathing. The page dims a little and a soft light
+  // pool follows the tubes (the .away-veil layer). Everything returns to
+  // normal the moment the pointer comes back.
   // ---------------------------------------------------------------------------
   const pointerRef = useRef({ x: 0, y: 0, seen: false });
-  const ballRef = useRef({ active: false, x: 0, y: 0 });
+  const awayRef = useRef({ active: false, x: 0, y: 0, since: 0 });
+  const veilRef = useRef(null);
 
-  const installEnergyBall = (inst) => {
+  const installAwayMode = (inst) => {
     const three = inst?.three;
     const tubes = inst?.tubes;
     if (!three || !tubes) return;
     const follow = three.onBeforeRender;
     const baseIntensity = () => (themeRef.current === 'dark' ? 240 : 235);
+    const palette = () => {
+      const list = themeRef.current === 'light' ? LIGHT_PALETTES : DARK_PALETTES;
+      return list[colorIndexRef.current % list.length];
+    };
     const baseLerp = tubes.options?.lerp;
     let wasActive = false;
 
     three.onBeforeRender = (frame) => {
-      const ball = ballRef.current;
-      if (!ball.active) {
+      const away = awayRef.current;
+      const veil = veilRef.current;
+      if (!away.active) {
         if (wasActive) {
           tubes.setLightsIntensity?.(baseIntensity());
+          tubes.setLightsColors?.(palette().lights);
           if (baseLerp !== undefined) tubes.options.lerp = baseLerp;
           wasActive = false;
         }
         follow(frame);
         return;
       }
-      wasActive = true;
-      // tubes follow tighter while orbiting, so the circles stay crisp
-      if (baseLerp !== undefined) tubes.options.lerp = Math.max(baseLerp, 0.78);
       const { wWidth, wHeight, width, height } = three.size;
       if (!width || !height) { follow(frame); return; }
-      const perPx = wWidth / width;
+      if (!wasActive) {
+        // colour shift: the lights take the brighter tube colours
+        tubes.setLightsColors?.([...palette().tubes, palette().lights[0]]);
+        wasActive = true;
+      }
+      // a slower follow makes the trip to the corner a glide, not a jump
+      if (baseLerp !== undefined) tubes.options.lerp = 0.12;
       const t = frame.elapsed;
-      // ball centre in world units
-      const cx = (ball.x / width - 0.5) * wWidth;
-      const cy = -(ball.y / height - 0.5) * wHeight;
-      // fast orbit on an ellipse whose axis keeps rotating, so the trails
-      // cross each other and read as a sphere of racing light
-      const radius = 88 * perPx * (1 + 0.16 * Math.sin(t * 3.3));
-      const angle = t * 11 + Math.sin(t * 2.1) * 1.4;
-      const tilt = t * 1.6;
-      const ex = Math.cos(angle) * radius;
-      const ey = Math.sin(angle) * radius * 0.5;
-      tubes.target.x = cx + ex * Math.cos(tilt) - ey * Math.sin(tilt);
-      tubes.target.y = cy + ex * Math.sin(tilt) + ey * Math.cos(tilt);
-      // pulsing glow
-      tubes.setLightsIntensity?.(baseIntensity() * (1.35 + 0.45 * Math.sin(t * 6.5)));
+      // exaggerated idle drift: two slow, out-of-phase waves per axis
+      const A = Math.min(width, height) * 0.075;
+      const px = away.x + A * (Math.sin(t * 0.7) + 0.55 * Math.sin(t * 1.9 + 1.3));
+      const py = away.y + A * (0.8 * Math.cos(t * 0.9) + 0.45 * Math.sin(t * 2.3));
+      tubes.target.x = (px / width - 0.5) * wWidth;
+      tubes.target.y = -(py / height - 0.5) * wHeight;
+      // breathing light, brighter than normal
+      tubes.setLightsIntensity?.(baseIntensity() * (1.45 + 0.35 * Math.sin(t * 2.2)));
+      if (veil) {
+        veil.style.setProperty('--gx', `${px}px`);
+        veil.style.setProperty('--gy', `${py}px`);
+      }
       tubes.update(frame);
     };
   };
 
   useEffect(() => {
+    const setAway = (on) => veilRef.current?.classList.toggle('is-on', on);
     const onMove = (e) => {
       pointerRef.current = { x: e.clientX, y: e.clientY, seen: true };
-      ballRef.current.active = false;
+      if (awayRef.current.active) { awayRef.current.active = false; setAway(false); }
     };
     const onLeave = () => {
       const p = pointerRef.current;
-      if (!p.seen) return;
+      if (!p.seen || !tubesInstance.current) return;
       const w = window.innerWidth;
       const h = window.innerHeight;
-      // rest just inside where the pointer left, fully on screen
-      ballRef.current = {
+      // rest near the corner closest to where the pointer left
+      awayRef.current = {
         active: true,
-        x: Math.min(Math.max(p.x, w * 0.12), w * 0.88),
-        y: Math.min(Math.max(p.y, h * 0.16), h * 0.84),
+        x: p.x < w / 2 ? w * 0.13 : w * 0.87,
+        y: p.y < h / 2 ? h * 0.2 : h * 0.8,
       };
+      veilRef.current?.style.setProperty('--gx', `${p.x}px`);
+      veilRef.current?.style.setProperty('--gy', `${p.y}px`);
+      setAway(true);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
     document.documentElement.addEventListener('mouseleave', onLeave);
@@ -173,7 +187,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
               },
             },
           });
-          installEnergyBall(tubesInstance.current);
+          installAwayMode(tubesInstance.current);
           setIsWebGLReady(true);
         }
       } catch (err) {
@@ -257,6 +271,8 @@ export default function CosmicBackground({ theme = 'dark' }) {
   }, [cycleNextPalette]);
 
   return (
+    <>
+    <div ref={veilRef} className="away-veil" aria-hidden="true" />
     <div className="cosmic-background-wrapper" aria-hidden="true">
       {/* Dynamic Aurora Ambient Mesh */}
       <div className={`aurora-mesh ${theme === 'light' ? 'light-mode' : ''}`} />
@@ -267,5 +283,6 @@ export default function CosmicBackground({ theme = 'dark' }) {
         className={`cosmic-canvas ${isWebGLReady ? 'ready' : 'hidden'}`}
       />
     </div>
+    </>
   );
 }
