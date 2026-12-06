@@ -13,6 +13,26 @@ const paintShape = (x, y, radius, phase = 0) => `polygon(${Array.from({ length: 
   return `${x + Math.cos(angle) * radius * edge}px ${y + Math.sin(angle) * radius * edge}px`;
 }).join(',')})`;
 
+// Navigation items in page order. "Home" is the logo on desktop and a list
+// item in the mobile menu. Work points at #projects so old links still work.
+const NAV_ITEMS = [
+  { label: 'Home', id: 'home', desktop: false },
+  { label: 'Work', id: 'projects', desktop: true },
+  { label: 'About', id: 'about', desktop: true },
+  { label: 'Experience', id: 'experience', desktop: true },
+  { label: 'Contact', id: 'contact', desktop: true },
+];
+
+// Page sections in order → the nav item that should be active.
+const SPY_SECTIONS = [
+  { id: 'projects', label: 'Work' },
+  { id: 'about', label: 'About' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'more-projects', label: 'Work' },
+  { id: 'outside-work', label: 'About' },
+  { id: 'contact', label: 'Contact' },
+];
+
 const Navbar = ({ onThemeChange }) => {
   const [activeTab, setActiveTab] = useState('Home');
   const [scrolled, setScrolled] = useState(false);
@@ -110,29 +130,30 @@ const Navbar = ({ onThemeChange }) => {
   };
 
   useEffect(() => {
-    const handleScroll = () => {
+    // Reading-line scroll-spy: the active item is the last tracked section
+    // whose top has passed 35% of the viewport. Sections without a nav item
+    // (more-projects, outside-work) map to the item they belong under.
+    let frame = 0;
+    const update = () => {
+      frame = 0;
       setScrolled(window.scrollY > 25);
-
-      const sections = ['home', 'about', 'experience', 'projects', 'outside-work', 'contact'];
-      let maxVisible = 0;
-      let current = '';
-
-      for (const section of sections) {
-        const element = document.getElementById(section);
-        if (element) {
-          const rect = element.getBoundingClientRect();
-          const visibleHeight = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
-          if (visibleHeight > maxVisible && visibleHeight > 0) {
-            maxVisible = visibleHeight;
-            current = section === 'outside-work' ? 'Outside Work' : section.charAt(0).toUpperCase() + section.slice(1);
-          }
-        }
+      const doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
+        setActiveTab('Contact');
+        return;
       }
-
-      if (current) {
-        setActiveTab(current);
+      const line = window.innerHeight * 0.35;
+      let current = 'Home';
+      for (const { id, label } of SPY_SECTIONS) {
+        const element = document.getElementById(id);
+        if (element && element.getBoundingClientRect().top <= line) current = label;
       }
+      setActiveTab(current);
     };
+    const handleScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
 
     const lenis = window.__lenis;
     if (lenis) {
@@ -142,6 +163,7 @@ const Navbar = ({ onThemeChange }) => {
     }
 
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       if (lenis) {
         lenis.off('scroll', handleScroll);
       } else {
@@ -166,13 +188,11 @@ const Navbar = ({ onThemeChange }) => {
     };
   }, [isMobileMenuOpen]);
 
-  const links = ['Home', 'About', 'Experience', 'Projects', 'Outside Work', 'Contact'];
-
   const scrollToSection = (e, link) => {
     e.preventDefault();
     setActiveTab(link);
     setIsMobileMenuOpen(false);
-    const targetId = link === 'Outside Work' ? 'outside-work' : link.toLowerCase();
+    const targetId = NAV_ITEMS.find((item) => item.label === link)?.id || 'home';
     const element = document.getElementById(targetId);
     if (element) {
       const lenis = window.__lenis;
@@ -252,10 +272,10 @@ const Navbar = ({ onThemeChange }) => {
 
           {/* Desktop Navigation Links */}
           <nav className="navbar-links-section" aria-label="Primary navigation">
-            {links.map((link) => (
+            {NAV_ITEMS.filter((item) => item.desktop).map(({ label: link, id }) => (
               <a
                 key={link}
-                href={`#${link === 'Outside Work' ? 'outside-work' : link.toLowerCase()}`}
+                href={`#${id}`}
                 className={`nav-link interactive-tag ${activeTab === link ? 'active' : ''}`}
                 onClick={(e) => scrollToSection(e, link)}
               >
@@ -352,12 +372,12 @@ const Navbar = ({ onThemeChange }) => {
 
               {/* Numbered Staggered Navigation Links */}
               <nav className="mobile-nav-links" aria-label="Mobile Navigation">
-                {links.map((link, index) => {
+                {NAV_ITEMS.map(({ label: link, id }, index) => {
                   const isActive = activeTab === link;
                   return (
                     <motion.a
                       key={link}
-                      href={`#${link === 'Outside Work' ? 'outside-work' : link.toLowerCase()}`}
+                      href={`#${id}`}
                       className={`mobile-nav-link ${isActive ? 'active' : ''}`}
                       onClick={(e) => scrollToSection(e, link)}
                       variants={linkItemVariants}

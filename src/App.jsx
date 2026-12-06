@@ -9,7 +9,7 @@ import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
 import Experience from './components/Experience';
-import Projects from './components/Projects';
+import Projects, { MoreProjects } from './components/Projects';
 import OutsideWork from './components/OutsideWork';
 import Contact from './components/Contact';
 import CosmicBackground from './components/CosmicBackground';
@@ -147,16 +147,15 @@ function App() {
       <Navbar activeTheme={theme} onThemeChange={setTheme} />
 
       <main id="main-content">
+        {/* Order follows visitor attention: proof first, then the person,
+            then supporting detail, then the ask. */}
         <Hero />
         <SectionDivider />
-        <About />
-        <SectionDivider />
-        <Experience />
-        <SectionDivider />
         <Projects />
-        <SectionDivider />
+        <About />
+        <Experience />
+        <MoreProjects />
         <OutsideWork />
-        <SectionDivider />
         <Contact />
       </main>
 
