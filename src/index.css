@@ -488,3 +488,51 @@ html.light-theme .glow-surface,
   :is(a, button):hover .roll-char,
   :is(a, button):focus-visible .roll-char { transform: none; }
 }
+
+/* =============================================================================
+   Cursor spotlight dot grid (CursorGrid.jsx)
+   ============================================================================= */
+@property --grid-r {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 220px;
+}
+
+.cursor-grid {
+  --cx: -999px;
+  --cy: -999px;
+  --grid-r: 220px;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-canvas, -1);
+  pointer-events: none;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.16) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(circle var(--grid-r) at var(--cx) var(--cy), #000 0%, rgba(0, 0, 0, 0.35) 45%, transparent 100%);
+  mask-image: radial-gradient(circle var(--grid-r) at var(--cx) var(--cy), #000 0%, rgba(0, 0, 0, 0.35) 45%, transparent 100%);
+  opacity: 0;
+  transition: opacity 0.6s var(--ease-out);
+}
+
+html.light-theme .cursor-grid,
+:root[data-theme="light"] .cursor-grid {
+  background-image: radial-gradient(circle, rgba(20, 40, 30, 0.22) 1px, transparent 1.4px);
+}
+
+.cursor-grid.is-active { opacity: 1; }
+
+/* Resting cursor: the spotlight slowly breathes wider and back */
+.cursor-grid.is-resting { animation: cursor-grid-breathe 3.2s var(--ease-in-out) infinite alternate; }
+
+@keyframes cursor-grid-breathe {
+  from { --grid-r: 220px; }
+  to { --grid-r: 320px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor-grid.is-resting { animation: none; }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cursor-grid { display: none; }
+}
