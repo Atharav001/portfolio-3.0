@@ -6,6 +6,7 @@ import { projectsData } from '../data/projects';
 import WorkflowVisual from './WorkflowVisual';
 import { useModalFocus } from '../hooks/useModalFocus';
 import './Projects.css';
+import SplitReveal from './SplitReveal';
 
 // Order: strongest result first.
 const featuredSlugs = [
@@ -72,7 +73,7 @@ const SectionHeading = ({ eyebrow, title, description, id }) => (
   <header className="work-section-heading">
     <span className="work-section-eyebrow">{eyebrow}</span>
     <div className="work-section-heading-row">
-      <h2 id={id}>{title}</h2>
+      <SplitReveal id={id} segments={[{ text: title }]} />
       <p>{description}</p>
     </div>
   </header>

@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import MomentsStrip from './MomentsStrip/MomentsStrip';
 import './OutsideWork.css';
+import SplitReveal from './SplitReveal';
 
 const sports = [
   { name: 'Table tennis', icon: '/assets/sports/table-tennis.svg' },
@@ -18,7 +19,7 @@ export default function OutsideWork() {
       <header className="outside-work-heading">
         <span className="outside-work-eyebrow">05 / BEYOND CODE</span>
         <div className="outside-work-heading-row">
-          <h2 id="outside-work-title">Beyond code</h2>
+          <SplitReveal id="outside-work-title" segments={[{ text: 'Beyond code' }]} />
           <motion.div
             className="outside-work-line"
             initial={{ opacity: 0, y: 12 }}

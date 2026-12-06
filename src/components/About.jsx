@@ -1,6 +1,7 @@
 import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
+import SplitReveal from './SplitReveal';
 import './About.css';
 
 const reveal = {
@@ -33,15 +34,14 @@ const About = () => (
 
       <div className="about-grid">
         <div className="about-content-layout">
-          <motion.h2
+          <SplitReveal
             id="about-title"
             className="about-statement"
-            {...reveal}
-            transition={{ duration: 0.6, ease }}
-          >
-            I ship a baseline, measure it, and{' '}
-            <span className="about-statement-accent">write down where it fails.</span>
-          </motion.h2>
+            segments={[
+              { text: 'I ship a baseline, measure it, and ' },
+              { text: 'write down where it fails.', className: 'about-statement-accent' },
+            ]}
+          />
 
           <motion.div className="about-body" {...reveal} transition={{ duration: 0.6, delay: 0.1, ease }}>
             <p>

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUp, ArrowUpRight, Check, Copy, FileText, Mail, MapPin } from 'lucide-react';
 import './Contact.css';
+import SplitReveal from './SplitReveal';
 
 const EMAIL = 'atharavnarang05@gmail.com';
 const RESUME_URL = '/Atharav Narang.pdf';
@@ -51,10 +52,14 @@ const Contact = () => {
           <span className="about-label-text">Contact</span>
         </div>
 
-        <motion.h2 id="contact-title" className="contact-huge-title" {...reveal} transition={{ duration: 0.6, ease }}>
-          Hiring for a SWE or AI role?
-          <span className="contact-title-accent"> Let&apos;s talk.</span>
-        </motion.h2>
+        <SplitReveal
+          id="contact-title"
+          className="contact-huge-title"
+          segments={[
+            { text: 'Hiring for a SWE or AI role? ' },
+            { text: "Let's talk.", className: 'contact-title-accent' },
+          ]}
+        />
 
         <div className="contact-layout">
           <motion.div className="contact-email-card" {...reveal} transition={{ duration: 0.6, ease }}>

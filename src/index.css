@@ -425,3 +425,18 @@ html.light-theme .glow-surface,
   .work-build-visual::after,
   .btn-primary::after { display: none; }
 }
+
+/* Word-by-word heading reveal (SplitReveal.jsx) */
+.split-word {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+  /* room for descenders (g, y, p) inside the mask */
+  padding-bottom: 0.12em;
+  margin-bottom: -0.12em;
+}
+
+.split-word-inner {
+  display: inline-block;
+  will-change: transform;
+}
