@@ -1,13 +1,13 @@
-import React, { useRef, useState } from 'react';
+import React, { createRef, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from 'framer-motion';
 import { ArrowRight, ArrowUpRight, X } from 'lucide-react';
 import { projectsData } from '../data/projects';
 import WorkflowVisual from './WorkflowVisual';
 import { useModalFocus } from '../hooks/useModalFocus';
 import './Projects.css';
 
-// Order: strongest proof first (matches the hero's proof chips).
+// Order: strongest result first.
 const featuredSlugs = [
   'hybrid-multimodal-whatsapp-router',
   'deep-research',
@@ -18,8 +18,8 @@ const featuredSlugs = [
 // Portfolio 3.0 is this site itself, so listing it here is circular.
 const hiddenFromGrid = ['portfolio-v3'];
 
-// Card copy. "context" and "decision" come from each project's own notes
-// and artifacts in src/data/projects.js and /assets.
+// Card copy. "context" comes from each project's own notes and artifacts in
+// src/data/projects.js and /assets.
 const showcase = {
   'debiased-multimodal-pipeline': {
     title: 'Two-Step Claim Review',
@@ -27,7 +27,6 @@ const showcase = {
     context: 'Hackathon build',
     scope: 'Image + claim evaluation',
     outcome: '65% claim-status accuracy on the published set (30% baseline); 20% severity accuracy',
-    decision: 'Separate observation from judgment: one model describes the photos without seeing the claim, a second decides.',
   },
   'hybrid-multimodal-whatsapp-router': {
     title: 'WhatsApp Message Router',
@@ -35,7 +34,6 @@ const showcase = {
     context: 'Solo · 24-hour hackathon build',
     scope: 'Text, image + voice routing',
     outcome: '30/30 correct actions on a labelled sample · ranked #323 of 1,983',
-    decision: 'The LLM handles ambiguous judgment; Python handles facts and safety — and a final gate can always override the model.',
   },
   'deep-research': {
     title: 'Agentic Deep Research',
@@ -43,9 +41,10 @@ const showcase = {
     context: 'Personal research project',
     scope: '374 papers, hybrid retrieval',
     outcome: 'Cited synthesis with parallel evaluation, running fully on local hardware',
-    decision: 'Fuse keyword (BM25) and vector (FAISS) search, then check each claim against the source it cites.',
   },
 };
+
+const FEATURED = featuredSlugs.map((slug) => projectsData.find((project) => project.slug === slug)).filter(Boolean);
 
 const buildTitles = {
   'ai-support-triage': 'AI Support Triage',
@@ -79,13 +78,28 @@ const SectionHeading = ({ eyebrow, title, description, id }) => (
   </header>
 );
 
-const FeaturedCard = ({ project, index, onImage }) => {
+// Sticky stacking cards. As the next card slides over this one, this card
+// recedes (scales down, darkens, lifts slightly) so the stack reads as depth.
+const FeaturedCard = ({ project, index, total, cardRef, nextRef, onImage }) => {
   const detail = showcase[project.slug];
+  const reduceMotion = useReducedMotion();
+  const isLast = index === total - 1;
+  const { scrollYProgress } = useScroll({ target: nextRef, offset: ['start end', 'start start'] });
+  const covered = useTransform(scrollYProgress, (v) => (isLast || reduceMotion ? 0 : v));
+  const scale = useTransform(covered, [0, 1], [1, 0.94]);
+  const y = useTransform(covered, [0, 1], [0, -14]);
+  const shade = useTransform(covered, [0, 1], [0, 0.55]);
+  const [isCovered, setIsCovered] = useState(false);
+  useMotionValueEvent(covered, 'change', (v) => setIsCovered(v > 0.6));
+
   return (
     <motion.article
-      className={`work-showcase-card work-tone-${index + 1}`}
-      style={{ '--stack-index': index }}
+      ref={cardRef}
+      className={`work-showcase-card work-tone-${index + 1}${isCovered ? ' is-covered' : ''}`}
+      style={{ '--stack-index': index, scale, y, transformOrigin: 'top center' }}
+      aria-hidden={isCovered || undefined}
     >
+      <motion.span className="work-stack-shade" style={{ opacity: shade }} aria-hidden="true" />
       <div className="work-showcase-copy">
         <div className="work-showcase-topline">
           <span>{detail.source}</span>
@@ -97,7 +111,6 @@ const FeaturedCard = ({ project, index, onImage }) => {
           <div><dt>Context</dt><dd>{detail.context}</dd></div>
           <div><dt>Scope</dt><dd>{detail.scope}</dd></div>
           <div className="work-fact-wide"><dt>Result</dt><dd>{detail.outcome}</dd></div>
-          <div className="work-fact-wide work-fact-decision"><dt>Key decision</dt><dd>{detail.decision}</dd></div>
         </dl>
         <div className="work-showcase-actions">
           <a className="work-case-study-link" href={`/projects/${project.slug}.html`} aria-label={`Read the ${detail.title} case study`}>
@@ -199,7 +212,8 @@ export default function Projects() {
   const imageDialogRef = useRef(null);
   useModalFocus(imageDialogRef, Boolean(selectedImage), () => setSelectedImage(null));
 
-  const featured = featuredSlugs.map((slug) => projectsData.find((project) => project.slug === slug)).filter(Boolean);
+  const featured = FEATURED;
+  const cardRefs = useMemo(() => FEATURED.map(() => createRef()), []);
 
   return (
     <section id="projects" className="projects-section" aria-labelledby="selected-work-title">
@@ -216,6 +230,9 @@ export default function Projects() {
             key={project.id}
             project={project}
             index={index}
+            total={featured.length}
+            cardRef={cardRefs[index]}
+            nextRef={cardRefs[index + 1] || cardRefs[index]}
             onImage={setSelectedImage}
           />
         ))}
