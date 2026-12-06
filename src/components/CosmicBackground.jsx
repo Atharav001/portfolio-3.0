@@ -144,7 +144,11 @@ export default function CosmicBackground({ theme = 'dark' }) {
 
   // Initialize tubes effect once on mount
   useEffect(() => {
-    const useStaticBackground = window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 768px), (pointer: coarse)').matches;
+    // Static backdrop for reduced motion, touch/small screens, Data Saver, and
+    // low-memory devices (the WebGL chunk is ~190 KB gzipped plus GPU work).
+    const conn = navigator.connection;
+    const lowEnd = Boolean(conn?.saveData) || (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 2);
+    const useStaticBackground = lowEnd || window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 768px), (pointer: coarse)').matches;
     if (useStaticBackground) return;
 
     let isCancelled = false;

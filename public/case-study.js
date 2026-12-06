@@ -151,8 +151,10 @@
   // Counts the leading number of a metric ("65%", "30/30", "2.204 mm") from 0.
   function countUp(el) {
     var original = el.textContent;
-    var m = /^(\d+(?:\.\d+)?)(.*)$/.exec(original.trim());
+    var m = /^(\d[\d,]*(?:\.\d+)?)(.*)$/.exec(original.trim());
     if (!m) return;
+    var grouped = m[1].indexOf(',') !== -1;
+    m[1] = m[1].replace(/,/g, '');
     var target = parseFloat(m[1]);
     var decimals = (m[1].split('.')[1] || '').length;
     var suffix = m[2];
@@ -163,7 +165,8 @@
       if (start === null) start = t;
       var p = Math.min(1, (t - start) / duration);
       var eased = 1 - Math.pow(1 - p, 3);
-      el.textContent = (target * eased).toFixed(decimals) + suffix;
+      var n = target * eased;
+      el.textContent = (grouped ? Math.round(n).toLocaleString('en-US') : n.toFixed(decimals)) + suffix;
       if (p < 1) requestAnimationFrame(step); else el.textContent = original;
     }
     requestAnimationFrame(step);

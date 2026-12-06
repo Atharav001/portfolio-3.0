@@ -49,7 +49,8 @@ for (const project of projectsData) {
   await writeFile(join(projectDir, `${project.slug}.html`), projectPage(project));
 }
 
-const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[`${site}/`, ...projectsData.map((project) => `${site}${seoPath(project)}`)].map((url) => `  <url><loc>${escapeHtml(url)}</loc></url>`).join('\n')}\n</urlset>\n`;
+const lastmod = new Date().toISOString().slice(0, 10);
+const sitemap = `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${[`${site}/`, ...projectsData.map((project) => `${site}${seoPath(project)}`)].map((url) => `  <url><loc>${escapeHtml(url)}</loc><lastmod>${lastmod}</lastmod></url>`).join('\n')}\n</urlset>\n`;
 await writeFile(join(dist, 'sitemap.xml'), sitemap);
 const llms = `# Atharav Narang\n\n> Software engineering portfolio by Atharav Narang, a B.Tech Computer Science student at Manipal Institute of Technology, Bengaluru.\n\nThe site contains original project case studies. Results and limitations should be read together; prototype metrics are not production guarantees.\n\n## Project case studies\n\n${projectsData.map((project) => `- [${project.title}](${site}${seoPath(project)}): ${plain(project.description)}`).join('\n')}\n\n## Contact and profiles\n\n- [Portfolio](${site}/)\n- [GitHub](https://github.com/Atharav001)\n- [LinkedIn](https://www.linkedin.com/in/atharav-narang-132b74273/)\n`;
 await writeFile(join(dist, 'llms.txt'), llms);
