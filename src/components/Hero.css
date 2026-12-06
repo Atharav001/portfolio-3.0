@@ -112,13 +112,31 @@ html.light-theme .status-dot,
 .hero-role-title {
   position: relative;
   display: block;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 1rem;
-  background: var(--hero-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
   text-shadow: none !important;
+}
+
+/* Name letters lift toward the cursor (--p set per letter in Hero.jsx) */
+.hero-letter {
+  display: inline-block;
+  transform: translateY(calc(var(--p, 0) * -14px)) scale(calc(1 + var(--p, 0) * 0.05));
+  transform-origin: 50% 85%;
+  transition: transform 0.35s var(--ease-out);
+}
+
+/* Surname gradient, sliced per letter so it stays continuous across the
+   word: each letter paints the full-width gradient (--lw) shifted by its
+   own offset (--lx). */
+.hero-role-title .hero-letter {
+  background: var(--hero-gradient);
+  background-size: var(--lw, 6em) 100%;
+  background-position: calc(var(--lx, 0px) * -1) 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-letter { transition: none; transform: none; }
 }
 
 .hero-role-line {
