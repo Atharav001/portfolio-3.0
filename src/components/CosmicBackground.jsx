@@ -1,43 +1,57 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import './CosmicBackground.css';
 
-// Palettes for the hero tubes (cycled by clicking empty space). All stay in
-// the site's green/lime family so the effect never pulls the page off-brand.
+// Palettes for the tubes (cycled by clicking empty space)
 const DARK_PALETTES = [
   // 0: Emerald & lime (default)
   {
     tubes: ['#10b981', '#065f46', '#34d399'],
-    lights: ['#c5ff41', '#10b981', '#34d399', '#065f46'],
+    lights: ['#c5ff41', '#10b981', '#f46c38', '#065f46'],
   },
-  // 1: Neon lime
+  // 1: Cosmic Violet & Electric Cyan
+  {
+    tubes: ['#6366f1', '#4338ca', '#818cf8'],
+    lights: ['#06b6d4', '#a855f7', '#3b82f6', '#4338ca'],
+  },
+  // 2: Cyber Sunset (Coral + Amber + Rose)
+  {
+    tubes: ['#f46c38', '#c2410c', '#fb923c'],
+    lights: ['#f43f5e', '#fbbf24', '#f97316', '#991b1b'],
+  },
+  // 3: Neon Toxic Lime & Emerald
   {
     tubes: ['#c5ff41', '#84cc16', '#10b981'],
-    lights: ['#c5ff41', '#a3e635', '#10b981', '#3f6212'],
+    lights: ['#06b6d4', '#c5ff41', '#10b981', '#3b82f6'],
   },
-  // 2: Teal & aqua
+  // 4: Royal Purple & Magenta
   {
-    tubes: ['#14b8a6', '#0f766e', '#5eead4'],
-    lights: ['#c5ff41', '#2dd4bf', '#22d3ee', '#115e59'],
+    tubes: ['#ec4899', '#9333ea', '#3b82f6'],
+    lights: ['#a855f7', '#ec4899', '#3b82f6', '#06b6d4'],
   },
 ];
 
-// Light theme renders the canvas inverted (see CosmicBackground.css), which
-// keeps hue and flips lightness: these greens come out as deep greens on white.
 const LIGHT_PALETTES = [
+  // 0: Vibrant Electric Violet & Sapphire
   {
-    tubes: ['#10b981', '#065f46', '#34d399'],
-    lights: ['#c5ff41', '#10b981', '#34d399', '#065f46'],
+    tubes: ['#7c3aed', '#2563eb', '#06b6d4'],
+    lights: ['#9333ea', '#3b82f6', '#0284c7', '#6366f1'],
   },
+  // 1: Emerald & Cyan Glow
   {
-    tubes: ['#84cc16', '#4d7c0f', '#10b981'],
-    lights: ['#a3e635', '#10b981', '#65a30d', '#14532d'],
+    tubes: ['#059669', '#0d9488', '#10b981'],
+    lights: ['#10b981', '#047857', '#06b6d4', '#0f766e'],
+  },
+  // 2: Radiant Sunset & Warm Crimson
+  {
+    tubes: ['#ea580c', '#dc2626', '#f97316'],
+    lights: ['#f97316', '#ef4444', '#f59e0b', '#b91c1c'],
+  },
+  // 3: Deep Royal Indigo
+  {
+    tubes: ['#2563eb', '#4f46e5', '#7c3aed'],
+    lights: ['#3b82f6', '#6366f1', '#a855f7', '#1d4ed8'],
   },
 ];
-
-// Idle motion: when the pointer hasn't moved for this long (or is outside
-// the hero), the tubes drift in a slow figure-eight on the hero's right
-// side, away from the text, instead of freezing into a blob.
-const IDLE_AFTER_MS = 1500;
 
 export default function CosmicBackground({ theme = 'dark' }) {
   const canvasRef = useRef(null);
@@ -45,71 +59,87 @@ export default function CosmicBackground({ theme = 'dark' }) {
   const [isWebGLReady, setIsWebGLReady] = useState(false);
   const colorIndexRef = useRef(0);
   const themeRef = useRef(theme);
-  const lastMoveRef = useRef(-Infinity);
-  const pointerInHeroRef = useRef(false);
-  const [awayFromHero, setAwayFromHero] = useState(false);
-  const [parked, setParked] = useState(false);
 
-  // Replace the library's per-frame target logic: follow the pointer while it
-  // is active inside the hero, otherwise run the idle figure-eight.
-  const installIdleMotion = (inst) => {
+  // ---------------------------------------------------------------------------
+  // Energy ball. While the pointer is on the page the tubes follow it exactly
+  // as before (original behaviour). When the pointer leaves the window, the
+  // tubes rush to a point just inside where it left and race around it in
+  // tight, precessing orbits with pulsing light, forming an energy ball.
+  // They follow the pointer again the moment it comes back.
+  // ---------------------------------------------------------------------------
+  const pointerRef = useRef({ x: 0, y: 0, seen: false });
+  const ballRef = useRef({ active: false, x: 0, y: 0 });
+
+  const installEnergyBall = (inst) => {
     const three = inst?.three;
     const tubes = inst?.tubes;
     if (!three || !tubes) return;
-    const followPointer = three.onBeforeRender;
+    const follow = three.onBeforeRender;
+    const baseIntensity = () => (themeRef.current === 'dark' ? 240 : 235);
+    const baseLerp = tubes.options?.lerp;
+    let wasActive = false;
+
     three.onBeforeRender = (frame) => {
-      const idle = !pointerInHeroRef.current || performance.now() - lastMoveRef.current > IDLE_AFTER_MS;
-      if (!idle) {
-        followPointer(frame);
+      const ball = ballRef.current;
+      if (!ball.active) {
+        if (wasActive) {
+          tubes.setLightsIntensity?.(baseIntensity());
+          if (baseLerp !== undefined) tubes.options.lerp = baseLerp;
+          wasActive = false;
+        }
+        follow(frame);
         return;
       }
-      const { wWidth, wHeight, width } = three.size;
-      const perPx = width ? wWidth / width : 0;
+      wasActive = true;
+      // tubes follow tighter while orbiting, so the circles stay crisp
+      if (baseLerp !== undefined) tubes.options.lerp = Math.max(baseLerp, 0.78);
+      const { wWidth, wHeight, width, height } = three.size;
+      if (!width || !height) { follow(frame); return; }
+      const perPx = wWidth / width;
       const t = frame.elapsed;
-      tubes.target.x = wWidth * 0.2 + 330 * perPx * Math.cos(t * 0.45);
-      tubes.target.y = wHeight * 0.03 + 170 * perPx * Math.sin(t * 0.9);
+      // ball centre in world units
+      const cx = (ball.x / width - 0.5) * wWidth;
+      const cy = -(ball.y / height - 0.5) * wHeight;
+      // fast orbit on an ellipse whose axis keeps rotating, so the trails
+      // cross each other and read as a sphere of racing light
+      const radius = 88 * perPx * (1 + 0.16 * Math.sin(t * 3.3));
+      const angle = t * 11 + Math.sin(t * 2.1) * 1.4;
+      const tilt = t * 1.6;
+      const ex = Math.cos(angle) * radius;
+      const ey = Math.sin(angle) * radius * 0.5;
+      tubes.target.x = cx + ex * Math.cos(tilt) - ey * Math.sin(tilt);
+      tubes.target.y = cy + ex * Math.sin(tilt) + ey * Math.cos(tilt);
+      // pulsing glow
+      tubes.setLightsIntensity?.(baseIntensity() * (1.35 + 0.45 * Math.sin(t * 6.5)));
       tubes.update(frame);
     };
   };
 
-  // Track pointer activity (and whether it is over the hero)
   useEffect(() => {
-    const hero = document.getElementById('home');
     const onMove = (e) => {
-      lastMoveRef.current = performance.now();
-      const r = hero?.getBoundingClientRect();
-      pointerInHeroRef.current = Boolean(r && e.clientY >= r.top && e.clientY <= r.bottom);
+      pointerRef.current = { x: e.clientX, y: e.clientY, seen: true };
+      ballRef.current.active = false;
     };
-    const onLeave = () => { pointerInHeroRef.current = false; };
+    const onLeave = () => {
+      const p = pointerRef.current;
+      if (!p.seen) return;
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      // rest just inside where the pointer left, fully on screen
+      ballRef.current = {
+        active: true,
+        x: Math.min(Math.max(p.x, w * 0.12), w * 0.88),
+        y: Math.min(Math.max(p.y, h * 0.16), h * 0.84),
+      };
+    };
     window.addEventListener('pointermove', onMove, { passive: true });
-    document.documentElement.addEventListener('pointerleave', onLeave);
+    document.documentElement.addEventListener('mouseleave', onLeave);
+    window.addEventListener('blur', onLeave);
     return () => {
       window.removeEventListener('pointermove', onMove);
-      document.documentElement.removeEventListener('pointerleave', onLeave);
+      document.documentElement.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('blur', onLeave);
     };
-  }, []);
-
-  // Keep the tubes in the hero: fade out once the hero is mostly scrolled
-  // away, then park the canvas off-screen so the library's own
-  // IntersectionObserver pauses rendering (no GPU work behind other
-  // sections). Reverse on the way back.
-  useEffect(() => {
-    const hero = document.getElementById('home');
-    if (!hero) return undefined;
-    let parkTimer = 0;
-    const io = new IntersectionObserver(([entry]) => {
-      const away = entry.intersectionRatio < 0.18;
-      clearTimeout(parkTimer);
-      if (away) {
-        setAwayFromHero(true);
-        parkTimer = setTimeout(() => setParked(true), 700);
-      } else {
-        setParked(false);
-        requestAnimationFrame(() => setAwayFromHero(false));
-      }
-    }, { threshold: [0, 0.18, 0.4] });
-    io.observe(hero);
-    return () => { io.disconnect(); clearTimeout(parkTimer); };
   }, []);
 
   // Initialize tubes effect once on mount
@@ -139,7 +169,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
               },
             },
           });
-          installIdleMotion(tubesInstance.current);
+          installEnergyBall(tubesInstance.current);
           setIsWebGLReady(true);
         }
       } catch (err) {
@@ -230,7 +260,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
       {/* Interactive WebGL Canvas */}
       <canvas
         ref={canvasRef}
-        className={`cosmic-canvas ${isWebGLReady ? 'ready' : 'hidden'}${awayFromHero ? ' is-away' : ''}${parked ? ' is-parked' : ''}`}
+        className={`cosmic-canvas ${isWebGLReady ? 'ready' : 'hidden'}`}
       />
     </div>
   );

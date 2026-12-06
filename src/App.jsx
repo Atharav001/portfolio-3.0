@@ -16,7 +16,6 @@ import CosmicBackground from './components/CosmicBackground';
 import GrainOverlay from './components/GrainOverlay';
 import RotatingWindmill from './components/RotatingWindmill';
 import usePointerGlow from './hooks/usePointerGlow';
-import CursorGrid from './components/CursorGrid';
 
 // Reusable cinematic animated section divider with rotating windmill badge
 const SectionDivider = () => (
@@ -125,7 +124,6 @@ function App() {
 
       {/* Cosmic Procedural Rays & Aurora Background */}
       <CosmicBackground theme={theme} />
-      <CursorGrid />
       <GrainOverlay />
       <Navbar activeTheme={theme} onThemeChange={setTheme} />
 

@@ -28,18 +28,6 @@
   opacity: 0;
 }
 
-/* Tubes belong to the hero: fade out when it scrolls away, then move the
-   canvas off-screen so the WebGL loop pauses (see CosmicBackground.jsx). */
-.cosmic-canvas.is-away,
-html.light-theme .cosmic-canvas.is-away,
-:root[data-theme="light"] .cosmic-canvas.is-away {
-  opacity: 0;
-}
-
-.cosmic-canvas.is-parked {
-  transform: translateX(-200vw);
-}
-
 /* In Light Theme: invert canvas so empty black space becomes pure white (100% white multiplication = 100% pure white background) */
 html.light-theme .cosmic-canvas,
 body.light-theme .cosmic-canvas,
