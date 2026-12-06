@@ -87,7 +87,7 @@ const FeaturedCard = ({ project, index, total, cardRef, nextRef, onImage }) => {
   const { scrollYProgress } = useScroll({ target: nextRef, offset: ['start end', 'start start'] });
   const covered = useTransform(scrollYProgress, (v) => (isLast || reduceMotion ? 0 : v));
   const scale = useTransform(covered, [0, 1], [1, 0.94]);
-  const y = useTransform(covered, [0, 1], [0, -6]);
+  const y = useTransform(covered, [0, 1], [0, -10]);
   const shade = useTransform(covered, [0, 1], [0, 0.55]);
   const [isCovered, setIsCovered] = useState(false);
   useMotionValueEvent(covered, 'change', (v) => setIsCovered(v > 0.6));
