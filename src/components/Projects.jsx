@@ -13,6 +13,9 @@ const featuredSlugs = [
   'deep-research',
 ];
 
+// Projects that keep their case-study page but are not shown in the grid.
+const hiddenFromGrid = [];
+
 const showcase = {
   'debiased-multimodal-pipeline': {
     title: 'Two-Step Claim Review',
@@ -159,21 +162,41 @@ const BuildCard = ({ project, index }) => (
   </motion.article>
 );
 
+// Smaller projects, placed later on the page (after Experience) so the
+// strongest work is seen first.
+export function MoreProjects() {
+  const more = projectsData.filter((project) => !featuredSlugs.includes(project.slug) && !hiddenFromGrid.includes(project.slug));
+  return (
+    <section id="more-projects" className="projects-section work-builds" aria-labelledby="things-built-title">
+      <SectionHeading
+        eyebrow="04 / MORE PROJECTS"
+        title="More projects"
+        id="things-built-title"
+        description="Smaller tools and apps, each built to solve a practical problem."
+      />
+      <div className="work-build-grid">
+        {more.map((project, index) => (
+          <BuildCard key={project.id} project={project} index={index} />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 export default function Projects() {
   const [selectedImage, setSelectedImage] = useState(null);
   const imageDialogRef = useRef(null);
   useModalFocus(imageDialogRef, Boolean(selectedImage), () => setSelectedImage(null));
 
   const featured = featuredSlugs.map((slug) => projectsData.find((project) => project.slug === slug)).filter(Boolean);
-  const more = projectsData.filter((project) => !featuredSlugs.includes(project.slug));
 
   return (
     <section id="projects" className="projects-section" aria-labelledby="selected-work-title">
       <SectionHeading
-        eyebrow="03 / PROJECTS"
-        title="SELECTED WORK"
+        eyebrow="01 / SELECTED WORK"
+        title="Selected work"
         id="selected-work-title"
-        description="A closer look at the systems I’ve designed, built, and evaluated."
+        description="Three systems I designed, built, and measured — with the results and the limits."
       />
 
       <div className="work-showcase-stack">
@@ -185,20 +208,6 @@ export default function Projects() {
             onImage={setSelectedImage}
           />
         ))}
-      </div>
-
-      <div id="builds" className="work-builds" aria-labelledby="things-built-title">
-        <SectionHeading
-          eyebrow="MORE PROJECTS"
-          title="THINGS I BUILT"
-          id="things-built-title"
-          description="Small tools, experiments, and apps made to solve practical problems."
-        />
-        <div className="work-build-grid">
-          {more.map((project, index) => (
-            <BuildCard key={project.id} project={project} index={index} />
-          ))}
-        </div>
       </div>
 
       {createPortal(

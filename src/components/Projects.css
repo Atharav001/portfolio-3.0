@@ -27,10 +27,10 @@
 
 .work-section-heading h2 {
   max-width: 900px;
-  font-size: clamp(3.3rem, 7vw, 6.6rem);
-  font-weight: 850;
-  letter-spacing: -0.09em;
-  line-height: 0.91;
+  font-size: clamp(3rem, 6vw, 5.6rem);
+  font-weight: 800;
+  letter-spacing: -0.035em; /* was -0.09em: letters collided */
+  line-height: 0.95;
   text-wrap: balance;
 }
 
@@ -110,7 +110,7 @@
   color: var(--work-ink);
   font-size: clamp(2.7rem, 4.7vw, 5.4rem);
   font-weight: 780;
-  letter-spacing: -0.085em;
+  letter-spacing: -0.04em;
   line-height: 0.95;
   text-wrap: balance;
 }
@@ -359,6 +359,7 @@
 }
 
 .work-builds { padding-top: 2.25rem; scroll-margin-top: 6rem; }
+.projects-section.work-builds { padding-top: 6rem; }
 .work-builds .work-section-heading { margin-bottom: 2.8rem; }
 
 .work-build-grid {
@@ -521,7 +522,7 @@ html.light-theme .work-build-status i,
   color: var(--work-ink);
   font-size: clamp(1.65rem, 2.35vw, 2.6rem);
   font-weight: 800;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.03em;
   line-height: 1;
 }
 
