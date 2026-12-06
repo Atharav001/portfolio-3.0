@@ -146,8 +146,6 @@ const BuildCard = ({ project, index }) => (
       <span className="work-project-window work-build-window">
         <span className="work-project-window-bar" aria-hidden="true">
           <span className="work-window-controls"><i /><i /><i /></span>
-          <span>{project.tabTag}</span>
-          <span className="work-window-label">PROJECT SNAPSHOT</span>
         </span>
         <ProjectImage project={project} />
       </span>
