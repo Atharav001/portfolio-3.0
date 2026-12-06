@@ -21,8 +21,8 @@ export default function MomentsStrip() {
     <div className="moments-scrapbook-container">
       <div className="moments-header-row">
         <div>
-          <h3 className="moments-section-title">MOMENTS</h3>
-          <p className="moments-subheading">Hackathons, events, and the people along the way.</p>
+          <h3 className="moments-section-title">Moments</h3>
+          <p className="moments-subheading">Hackathons and meetups, 2026.</p>
         </div>
         <div className="moments-gallery-controls">
           <button type="button" onClick={() => scrollGallery(-1)} aria-label="Scroll photos left"><ArrowLeft size={18} /></button>
@@ -41,7 +41,6 @@ export default function MomentsStrip() {
               onClick={() => setActiveMoment(item)}
               aria-label={`View photo: ${item.label} (${item.date})`}
             >
-              <span className="moments-paper-tape" aria-hidden="true" />
               <span className="moments-polaroid-photo-frame">
                 <img src={item.src} alt={item.alt} loading="lazy" width="320" height="220" />
               </span>
