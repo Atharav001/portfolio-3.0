@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import { Moon, Sun, X, ArrowUpRight, FileText } from 'lucide-react';
 import LiveLocationClock from './LiveLocationClock';
 import LiquidGlassFilter from './LiquidGlass';
@@ -37,6 +37,11 @@ const SPY_SECTIONS = [
 const Navbar = ({ onThemeChange }) => {
   const [activeTab, setActiveTab] = useState('Home');
   const [scrolled, setScrolled] = useState(false);
+  const [navHidden, setNavHidden] = useState(false);
+  const [hoveredLink, setHoveredLink] = useState(null);
+  // Reading progress shown as a hairline inside the capsule
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
   const [theme, setTheme] = useState(() => {
     if (typeof document !== 'undefined') {
       return document.documentElement.dataset.theme || 'dark';
@@ -136,9 +141,18 @@ const Navbar = ({ onThemeChange }) => {
     // whose top has passed 35% of the viewport. Sections without a nav item
     // (more-projects, outside-work) map to the item they belong under.
     let frame = 0;
+    let lastY = window.scrollY;
     const update = () => {
       frame = 0;
-      setScrolled(window.scrollY > 25);
+      const y = window.scrollY;
+      setScrolled(y > 25);
+      // Hide on scroll down, reveal on any scroll up. Small thresholds stop
+      // tiny trackpad movements from toggling it; always shown near the top.
+      const delta = y - lastY;
+      if (y < 160) setNavHidden(false);
+      else if (delta > 6) setNavHidden(true);
+      else if (delta < -4) setNavHidden(false);
+      lastY = y;
       const doc = document.documentElement;
       if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
         setActiveTab('Contact');
@@ -255,7 +269,10 @@ const Navbar = ({ onThemeChange }) => {
   };
 
   return (
-    <header className="navbar-container">
+    <header
+      className={`navbar-container${navHidden && !isMobileMenuOpen ? ' is-hidden' : ''}`}
+      onFocusCapture={() => setNavHidden(false)}
+    >
       
       <motion.div
         className="navbar-animator"
@@ -265,6 +282,7 @@ const Navbar = ({ onThemeChange }) => {
       >
         <LiquidGlassFilter targetRef={capsuleRef} id="nav-liquid-glass" />
         <div ref={capsuleRef} className={`navbar-capsule ${scrolled ? 'scrolled' : ''}`}>
+          <motion.span className="navbar-progress" style={{ scaleX: progress }} aria-hidden="true" />
           {/* Logo / Brand */}
           <div className="navbar-brand-section">
             <a href="#home" className="navbar-logo interactive-tag" onClick={(e) => scrollToSection(e, 'Home')}>
@@ -274,15 +292,28 @@ const Navbar = ({ onThemeChange }) => {
           </div>
 
           {/* Desktop Navigation Links */}
-          <nav className="navbar-links-section" aria-label="Primary navigation">
+          <nav
+            className="navbar-links-section"
+            aria-label="Primary navigation"
+            onMouseLeave={() => setHoveredLink(null)}
+          >
             {NAV_ITEMS.filter((item) => item.desktop).map(({ label: link, id }) => (
               <a
                 key={link}
                 href={`#${id}`}
                 className={`nav-link interactive-tag ${activeTab === link ? 'active' : ''}`}
                 onClick={(e) => scrollToSection(e, link)}
+                onMouseEnter={() => setHoveredLink(link)}
               >
                 {link}
+                {/* Hover pill glides between links (shared layoutId) */}
+                {hoveredLink === link && (
+                  <motion.span
+                    className="nav-hover-pill"
+                    layoutId="navHoverPill"
+                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                  />
+                )}
                 {activeTab === link && (
                   <motion.div
                     className="nav-active-pill"
@@ -310,7 +341,19 @@ const Navbar = ({ onThemeChange }) => {
               aria-pressed={theme === 'light'}
             >
               <span className="theme-toggle-icon" aria-hidden="true">
-                {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+                {/* Sun and moon swap with a rotate + scale morph */}
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={theme}
+                    className="theme-toggle-glyph"
+                    initial={{ rotate: -90, scale: 0.4, opacity: 0 }}
+                    animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                    exit={{ rotate: 90, scale: 0.4, opacity: 0 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+                  </motion.span>
+                </AnimatePresence>
               </span>
             </button>
 
