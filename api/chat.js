@@ -177,11 +177,21 @@ function sanitizeForPrompt(text) {
 }
 
 // --- Client Initializations ---
+// The chat API only reads (match_knowledge_chunks RPC), so it should use the
+// low-privilege anon key with RLS on. The service-role key is a temporary
+// fallback until SUPABASE_ANON_KEY is set in Vercel; keep the service-role
+// key for scripts/ingest.mjs only.
+let warnedServiceRole = false;
 function getSupabaseClient() {
   const url = process.env.SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  return createClient(url, key);
+  const anonKey = process.env.SUPABASE_ANON_KEY;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !(anonKey || serviceKey)) return null;
+  if (!anonKey && !warnedServiceRole) {
+    console.warn('SUPABASE_ANON_KEY not set; chat API is using the service-role key');
+    warnedServiceRole = true;
+  }
+  return createClient(url, anonKey || serviceKey, { auth: { persistSession: false } });
 }
 
 function getGenAI() {
