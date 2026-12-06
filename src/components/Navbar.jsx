@@ -3,6 +3,7 @@ import { flushSync } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Moon, Sun, X, ArrowUpRight, FileText } from 'lucide-react';
 import LiveLocationClock from './LiveLocationClock';
+import LiquidGlassFilter from './LiquidGlass';
 import './Navbar.css';
 import { useModalFocus } from '../hooks/useModalFocus';
 
@@ -44,6 +45,7 @@ const Navbar = ({ onThemeChange }) => {
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef(null);
+  const capsuleRef = useRef(null);
   const themeSwitchingRef = useRef(false);
   useModalFocus(mobileMenuRef, isMobileMenuOpen, () => setIsMobileMenuOpen(false));
 
@@ -261,7 +263,8 @@ const Navbar = ({ onThemeChange }) => {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
       >
-        <div className={`navbar-capsule ${scrolled ? 'scrolled' : ''}`}>
+        <LiquidGlassFilter targetRef={capsuleRef} id="nav-liquid-glass" />
+        <div ref={capsuleRef} className={`navbar-capsule ${scrolled ? 'scrolled' : ''}`}>
           {/* Logo / Brand */}
           <div className="navbar-brand-section">
             <a href="#home" className="navbar-logo interactive-tag" onClick={(e) => scrollToSection(e, 'Home')}>
