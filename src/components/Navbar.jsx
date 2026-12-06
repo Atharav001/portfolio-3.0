@@ -51,6 +51,7 @@ const Navbar = ({ onThemeChange }) => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef(null);
   const capsuleRef = useRef(null);
+  const [menuOrigin, setMenuOrigin] = useState({ x: 0, y: 0, r: 2000, reduce: false });
   const themeSwitchingRef = useRef(false);
   useModalFocus(mobileMenuRef, isMobileMenuOpen, () => setIsMobileMenuOpen(false));
 
@@ -227,26 +228,22 @@ const Navbar = ({ onThemeChange }) => {
     setIsMobileMenuOpen(false);
   };
 
+  // Menu opens as a circle growing out of the hamburger button and closes
+  // back into it (clip-path, GPU-friendly). Links stagger in after it.
   const drawerVariants = {
-    closed: {
-      opacity: 0,
-      y: '-100%',
+    closed: (o) => ({
+      clipPath: `circle(0px at ${o.x}px ${o.y}px)`,
+      transition: { duration: o.reduce ? 0 : 0.45, ease: [0.65, 0, 0.35, 1] },
+    }),
+    open: (o) => ({
+      clipPath: `circle(${o.r}px at ${o.x}px ${o.y}px)`,
       transition: {
-        duration: 0.35,
-        ease: [0.32, 0, 0.67, 0],
+        duration: o.reduce ? 0 : 0.65,
+        ease: [0.16, 1, 0.3, 1],
+        staggerChildren: o.reduce ? 0 : 0.05,
+        delayChildren: o.reduce ? 0 : 0.18,
       },
-    },
-    open: {
-      opacity: 1,
-      y: '0%',
-      transition: {
-        type: 'spring',
-        stiffness: 280,
-        damping: 28,
-        staggerChildren: 0.06,
-        delayChildren: 0.12,
-      },
-    },
+    }),
   };
 
   const linkItemVariants = {
@@ -360,7 +357,16 @@ const Navbar = ({ onThemeChange }) => {
             {/* Mobile Hamburger Button */}
             <button
               className="mobile-menu-btn interactive-tag"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                const x = r.left + r.width / 2;
+                const y = r.top + r.height / 2;
+                // radius that reaches the farthest corner of the screen
+                const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                setMenuOrigin({ x, y, r: Math.ceil(radius) + 8, reduce });
+                setIsMobileMenuOpen(!isMobileMenuOpen);
+              }}
               aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-menu-nav"
@@ -387,6 +393,7 @@ const Navbar = ({ onThemeChange }) => {
             aria-label="Navigation menu"
             tabIndex={-1}
             variants={drawerVariants}
+            custom={menuOrigin}
             initial="closed"
             animate="open"
             exit="closed"
