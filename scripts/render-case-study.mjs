@@ -160,7 +160,7 @@ export function renderCaseStudy(project, allProjects, site) {
   <section class="case-chapter">
     ${sectionHead('decision', '02', 'THE <em>DECISION</em>', detail.solutionTitle || 'The approach I chose')}
     <div class="decision-grid">
-      <div class="decision-before"><span class="stage-label">THE CONSTRAINT</span><h3>${escapeHtml(detail.problemTitle || 'The original challenge')}</h3><p>${escapeHtml(excerpt(detail.problemLead || project.description, 240))}</p></div>
+      <div class="decision-before"><span class="stage-label">THE CONSTRAINT</span><p class="decision-before-lead">${escapeHtml(excerpt(detail.problemLead || project.description, 240))}</p></div>
       <div class="decision-after"><span class="stage-label">THE APPROACH</span><h3>${escapeHtml(detail.solutionTitle || 'What I built')}</h3><p>${escapeHtml(decisionCopy)}</p></div>
     </div>
     <div class="decision-note"><span>DESIGN PRINCIPLE</span><p>${escapeHtml(excerpt(detail.designPhilosophy || detail.closingQuote || decisionCopy, 360))}</p></div>
@@ -189,5 +189,6 @@ export function renderCaseStudy(project, allProjects, site) {
 <section class="next-work"><span>MORE CASE STUDIES</span><h2>KEEP EXPLORING<span aria-hidden="true">↗</span></h2><div>${otherProjects.map((item) => `<a href="${projectPath(item)}"><span>${escapeHtml(displayTitles[item.slug] || item.title)}</span><span aria-hidden="true">↗</span></a>`).join('')}</div></section>
 </main>
 <footer class="case-footer"><a href="/">Atharav Narang</a><span>Built with care, documented with context.</span><a href="mailto:atharavnarang05@gmail.com">Get in touch ↗</a></footer>
+<script src="/case-study.js" defer></script>
 </body></html>`;
 }
