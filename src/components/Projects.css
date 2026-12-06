@@ -108,7 +108,7 @@
 .work-showcase-copy h3 {
   margin: 2rem 0 1rem;
   color: var(--work-ink);
-  font-size: clamp(2.7rem, 4.7vw, 5.4rem);
+  font-size: clamp(2.3rem, 3.5vw, 4.2rem); /* smaller so the sticky card fits a 900px screen */
   font-weight: 780;
   letter-spacing: -0.04em;
   line-height: 0.95;
@@ -151,6 +151,31 @@
   font-size: 0.91rem;
   font-weight: 570;
   line-height: 1.4;
+}
+
+.work-fact-decision dd {
+  padding-left: 0.85rem;
+  border-left: 2px solid var(--work-accent, var(--accent-lime));
+  font-weight: 500;
+  font-style: normal;
+}
+
+/* Up to three tech tags per "more projects" card */
+.work-build-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-build-tags li {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--work-ink) 22%, transparent);
+  border-radius: 999px;
+  font: 500 0.72rem var(--font-mono);
+  color: var(--work-ink);
 }
 
 .work-showcase-actions {

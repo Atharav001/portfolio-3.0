@@ -7,36 +7,43 @@ import WorkflowVisual from './WorkflowVisual';
 import { useModalFocus } from '../hooks/useModalFocus';
 import './Projects.css';
 
+// Order: strongest proof first (matches the hero's proof chips).
 const featuredSlugs = [
-  'debiased-multimodal-pipeline',
   'hybrid-multimodal-whatsapp-router',
   'deep-research',
+  'debiased-multimodal-pipeline',
 ];
 
 // Projects that keep their case-study page but are not shown in the grid.
-const hiddenFromGrid = [];
+// Portfolio 3.0 is this site itself, so listing it here is circular.
+const hiddenFromGrid = ['portfolio-v3'];
 
+// Card copy. "context" and "decision" come from each project's own notes
+// and artifacts in src/data/projects.js and /assets.
 const showcase = {
   'debiased-multimodal-pipeline': {
     title: 'Two-Step Claim Review',
     source: 'Multimodal AI / Hackathon',
-    role: 'Student developer',
+    context: 'Hackathon build',
     scope: 'Image + claim evaluation',
-    outcome: '65% claim-status accuracy on the published set; 20% severity accuracy',
+    outcome: '65% claim-status accuracy on the published set (30% baseline); 20% severity accuracy',
+    decision: 'Separate observation from judgment: one model describes the photos without seeing the claim, a second decides.',
   },
   'hybrid-multimodal-whatsapp-router': {
     title: 'WhatsApp Message Router',
     source: 'Messaging / Applied AI',
-    role: 'Student developer',
+    context: 'Solo · 24-hour hackathon build',
     scope: 'Text, image + voice routing',
-    outcome: '30/30 correct actions on a labeled sample',
+    outcome: '30/30 correct actions on a labelled sample · ranked #323 of 1,983',
+    decision: 'The LLM handles ambiguous judgment; Python handles facts and safety — and a final gate can always override the model.',
   },
   'deep-research': {
     title: 'Agentic Deep Research',
     source: 'Research / Local AI',
-    role: 'Research engineering',
+    context: 'Personal research project',
     scope: '374 papers, hybrid retrieval',
-    outcome: 'Cited synthesis with parallel evaluation',
+    outcome: 'Cited synthesis with parallel evaluation, running fully on local hardware',
+    decision: 'Fuse keyword (BM25) and vector (FAISS) search, then check each claim against the source it cites.',
   },
 };
 
@@ -87,17 +94,18 @@ const FeaturedCard = ({ project, index, onImage }) => {
         <h3><a className="work-project-title-link" href={`/projects/${project.slug}.html`}>{detail.title}</a></h3>
         <p className="work-showcase-description">{project.description}</p>
         <dl className="work-showcase-facts">
-          <div><dt>Role</dt><dd>{detail.role}</dd></div>
+          <div><dt>Context</dt><dd>{detail.context}</dd></div>
           <div><dt>Scope</dt><dd>{detail.scope}</dd></div>
           <div className="work-fact-wide"><dt>Result</dt><dd>{detail.outcome}</dd></div>
+          <div className="work-fact-wide work-fact-decision"><dt>Key decision</dt><dd>{detail.decision}</dd></div>
         </dl>
         <div className="work-showcase-actions">
-          <a className="work-case-study-link" href={`/projects/${project.slug}.html`}>
-            <span className="work-round-arrow"><ArrowUpRight size={19} /></span>
+          <a className="work-case-study-link" href={`/projects/${project.slug}.html`} aria-label={`Read the ${detail.title} case study`}>
+            <span className="work-round-arrow" aria-hidden="true"><ArrowUpRight size={19} /></span>
             Read case study
           </a>
-          <a href={project.liveLink} target="_blank" rel="noopener noreferrer" className="work-repo-link">
-            GitHub <ArrowUpRight size={15} />
+          <a href={project.liveLink} target="_blank" rel="noopener noreferrer" className="work-repo-link" aria-label={`${detail.title} code on GitHub`}>
+            GitHub <ArrowUpRight size={15} aria-hidden="true" />
           </a>
         </div>
       </div>
@@ -148,6 +156,11 @@ const BuildCard = ({ project, index }) => (
       <div>
         <h3><a className="work-project-title-link" href={`/projects/${project.slug}.html`}>{buildTitles[project.slug] || project.title}</a></h3>
         <p>{project.description}</p>
+        {project.technologies?.length > 0 && (
+          <ul className="work-build-tags" aria-label="Built with">
+            {project.technologies.slice(0, 3).map((tech) => <li key={tech}>{tech}</li>)}
+          </ul>
+        )}
       </div>
       <a className="work-build-arrow" href={`/projects/${project.slug}.html`} aria-label={`Read ${project.title} case study`}>
         <ArrowUpRight size={20} />
