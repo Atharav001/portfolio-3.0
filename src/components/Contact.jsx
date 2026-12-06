@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { ArrowUp, ArrowUpRight, Check, Copy, FileText, Mail, MapPin } from 'lucide-react';
 import './Contact.css';
 import SplitReveal from './SplitReveal';
+import Magnetic from './Magnetic';
+import RollText from './RollText';
 
 const EMAIL = 'atharavnarang05@gmail.com';
 const RESUME_URL = '/Atharav Narang.pdf';
@@ -67,7 +69,7 @@ const Contact = () => {
               <span className="email-cta-icon-wrapper" aria-hidden="true"><Mail size={22} /></span>
               <span className="email-cta-text-wrapper">
                 <span className="email-cta-label">Email me</span>
-                <span className="contact-email-text">{EMAIL}</span>
+                <span className="contact-email-text"><RollText>{EMAIL}</RollText></span>
               </span>
             </a>
             <button
@@ -90,12 +92,14 @@ const Contact = () => {
             </p>
 
             <div className="contact-buttons">
-              <a href={RESUME_URL} target="_blank" rel="noopener noreferrer" className="contact-btn contact-btn-primary">
-                <FileText size={16} aria-hidden="true" /> Resume (PDF)
-              </a>
+              <Magnetic>
+                <a href={RESUME_URL} target="_blank" rel="noopener noreferrer" className="contact-btn contact-btn-primary">
+                  <FileText size={16} aria-hidden="true" /> <RollText>Resume (PDF)</RollText>
+                </a>
+              </Magnetic>
               {LINKS.map((link) => (
                 <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="contact-btn">
-                  {link.label} <ArrowUpRight size={15} aria-hidden="true" />
+                  <RollText>{link.label}</RollText> <ArrowUpRight size={15} aria-hidden="true" />
                 </a>
               ))}
             </div>
