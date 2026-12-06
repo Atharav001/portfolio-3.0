@@ -24,12 +24,14 @@ const plain = (value = '') => clean(String(value)
 const seoPath = (project) => `/projects/${project.slug}.html`;
 
 const homepageFallback = `<div id="root"><div class="seo-fallback">
-  <header><a href="/">Atharav Narang</a><nav aria-label="Portfolio sections"><a href="#projects">Projects</a><a href="mailto:atharavnarang05@gmail.com">Contact</a></nav></header>
-  <main id="main-content"><p class="eyebrow">Software engineering portfolio</p><h1>Atharav Narang</h1>
-  <p>Second-year B.Tech Computer Science student at Manipal Institute of Technology, Bengaluru. I build and evaluate software, AI pipelines, Android apps, and web tools.</p>
+  <header><a href="/">Atharav Narang</a><nav aria-label="Portfolio sections"><a href="#projects">Work</a><a href="#contact">Contact</a></nav></header>
+  <main id="main-content"><p class="eyebrow">Open to work · SWE / AI internships · remote or relocate</p><h1>Atharav Narang</h1>
+  <p><strong>I build AI systems — and measure whether they actually work.</strong></p>
+  <p>CS undergrad at Manipal Institute of Technology, Bengaluru. Retrieval pipelines, multimodal evaluation, Android and web apps — each shipped with its results and its limits. Highlights: a WhatsApp message router with 30/30 correct actions on a labelled sample (ranked #323 of 1,983 at HackerRank Orchestrate), and a local research agent over 374 papers.</p>
   <section id="projects"><h2>Projects and case studies</h2><p>Explore what I built, how it works, and the limits of each result.</p>
   <div class="seo-fallback-grid">${projectsData.map((project) => `<article><h3><a href="${seoPath(project)}">${escapeHtml(project.title)}</a></h3><p>${escapeHtml(project.description)}</p></article>`).join('')}</div></section>
-  <p><a href="https://github.com/Atharav001">GitHub</a> · <a href="https://www.linkedin.com/in/atharav-narang-132b74273/">LinkedIn</a> · <a href="mailto:atharavnarang05@gmail.com">Email Atharav</a></p>
+  <section id="contact"><h2>Contact</h2><p>Available now, part-time alongside university — remote, Bengaluru, Delhi, or relocating within India or abroad.</p>
+  <p><a href="mailto:atharavnarang05@gmail.com">Email Atharav</a> · <a href="https://github.com/Atharav001">GitHub</a> · <a href="https://www.linkedin.com/in/atharav-narang-132b74273/">LinkedIn</a></p></section>
   </main></div></div>`;
 
 const projectPage = (project) => renderCaseStudy(project, projectsData, site);
