@@ -20,7 +20,14 @@ Interactive personal developer portfolio featuring WebGL procedural animations, 
 
 - **Frontend**: React 19, Vite, Three.js, Framer Motion, Lenis, Lucide Icons, Vanilla CSS Tokens
 - **Backend & AI**: Vercel Serverless Functions, Google Gemini API, Supabase `pgvector`
-- **Credits**: Thinking Orb component by [Jakub Antalík](https://github.com/jakubantalik/thinking-orbs)
+
+---
+
+## Credits
+
+- **Hero tubes cursor effect:** `tubes1` from [`threejs-components`](https://www.npmjs.com/package/threejs-components) by Kevin Levron (ISC), bundling [three.js](https://threejs.org) (MIT). See [`src/vendor/tubes/NOTICE.md`](src/vendor/tubes/NOTICE.md).
+- **Thinking orb** in the chat assistant: [`thinking-orbs`](https://github.com/jakubantalik/thinking-orbs) by Jakub Antalík.
+- **Libraries:** React, Vite, Framer Motion, Lenis, Lucide icons, DOMPurify, Supabase JS, Google Gen AI SDK.
 
 ---
 

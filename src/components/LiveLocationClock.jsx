@@ -4,7 +4,7 @@ import './LiveLocationClock.css';
 /**
  * LiveLocationClock
  * 
- * Inspired by parthh.in
+ * Live local-time badge.
  * Displays real-time local time for Atharav (Manipal / Bangalore, IN, Asia/Kolkata)
  * with an active glowing LED pulse indicator.
  */
