@@ -108,8 +108,8 @@ export function renderCaseStudy(project, allProjects, site) {
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">
 <meta name="robots" content="index,follow"><link rel="canonical" href="${url}">
-<meta name="theme-color" content="#0c0e0d"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<script>try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light-theme')}catch(e){}</script>
+<meta name="theme-color" content="#0c0e0d" id="theme-color-meta"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script src="/theme.js"></script>
 <link rel="stylesheet" href="/seo.css">
 <link rel="stylesheet" href="/case-study.css">
 <meta property="og:type" content="article"><meta property="og:site_name" content="Atharav Narang">
@@ -189,12 +189,5 @@ export function renderCaseStudy(project, allProjects, site) {
 <section class="next-work"><span>MORE CASE STUDIES</span><h2>KEEP EXPLORING<span aria-hidden="true">↗</span></h2><div>${otherProjects.map((item) => `<a href="${projectPath(item)}"><span>${escapeHtml(displayTitles[item.slug] || item.title)}</span><span aria-hidden="true">↗</span></a>`).join('')}</div></section>
 </main>
 <footer class="case-footer"><a href="/">Atharav Narang</a><span>Built with care, documented with context.</span><a href="mailto:atharavnarang05@gmail.com">Get in touch ↗</a></footer>
-<script>
-document.querySelector('.case-theme').addEventListener('click', () => {
-  const next = !document.documentElement.classList.contains('light-theme');
-  document.documentElement.classList.toggle('light-theme', next);
-  try { localStorage.setItem('theme', next ? 'light' : 'dark'); } catch(e) {}
-});
-</script>
 </body></html>`;
 }
