@@ -45,7 +45,7 @@
 .work-showcase-stack {
   display: grid;
   gap: 2.7rem;
-  padding-bottom: 6rem;
+  padding-bottom: 8rem;
 }
 
 .work-stack-spacer {
@@ -63,7 +63,7 @@
   --work-accent: #c5ff41;
   --work-line: rgba(255, 255, 255, 0.2);
   position: sticky;
-  top: calc(6.75rem + var(--stack-index) * 1.75rem); /* below the navbar so stacked edges show */
+  top: calc(5.25rem + var(--stack-index) * 1.6rem);
   z-index: calc(10 + var(--stack-index));
   display: grid;
   grid-template-columns: minmax(0, 0.83fr) minmax(0, 1.17fr);
@@ -117,9 +117,9 @@
 .work-showcase-copy h3 {
   margin: 2rem 0 1rem;
   color: var(--work-ink);
-  font-size: clamp(2.3rem, 3.5vw, 4.2rem); /* smaller so the sticky card fits a 900px screen */
+  font-size: clamp(2.7rem, 4.7vw, 5.4rem);
   font-weight: 780;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.085em;
   line-height: 0.95;
   text-wrap: balance;
 }
@@ -623,6 +623,7 @@ html.light-theme .work-build-status i,
 
 @media (max-width: 1100px) {
   .work-showcase-stack { gap: 1.4rem; padding-bottom: 5rem; }
+  .work-stack-spacer { display: none; } /* no stacking at this width */
   .work-build-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
   .work-build-card:nth-child(n) { grid-column: span 1; grid-row: auto; min-height: 0; }
   .work-build-card:nth-child(1),.work-build-card:nth-child(4) { grid-column: span 2; }
@@ -648,7 +649,6 @@ html.light-theme .work-build-status i,
   .work-section-heading h2 { font-size: clamp(2.8rem, 12vw, 4.7rem); }
   .work-section-heading p { max-width: 39ch; }
   .work-showcase-stack { gap: 1.1rem; padding-bottom: 4rem; }
-  .work-stack-spacer { display: none; }
   .work-showcase-card { position: relative; top: auto; grid-template-columns: 1fr; min-height: 0; gap: 1.35rem; padding: 1.4rem; border-radius: 24px; }
   .work-showcase-copy h3 { margin: 1.3rem 0 0.8rem; font-size: clamp(2.5rem, 10vw, 4rem); }
   .work-showcase-description { margin-bottom: 1.1rem; }
@@ -762,29 +762,4 @@ html.light-theme .work-build-status i,
   .work-build-card:nth-child(4), .work-build-card:nth-child(5) { grid-column: span 1; }
   .work-build-card:nth-child(4) .work-build-visual,
   .work-build-card:nth-child(5) .work-build-visual { aspect-ratio: 1.5; }
-}
-
-/* Stacking on laptop-height screens: every card must fit between the
-   navbar and the bottom of the window with room for the cards behind it to
-   peek out (3 cards × 1.75rem). Below ~880px tall the default layout is too
-   tall, so tighten it. */
-@media (min-width: 761px) and (max-height: 880px) {
-  .work-showcase-card {
-    min-height: 0;
-    max-height: calc(100vh - 6.75rem - 2 * 1.75rem - 1rem);
-    padding: clamp(1.25rem, 2.2vw, 2rem);
-    gap: clamp(1.5rem, 2.5vw, 2.5rem);
-  }
-  .work-showcase-copy h3 { margin: 1.1rem 0 0.7rem; font-size: clamp(2rem, 3vw, 3.1rem); }
-  .work-showcase-description {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-line-clamp: 3;
-    -webkit-box-orient: vertical;
-    font-size: 0.95rem;
-  }
-  .work-showcase-facts { margin-top: 1rem; }
-  .work-showcase-facts > div { padding-block: 0.6rem; }
-  .work-showcase-actions { padding-top: 0.9rem; }
-  .work-showcase-visual { max-height: min(360px, calc(100vh - 20rem)); }
 }
