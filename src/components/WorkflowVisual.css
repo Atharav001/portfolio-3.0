@@ -32,3 +32,129 @@
 .workflow-answer{display:flex;flex:1;flex-direction:column;gap:.55rem;min-width:0;padding:.8rem;border:1px solid rgba(194,220,210,.3);border-radius:10px;background:#e7efe9;color:#173b2d;box-shadow:0 15px 30px rgba(0,0,0,.16)}.workflow-answer>span{font:700 .48rem var(--font-mono);letter-spacing:.1em}.workflow-answer strong{font-size:clamp(.75rem,1.1vw,1rem);line-height:1.2}.workflow-answer p{color:#426052;font-size:clamp(.48rem,.75vw,.66rem);line-height:1.35}.workflow-answer>div{margin-top:auto;color:#087a50;font:700 .55rem var(--font-mono)}
 .workflow-art-footer{padding-top:.7rem;border-top:1px solid rgba(255,255,255,.15);font-size:clamp(.43rem,.62vw,.55rem);letter-spacing:0;text-transform:none}.workflow-art-footer b{color:#e9f6e5;font-size:1.3em}
 @media(max-width:760px){.workflow-art{padding:.65rem}.workflow-art-header span:last-child,.workflow-art-footer span:last-child{display:none}.workflow-art-main{gap:.25rem}.workflow-connector{font-size:.8rem}.workflow-sheet-head{padding:.3rem}.workflow-sheet-table{padding:.25rem}.workflow-stages>div{padding:.28rem}.workflow-paper-front{padding:.45rem}}
+
+/* =============================================================================
+   Pipeline "run" loop. One 5s cycle shared by every step; each step starts
+   at its own delay so the run reads left to right:
+   input rows scanned (0–0.9s) → packet on arrow 1 (0.9s) → stages light
+   (1.3s, 1.8s, 2.3s) → packet on arrow 2 (3.0s) → output rows written (3.4s+).
+   Paused unless the diagram is on screen (.is-live). Colour/shadow/transform
+   only, so the layout never moves.
+   ============================================================================= */
+.workflow-art { --wf-cycle: 5s; }
+
+.workflow-art .workflow-sheet-row,
+.workflow-art .workflow-stages > div,
+.workflow-art .workflow-connector::after,
+.workflow-art .workflow-cites span,
+.workflow-art .workflow-paper-front {
+  animation-duration: var(--wf-cycle);
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-out;
+  animation-play-state: paused;
+}
+
+.workflow-art.is-live .workflow-sheet-row,
+.workflow-art.is-live .workflow-stages > div,
+.workflow-art.is-live .workflow-connector::after,
+.workflow-art.is-live .workflow-cites span,
+.workflow-art.is-live .workflow-paper-front {
+  animation-play-state: running;
+}
+
+/* 1. Input rows are read one after another */
+.workflow-sheet:not(.workflow-output) .workflow-sheet-row { animation-name: wf-row-scan; }
+.workflow-sheet:not(.workflow-output) .workflow-sheet-row:nth-of-type(2) { animation-delay: 0s; }
+.workflow-sheet:not(.workflow-output) .workflow-sheet-row:nth-of-type(3) { animation-delay: 0.3s; }
+.workflow-sheet:not(.workflow-output) .workflow-sheet-row:nth-of-type(4) { animation-delay: 0.6s; }
+
+@keyframes wf-row-scan {
+  0%, 100% { background: transparent; color: #aabcb0; }
+  3% { background: rgba(188, 232, 144, 0.18); color: #eef8e6; }
+  12% { background: transparent; color: #aabcb0; }
+}
+
+/* 2. A data packet travels along each arrow */
+.workflow-connector { position: relative; }
+.workflow-connector::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e9ffc9;
+  box-shadow: 0 0 6px 2px rgba(188, 232, 144, 0.9), 0 0 14px 4px rgba(188, 232, 144, 0.45);
+  opacity: 0;
+  transform: translate(-150%, -50%);
+  animation-name: wf-packet;
+  pointer-events: none;
+}
+.workflow-connector-1::after { animation-delay: 0.9s; }
+.workflow-connector-2::after { animation-delay: 3s; }
+
+@keyframes wf-packet {
+  0% { opacity: 0; transform: translate(-160%, -50%); }
+  2% { opacity: 1; }
+  10% { opacity: 1; transform: translate(80%, -50%); }
+  13%, 100% { opacity: 0; transform: translate(110%, -50%); }
+}
+
+/* 3. Stages light up in order */
+.workflow-stages > div { animation-name: wf-stage; }
+.workflow-stages > div:nth-child(1) { animation-delay: 1.3s; }
+.workflow-stages > div:nth-child(2) { animation-delay: 1.8s; }
+.workflow-stages > div:nth-child(3) { animation-delay: 2.3s; }
+
+@keyframes wf-stage {
+  0%, 100% { border-color: rgba(186, 220, 188, 0.23); background: rgba(240, 255, 237, 0.07); box-shadow: none; }
+  3%, 12% { border-color: #bce890; background: rgba(188, 232, 144, 0.15); box-shadow: 0 0 18px rgba(188, 232, 144, 0.22); }
+  20% { border-color: rgba(186, 220, 188, 0.23); background: rgba(240, 255, 237, 0.07); box-shadow: none; }
+}
+
+/* Router: the safety gate flashes coral — it is the stage that overrides */
+.workflow-router-stages > div:nth-child(3) { animation-name: wf-stage-gate; }
+@keyframes wf-stage-gate {
+  0%, 100% { border-color: rgba(186, 220, 188, 0.23); background: rgba(240, 255, 237, 0.07); box-shadow: none; }
+  3%, 12% { border-color: #ff8a6b; background: rgba(255, 122, 89, 0.16); box-shadow: 0 0 18px rgba(255, 122, 89, 0.28); }
+  20% { border-color: rgba(186, 220, 188, 0.23); background: rgba(240, 255, 237, 0.07); box-shadow: none; }
+}
+
+/* 4. Output rows are written one after another */
+.workflow-output .workflow-sheet-row { animation-name: wf-row-out; }
+.workflow-output .workflow-sheet-row:nth-of-type(2) { animation-delay: 3.4s; }
+.workflow-output .workflow-sheet-row:nth-of-type(3) { animation-delay: 3.7s; }
+.workflow-output .workflow-sheet-row:nth-of-type(4) { animation-delay: 4s; }
+
+@keyframes wf-row-out {
+  0%, 100% { background: transparent; color: #aabcb0; }
+  3% { background: rgba(188, 232, 144, 0.24); color: #f2ffe9; }
+  16% { background: transparent; color: #aabcb0; }
+}
+
+/* Research: the corpus lifts as it is read; citations light up in turn */
+.workflow-paper-front { animation-name: wf-paper; }
+@keyframes wf-paper {
+  0%, 100% { transform: rotate(-3deg) translateY(0); }
+  6% { transform: rotate(-3deg) translateY(-5px); }
+  16% { transform: rotate(-3deg) translateY(0); }
+}
+
+.workflow-cites span { display: inline-block; animation-name: wf-cite; }
+.workflow-cites span:nth-child(1) { animation-delay: 3.4s; }
+.workflow-cites span:nth-child(2) { animation-delay: 3.7s; }
+.workflow-cites span:nth-child(3) { animation-delay: 4s; }
+@keyframes wf-cite {
+  0%, 100% { color: #087a50; text-shadow: none; transform: translateY(0); }
+  4% { color: #05a868; text-shadow: 0 0 8px rgba(5, 168, 104, 0.45); transform: translateY(-2px); }
+  14% { color: #087a50; text-shadow: none; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workflow-art .workflow-sheet-row,
+  .workflow-art .workflow-stages > div,
+  .workflow-art .workflow-connector::after,
+  .workflow-art .workflow-cites span,
+  .workflow-art .workflow-paper-front { animation: none; }
+}
