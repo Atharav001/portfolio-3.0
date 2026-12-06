@@ -9,6 +9,15 @@
   gap: 3.5rem;
 }
 
+/* Desktop: skills column stays in view beside the longer timeline */
+@media (min-width: 961px) {
+  .experience-grid > .experience-column:last-child {
+    position: sticky;
+    top: 7rem;
+    align-self: start;
+  }
+}
+
 @media (max-width: 960px) {
   .experience-grid {
     grid-template-columns: 1fr;
@@ -151,8 +160,68 @@ html.light-theme .timeline-period {
 
 .timeline-desc {
   font-size: 0.9rem;
-  color: var(--text-muted);
+  color: var(--text-secondary); /* was --text-muted: 3.5:1, failed AA */
   line-height: 1.6;
+}
+
+.timeline { margin: 0; list-style: none; }
+.skills-container { margin: 0; padding: 0; list-style: none; }
+
+.timeline-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.35rem;
+}
+
+.timeline-meta .timeline-period { margin-bottom: 0; }
+
+.timeline-kind {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.timeline-result {
+  margin-bottom: 0.5rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.timeline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-light);
+  text-underline-offset: 3px;
+}
+
+.timeline-link:hover { text-decoration-color: var(--accent-lime); }
+
+.experience-title {
+  margin: 0.5rem 0 0.75rem;
+  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.experience-intro {
+  max-width: 52ch;
+  margin-bottom: 3rem;
+  font-size: 1.05rem;
+  color: var(--text-secondary);
 }
 
 /* Skills Column */
@@ -175,7 +244,7 @@ html.light-theme .timeline-period {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--text-muted);
+  color: var(--text-secondary); /* was --text-muted: 3.65:1, failed AA */
 }
 
 .skills-container {
@@ -197,7 +266,37 @@ html.light-theme .timeline-period {
   color: var(--text-secondary);
   transition: all var(--transition-fast);
   cursor: pointer;
+  position: relative;
+  display: inline-flex;
+  text-decoration: none;
 }
+
+/* "Used in …" tooltip on hover/focus; the link itself goes to the project */
+.skill-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 5;
+  width: max-content;
+  max-width: 260px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  font-family: var(--font-body, inherit);
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.skill-pill:hover .skill-tooltip,
+.skill-pill:focus-visible .skill-tooltip { opacity: 1; transform: translate(-50%, 0); }
+
+.skill-pill:focus-visible { outline: 2px solid var(--accent-lime); outline-offset: 3px; }
 
 .skill-pill:hover {
   color: var(--text-primary);
@@ -292,7 +391,7 @@ html.light-theme .cert-card:hover {
 .cert-action-hint {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .cert-subcourses {
