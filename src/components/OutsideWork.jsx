@@ -10,44 +10,36 @@ const sports = [
   { name: 'Gym', icon: '/assets/sports/weightlifting.svg' },
 ];
 
+// One compact band: a line about life off-screen, the sports, and a rail of
+// event photos. Kept short on purpose — it adds personality, not length.
 export default function OutsideWork() {
   return (
     <section id="outside-work" className="outside-work-section" aria-labelledby="outside-work-title">
       <header className="outside-work-heading">
-        <span className="outside-work-eyebrow">04 / PERSONAL</span>
+        <span className="outside-work-eyebrow">05 / BEYOND CODE</span>
         <div className="outside-work-heading-row">
-          <h2 id="outside-work-title">OUTSIDE WORK</h2>
-          <p>A little of life beyond the projects.</p>
+          <h2 id="outside-work-title">Beyond code</h2>
+          <motion.div
+            className="outside-work-line"
+            initial={{ opacity: 0, y: 12 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.4 }}
+            transition={{ duration: 0.5 }}
+          >
+            <p>
+              Off-screen I play table tennis, badminton and basketball, train at the gym,
+              and show up at hackathons and meetups to learn from other builders.
+            </p>
+            <ul className="outside-sports-inline" aria-label="Sports">
+              {sports.map((sport) => (
+                <li key={sport.name} title={sport.name}>
+                  <img src={sport.icon} alt={sport.name} loading="lazy" width="28" height="28" />
+                </li>
+              ))}
+            </ul>
+          </motion.div>
         </div>
       </header>
-
-      <motion.p
-        className="outside-work-intro"
-        initial={{ opacity: 0, y: 20 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, amount: 0.4 }}
-        transition={{ duration: 0.6 }}
-      >
-        When I step away from a screen, I stay <strong>in motion</strong> and spend time with other builders.
-      </motion.p>
-
-      <div className="outside-story-grid">
-        <motion.article className="outside-story outside-story-sports" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
-          <span className="outside-story-index">01 / SPORTS</span>
-          <div className="outside-sports-grid" aria-label="Table tennis, badminton, basketball, and gym">
-            {sports.map((sport) => <div className="outside-sport-tile" key={sport.name}>
-              <img src={sport.icon} alt={sport.name} loading="lazy" />
-            </div>)}
-          </div>
-          <div><h3>Always in motion.</h3><p>Four ways I reset, compete, and keep moving.</p></div>
-        </motion.article>
-        <motion.article className="outside-story outside-story-community" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: .08 }}>
-          <img src="/assets/moments/cursor-roadshow-blr.jpg" alt="Stage and audience at the Cursor Roadshow in Bengaluru" loading="lazy" />
-          <div className="outside-story-photo-shade" />
-          <span className="outside-story-index">02 / WITH BUILDERS</span>
-          <div><h3>Hackathons & meetups.</h3><p>Showing up, sharing what I build, and learning from other people.</p></div>
-        </motion.article>
-      </div>
 
       <MomentsStrip />
     </section>
