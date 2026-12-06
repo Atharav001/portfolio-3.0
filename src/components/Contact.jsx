@@ -1,106 +1,113 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowUpRight, Mail, MapPin } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Check, Copy, FileText, Mail, MapPin } from 'lucide-react';
 import './Contact.css';
 
+const EMAIL = 'atharavnarang05@gmail.com';
+const RESUME_URL = '/Atharav Narang.pdf';
+
+const LINKS = [
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/atharav-narang-132b74273/' },
+  { label: 'GitHub', href: 'https://github.com/Atharav001' },
+  { label: 'X', href: 'https://x.com/Atharav3602' },
+];
+
+const reveal = {
+  initial: { opacity: 0, y: 20 },
+  whileInView: { opacity: 1, y: 0 },
+  viewport: { once: true, margin: '-80px' },
+};
+const ease = [0.16, 1, 0.3, 1];
+
 const Contact = () => {
+  const [copied, setCopied] = useState(false);
+  const resetRef = useRef(null);
+
+  useEffect(() => () => clearTimeout(resetRef.current), []);
+
+  const copyEmail = async () => {
+    try {
+      await navigator.clipboard.writeText(EMAIL);
+      setCopied(true);
+      clearTimeout(resetRef.current);
+      resetRef.current = setTimeout(() => setCopied(false), 2200);
+    } catch {
+      // Clipboard blocked (e.g. insecure context): fall back to the mail app.
+      window.location.href = `mailto:${EMAIL}`;
+    }
+  };
+
+  const backToTop = (e) => {
+    e.preventDefault();
+    if (window.__lenis) window.__lenis.scrollTo(0);
+    else window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   return (
-    <section id="contact" className="contact-section">
-      <motion.div
-        initial={{ opacity: 0, y: 35 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <div className="contact-container">
-          {/* Section label */}
-          <div className="section-heading-label">
-            <span className="section-number-inline">05</span>
-            <span className="about-label-text">Get in Touch</span>
-          </div>
-
-          {/* Big title */}
-          <h2 className="contact-huge-title">
-            LET'S <br />
-            <span className="outline-text">COLLABORATE</span>
-          </h2>
-
-          {/* Two-column layout: CTA email left, socials right */}
-          <div className="contact-layout">
-            {/* LEFT — Large mailto CTA */}
-            <motion.a
-              href="mailto:atharavnarang05@gmail.com"
-              className="contact-email-cta interactive-tag"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-              viewport={{ once: true }}
-            >
-              <div className="email-cta-icon-wrapper">
-                <Mail size={24} />
-              </div>
-              <div className="email-cta-text-wrapper">
-                <span className="email-cta-label">Direct Email</span>
-                <span className="contact-email-text">atharavnarang05@gmail.com</span>
-              </div>
-              <ArrowUpRight size={24} className="contact-email-icon" />
-            </motion.a>
-
-            {/* RIGHT — Socials + descriptor */}
-            <motion.div
-              className="contact-meta"
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.7, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-              viewport={{ once: true }}
-            >
-              <p className="contact-desc">
-                Currently open for Software Engineering Internships, AI/ML research roles, and high-impact systems engineering collaborations.
-              </p>
-
-              <div className="contact-socials">
-                <a
-                  href="https://www.linkedin.com/in/atharav-narang-132b74273/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="social-pill interactive-tag"
-                >
-                  LinkedIn <ArrowUpRight size={14} />
-                </a>
-                <a
-                  href="https://github.com/Atharav001"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="social-pill interactive-tag"
-                >
-                  GitHub <ArrowUpRight size={14} />
-                </a>
-                <a
-                  href="https://x.com/Atharav3602"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="social-pill interactive-tag"
-                >
-                  𝕏 (Twitter) <ArrowUpRight size={14} />
-                </a>
-              </div>
-            </motion.div>
-          </div>
-
-          {/* Footer strip */}
-          <div className="footer-copyright">
-            <div className="footer-left">
-              <span>© {new Date().getFullYear()} ATHARAV NARANG</span>
-              <span className="footer-dot">·</span>
-              <span>ALL RIGHTS RESERVED</span>
-            </div>
-            <div className="footer-right">
-              <MapPin size={13} className="footer-pin" />
-              <span>BANGALORE / MANIPAL, IN</span>
-            </div>
-          </div>
+    <section id="contact" className="contact-section" aria-labelledby="contact-title">
+      <div className="contact-container">
+        <div className="section-heading-label">
+          <span className="section-number-inline">06</span>
+          <span className="about-label-text">Contact</span>
         </div>
-      </motion.div>
+
+        <motion.h2 id="contact-title" className="contact-huge-title" {...reveal} transition={{ duration: 0.6, ease }}>
+          Hiring for a SWE or AI role?
+          <span className="contact-title-accent"> Let&apos;s talk.</span>
+        </motion.h2>
+
+        <div className="contact-layout">
+          <motion.div className="contact-email-card" {...reveal} transition={{ duration: 0.6, ease }}>
+            <a href={`mailto:${EMAIL}`} className="contact-email-cta">
+              <span className="email-cta-icon-wrapper" aria-hidden="true"><Mail size={22} /></span>
+              <span className="email-cta-text-wrapper">
+                <span className="email-cta-label">Email me</span>
+                <span className="contact-email-text">{EMAIL}</span>
+              </span>
+            </a>
+            <button
+              type="button"
+              className={`contact-copy-btn ${copied ? 'is-copied' : ''}`}
+              onClick={copyEmail}
+              aria-label={copied ? 'Email address copied' : 'Copy email address'}
+            >
+              {copied ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
+              <span>{copied ? 'Copied' : 'Copy'}</span>
+            </button>
+            <span className="visually-hidden" aria-live="polite">{copied ? 'Email address copied to clipboard' : ''}</span>
+          </motion.div>
+
+          <motion.div className="contact-meta" {...reveal} transition={{ duration: 0.6, delay: 0.08, ease }}>
+            <p className="contact-desc">
+              <span className="contact-live-dot" aria-hidden="true" />
+              Available now · part-time alongside university · remote, Bengaluru, Delhi, or relocating
+              within India or abroad.
+            </p>
+
+            <div className="contact-buttons">
+              <a href={RESUME_URL} target="_blank" rel="noopener noreferrer" className="contact-btn contact-btn-primary">
+                <FileText size={16} aria-hidden="true" /> Resume (PDF)
+              </a>
+              {LINKS.map((link) => (
+                <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="contact-btn">
+                  {link.label} <ArrowUpRight size={15} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          </motion.div>
+        </div>
+
+        <footer className="footer-copyright">
+          <div className="footer-left">
+            <span>© {new Date().getFullYear()} Atharav Narang</span>
+            <span className="footer-dot" aria-hidden="true">·</span>
+            <span className="footer-location"><MapPin size={13} className="footer-pin" aria-hidden="true" /> Bengaluru, India</span>
+          </div>
+          <a href="#home" className="footer-top-link" onClick={backToTop}>
+            Back to top <ArrowUp size={14} aria-hidden="true" />
+          </a>
+        </footer>
+      </div>
     </section>
   );
 };
