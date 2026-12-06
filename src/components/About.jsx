@@ -14,7 +14,7 @@ const ease = [0.16, 1, 0.3, 1];
 const STATUS = [
   { label: 'Based in', value: 'Bengaluru, India · from Delhi' },
   { label: 'Studying', value: 'B.Tech CSE · Manipal Institute of Technology · 2025–2029' },
-  { label: 'Open to', value: 'SWE / AI internships, research and project work — now, part-time alongside university', live: true },
+  { label: 'Open to', value: 'SWE / AI internships, research and project work — now, part-time alongside university' },
   { label: 'Location', value: 'Remote · Bengaluru · Delhi · relocation in India or abroad' },
   {
     label: 'Latest build',
@@ -66,7 +66,6 @@ const About = () => (
             <div className="about-status-row" key={item.label}>
               <dt>{item.label}</dt>
               <dd>
-                {item.live && <span className="about-live-dot" aria-hidden="true" />}
                 {item.href ? (
                   <a href={item.href} target="_blank" rel="noopener noreferrer">
                     {item.value} <ArrowUpRight size={14} aria-hidden="true" />

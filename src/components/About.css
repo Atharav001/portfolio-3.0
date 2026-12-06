@@ -27,13 +27,11 @@
   align-items: start;
 }
 
-/* Status panel: quick facts a recruiter would otherwise ask for */
+/* Quick facts as a quiet hairline list (no boxed card) */
 .about-status {
-  margin: 0.4rem 0 0;
-  padding: 0.4rem 1.4rem;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-xl);
-  background: var(--bg-card);
+  margin: 0.6rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--border-light);
 }
 
 .about-status-row {
@@ -70,17 +68,6 @@
 }
 
 .about-status a:hover { text-decoration-color: var(--accent-lime); }
-
-.about-live-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-right: 0.5rem;
-  vertical-align: 0.12em;
-  border-radius: 50%;
-  background: var(--accent-lime);
-  box-shadow: 0 0 8px var(--accent-lime);
-}
 
 .about-body em { font-style: normal; color: var(--text-primary); }
 
@@ -191,7 +178,6 @@ html.light-theme .tool-chip:hover {
     line-height: 1.15;
   }
 
-  .about-status { padding: 0.2rem 1rem; }
   .about-status-row { grid-template-columns: 1fr; gap: 0.3rem; padding: 0.85rem 0; }
 
   .about-body {
