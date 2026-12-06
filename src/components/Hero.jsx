@@ -3,6 +3,8 @@ import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
 import { ArrowDown, FileText } from 'lucide-react';
 import { useTextScramble } from '../hooks/useTextScramble';
 import ChatWidget from './ChatWidget';
+import Magnetic from './Magnetic';
+import RollText from './RollText';
 import './Hero.css';
 
 const RESUME_URL = '/Atharav Narang.pdf';
@@ -79,13 +81,17 @@ const Hero = () => {
               </motion.div>
 
               <motion.div variants={itemVariants} className="hero-actions">
-                <a href="#projects" className="btn btn-primary magnetic-btn">
-                  See my work <ArrowDown size={18} style={{ marginLeft: '8px' }} aria-hidden="true" />
-                </a>
-                <a href={RESUME_URL} className="btn btn-secondary" target="_blank" rel="noopener noreferrer">
-                  <FileText size={17} style={{ marginRight: '8px' }} aria-hidden="true" />
-                  Resume (PDF)
-                </a>
+                <Magnetic>
+                  <a href="#projects" className="btn btn-primary">
+                    <RollText>See my work</RollText> <ArrowDown size={18} style={{ marginLeft: '8px' }} aria-hidden="true" />
+                  </a>
+                </Magnetic>
+                <Magnetic>
+                  <a href={RESUME_URL} className="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+                    <FileText size={17} style={{ marginRight: '8px' }} aria-hidden="true" />
+                    <RollText>Resume (PDF)</RollText>
+                  </a>
+                </Magnetic>
               </motion.div>
             </div>
 
