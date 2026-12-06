@@ -35,7 +35,7 @@ const TIMELINE = [
     period: 'Jun 2026',
     kind: 'Hackathon',
     title: 'Two-Step Claim Review',
-    org: 'Hackathon submission',
+    org: 'HackerRank Orchestrate',
     result: '65% claim-status accuracy vs a 30% baseline · 20% severity accuracy',
     link: { href: '/projects/debiased-multimodal-pipeline.html', label: 'Case study' },
   },
