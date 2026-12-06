@@ -95,7 +95,8 @@ const FeaturedCard = ({ project, index, total, cardRef, nextRef, onImage }) => {
   return (
     <motion.article
       ref={cardRef}
-      className={`work-showcase-card work-tone-${index + 1}${isCovered ? ' is-covered' : ''}`}
+      data-glow
+      className={`work-showcase-card glow-surface work-tone-${index + 1}${isCovered ? ' is-covered' : ''}`}
       style={{ '--stack-index': index, scale, y, transformOrigin: 'top center' }}
       aria-hidden={isCovered || undefined}
     >
@@ -141,7 +142,8 @@ const FeaturedCard = ({ project, index, total, cardRef, nextRef, onImage }) => {
 
 const BuildCard = ({ project, index }) => (
   <motion.article
-    className={`work-build-card work-build-tone-${(index % 4) + 1} work-build-project-${project.slug}`}
+    data-glow
+    className={`work-build-card glow-surface work-build-tone-${(index % 4) + 1} work-build-project-${project.slug}`}
     initial={{ opacity: 0, y: 24 }}
     whileInView={{ opacity: 1, y: 0 }}
     viewport={{ once: true, amount: 0.16 }}

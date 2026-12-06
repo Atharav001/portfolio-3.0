@@ -15,6 +15,7 @@ import Contact from './components/Contact';
 import CosmicBackground from './components/CosmicBackground';
 import GrainOverlay from './components/GrainOverlay';
 import RotatingWindmill from './components/RotatingWindmill';
+import usePointerGlow from './hooks/usePointerGlow';
 
 // Reusable cinematic animated section divider with rotating windmill badge
 const SectionDivider = () => (
@@ -76,6 +77,7 @@ function App() {
   });
 
   const shouldReduceMotion = useReducedMotion();
+  usePointerGlow();
 
   useEffect(() => {
     if (shouldReduceMotion) {
