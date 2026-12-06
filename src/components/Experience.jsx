@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, useScroll, AnimatePresence } from 'framer-motion';
+import { motion, useScroll, useTransform, useMotionValueEvent, useReducedMotion, AnimatePresence } from 'framer-motion';
 import { ExternalLink, ArrowUpRight, X } from 'lucide-react';
 import { useModalFocus } from '../hooks/useModalFocus';
 import './Experience.css';
@@ -55,6 +55,17 @@ const TIMELINE = [
   },
 ];
 
+// Timeline card reveal: a mask wipes out from the line side.
+const CARD_REVEAL = {
+  hidden: { opacity: 0, x: -18, clipPath: 'inset(0% 100% 0% 0% round 16px)' },
+  shown: {
+    opacity: 1,
+    x: 0,
+    clipPath: 'inset(0% 0% 0% 0% round 16px)',
+    transition: { duration: 0.9, ease: [0.16, 1, 0.3, 1] },
+  },
+};
+
 // Each skill links to the project that shows it in use.
 const SKILL_GROUPS = [
   {
@@ -88,9 +99,31 @@ const SKILL_GROUPS = [
 
 const Experience = () => {
   const timelineRef = useRef(null);
+  const lineRef = useRef(null);
+  const dotRefs = useRef([]);
+  const reduceMotion = useReducedMotion();
+  const [litCount, setLitCount] = useState(0);
   const { scrollYProgress: timelineScroll } = useScroll({
     target: timelineRef,
     offset: ['start center', 'end center'],
+  });
+
+  // Glowing head that rides the tip of the drawn line, and dots that light
+  // up once the head has passed them.
+  const headTop = useTransform(timelineScroll, (v) => `${Math.min(Math.max(v, 0), 1) * 100}%`);
+  const headOpacity = useTransform(timelineScroll, [0, 0.03, 0.97, 1], [0, 1, 1, 0]);
+  useMotionValueEvent(timelineScroll, 'change', (v) => {
+    const line = lineRef.current;
+    if (!line) return;
+    const rect = line.getBoundingClientRect();
+    const tip = rect.top + rect.height * v;
+    let lit = 0;
+    dotRefs.current.forEach((dot) => {
+      if (!dot) return;
+      const r = dot.getBoundingClientRect();
+      if (r.top + r.height / 2 <= tip + 1) lit += 1;
+    });
+    setLitCount(lit);
   });
 
   const [showJavaCert, setShowJavaCert] = useState(false);
@@ -129,35 +162,53 @@ const Experience = () => {
           <div className="experience-column">
             <h3 className="column-title">Timeline</h3>
             <ol className="timeline" ref={timelineRef}>
-              <div className="timeline-line-container" aria-hidden="true">
+              <div className="timeline-line-container" ref={lineRef} aria-hidden="true">
                 <div className="timeline-line-track" />
                 <motion.div className="timeline-line-progress" style={{ scaleY: timelineScroll }} />
+                {!reduceMotion && (
+                  <motion.span className="timeline-head" style={{ top: headTop, opacity: headOpacity }} />
+                )}
               </div>
-              {TIMELINE.map((item) => (
-                <li key={item.period + item.title} className="timeline-item">
-                  <div className="timeline-dot-container" aria-hidden="true">
+              {TIMELINE.map((item, i) => (
+                <motion.li
+                  key={item.period + item.title}
+                  className={`timeline-item${reduceMotion || i < litCount ? ' is-lit' : ''}`}
+                  initial={reduceMotion ? false : 'hidden'}
+                  whileInView="shown"
+                  viewport={{ once: true, amount: 0.35 }}
+                >
+                  <div
+                    className="timeline-dot-container"
+                    ref={(el) => { dotRefs.current[i] = el; }}
+                    aria-hidden="true"
+                  >
                     <div className="timeline-dot-outer">
                       <div className="timeline-dot-inner" />
                     </div>
                   </div>
-                  <div className="timeline-meta">
-                    <span className="timeline-period">{item.period}</span>
-                    <span className="timeline-kind">{item.kind}</span>
-                  </div>
-                  <h4 className="timeline-role">{item.title}</h4>
-                  <div className="timeline-company">{item.org}</div>
-                  {item.result && <p className="timeline-result">{item.result}</p>}
-                  {item.desc && <p className="timeline-desc">{item.desc}</p>}
-                  {item.link && (
-                    <a
-                      className="timeline-link"
-                      href={item.link.href}
-                      {...(item.link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                    >
-                      {item.link.label} <ArrowUpRight size={14} aria-hidden="true" />
-                    </a>
-                  )}
-                </li>
+                  {/* Card is revealed by a mask wiping out from the line */}
+                  {/* The <li> is observed (a fully clipped element never counts as
+                      in view), and the reveal is passed down as a variant. */}
+                  <motion.div className="timeline-card" variants={CARD_REVEAL}>
+                    <div className="timeline-meta">
+                      <span className="timeline-period">{item.period}</span>
+                      <span className="timeline-kind">{item.kind}</span>
+                    </div>
+                    <h4 className="timeline-role">{item.title}</h4>
+                    <div className="timeline-company">{item.org}</div>
+                    {item.result && <p className="timeline-result">{item.result}</p>}
+                    {item.desc && <p className="timeline-desc">{item.desc}</p>}
+                    {item.link && (
+                      <a
+                        className="timeline-link"
+                        href={item.link.href}
+                        {...(item.link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                      >
+                        {item.link.label} <ArrowUpRight size={14} aria-hidden="true" />
+                      </a>
+                    )}
+                  </motion.div>
+                </motion.li>
               ))}
             </ol>
           </div>
