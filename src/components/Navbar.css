@@ -633,3 +633,51 @@ html.light-theme .navbar-capsule .nav-link,
 :root[data-theme="light"] .navbar-capsule .nav-link { text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5); }
 html.light-theme .navbar-links-section,
 :root[data-theme="light"] .navbar-links-section { background: rgba(255, 255, 255, 0.3); }
+
+
+/* =============================================================================
+   Navbar motion (Phase 3)
+   ============================================================================= */
+
+/* Hide on scroll down / reveal on scroll up */
+.navbar-container {
+  transition: transform 0.45s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.navbar-container.is-hidden {
+  transform: translateY(calc(-100% - 1.75rem));
+}
+.navbar-container:focus-within {
+  transform: none; /* keyboard users always see the nav */
+}
+
+/* Hover pill that glides between links; the active pill stays put */
+.nav-hover-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.07);
+  pointer-events: none;
+}
+html.light-theme .nav-hover-pill,
+:root[data-theme="light"] .nav-hover-pill { background: rgba(0, 0, 0, 0.05); }
+
+/* Reading progress hairline along the bottom of the capsule */
+.navbar-progress {
+  position: absolute;
+  left: 1.6rem;
+  right: 1.6rem;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--hero-gradient);
+  box-shadow: 0 0 8px rgba(197, 255, 65, 0.5);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.theme-toggle-glyph { display: inline-flex; }
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar-container { transition: none; }
+}

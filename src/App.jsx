@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Lenis from 'lenis';
-import { motion, MotionConfig, useScroll, useSpring, useReducedMotion } from 'framer-motion';
+import { motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { Analytics } from '@vercel/analytics/react';
 import './index.css';
 
@@ -62,13 +62,6 @@ const SectionDivider = () => (
 );
 
 function App() {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001,
-  });
-
   const [theme, setTheme] = useState(() => {
     if (typeof document !== 'undefined') {
       return document.documentElement.dataset.theme || 'dark';
@@ -127,21 +120,7 @@ function App() {
     <MotionConfig reducedMotion="user">
       <a href="#main-content" className="skip-link">Skip to main content</a>
       
-      {/* Top Scroll Progress Indicator */}
-      <motion.div
-        style={{
-          scaleX,
-          transformOrigin: '0%',
-          background: 'var(--hero-gradient)',
-          height: '3px',
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 'var(--z-max)',
-          boxShadow: '0 0 10px var(--accent-lime)',
-        }}
-      />
+      {/* Reading progress now lives inside the navbar capsule (Navbar.jsx) */}
 
       {/* Cosmic Procedural Rays & Aurora Background */}
       <CosmicBackground theme={theme} />
