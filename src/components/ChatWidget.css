@@ -468,6 +468,15 @@ body.light-theme .chat-footer,
   border-color: var(--accent-lime);
 }
 
+/* Uses --text-secondary (passes AA); --text-muted fails contrast. */
+.chat-privacy-note {
+  margin: 8px 4px 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
 html.light-theme .chat-input-row,
 body.light-theme .chat-input-row,
 :root[data-theme="light"] .chat-input-row {

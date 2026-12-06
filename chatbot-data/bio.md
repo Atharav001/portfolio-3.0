@@ -4,7 +4,7 @@ Atharav Narang is a second-year (2nd year) B.Tech Computer Science student at Ma
 
 ## Education background
 
-Atharav is currently in his second year (2nd year) pursuing his B.Tech in Computer Science at Manipal Institute of Technology, Bengaluru campus (under MAHE). Prior to college, he completed grades 11 and 12 at MM Public School, Pitampura, Delhi, and grades up to 10 at Monfort Senior Secondary School, Ashok Vihar, Delhi — both under the CBSE board. He achieved an 85% score in his CBSE Class 12 board examinations and scored around the 84th percentile in JEE Main.
+Atharav is currently in his second year (2nd year) pursuing his B.Tech in Computer Science at Manipal Institute of Technology, Bengaluru campus (under MAHE). He completed his school education in Delhi.
 
 ## Current focus
 
@@ -16,7 +16,7 @@ Atharav's interest in computing began early. In middle school, he excelled in co
 
 ## What he's looking for right now
 
-Atharav is looking for remote or on-site software engineering internships and research opportunities where he can apply his AI/ML and software engineering skills, collaborate with experienced engineering teams, and tackle challenging real-world systems.
+Atharav is open to work now (part-time alongside university) and is location-flexible — remote, Bengaluru, Delhi, or relocating within India or abroad. He is looking for software engineering internships and research opportunities where he can apply his AI/ML and software engineering skills, collaborate with experienced engineering teams, and tackle challenging real-world systems.
 
 ## Values and problem-solving approach
 
