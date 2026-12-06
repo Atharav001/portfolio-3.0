@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import './CosmicBackground.css';
 
-// Rich palettes for interactive ray swapping inspired by aelradi.engineer
+// Palettes for the hero tubes (cycled by clicking empty space)
 const DARK_PALETTES = [
-  // 0: Signature Cosmic Emerald & Lime (Sawad + Aelradi)
+  // 0: Emerald & lime (default)
   {
     tubes: ['#10b981', '#065f46', '#34d399'],
     lights: ['#c5ff41', '#10b981', '#f46c38', '#065f46'],
@@ -71,7 +71,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
       if (!canvasRef.current) return;
 
       try {
-        const module = await import('../vendor/tubes1.js');
+        const module = await import('../vendor/tubes/tubes1.js');
         const initTubes = module.default || module.initTubes;
 
         if (typeof initTubes === 'function' && canvasRef.current && !isCancelled) {
@@ -146,7 +146,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
     }
   }, []);
 
-  // Global click handler to cycle ray colors on empty area clicks (aelradi.engineer feature)
+  // Global click handler: clicking empty space cycles the tube palette
   useEffect(() => {
     const handleGlobalClick = (e) => {
       // Exclude touch devices / mobile screen widths to prevent accidental palette swaps during tap/scroll

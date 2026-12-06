@@ -2,7 +2,7 @@
   =============================================================================
   UNIFIED DESIGN TOKENS & COLOR SYSTEM
   Dual Themes:
-  - Dark Theme: Obsidian (#0a0a0a) + Sawad Neon Lime (#c5ff41) + Coral Flame (#f46c38)
+  - Dark Theme: Obsidian (#0a0a0a) + Neon Lime (#c5ff41) + Coral (#f46c38)
   - Light Theme: Pristine Pure White (#ffffff) Canvas + High-Contrast Typography
   =============================================================================
 */
@@ -56,7 +56,7 @@
 }
 
 /* =============================================================================
-   DARK THEME (Default: Obsidian + Sawad Neon Lime + Coral Flame + Emerald)
+   DARK THEME (Default: Obsidian + Neon Lime + Coral + Emerald)
    ============================================================================= */
 :root,
 :root[data-theme="dark"],
@@ -85,7 +85,7 @@
   --border-light: rgba(255, 255, 255, 0.08);
   --border-subtle: rgba(255, 255, 255, 0.14);
   --border-card: rgba(255, 255, 255, 0.1);
-  --border-active: #c5ff41;      /* Sawad vibrant neon lime */
+  --border-active: #c5ff41;      /* Neon lime */
 
   /* Shadows & Glows */
   --shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.4);
@@ -95,9 +95,9 @@
   --inset-card-glow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
   /* Accents & Signatures */
-  --accent-lime: #c5ff41;        /* Sawad signature Neon Lime */
+  --accent-lime: #c5ff41;        /* Signal accent */
   --accent-coral: #f46c38;       /* Coral Flame */
-  --accent-emerald: #10b981;     /* Aelradi Cosmic Emerald */
+  --accent-emerald: #10b981;     /* Emerald */
   --accent-teal: #34d399;
   --accent-cyan: #06b6d4;
   --accent-purple: #a855f7;
