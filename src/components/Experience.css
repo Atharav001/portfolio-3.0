@@ -36,16 +36,20 @@
 
 /* Timeline */
 .timeline {
+  /* One source of truth for the rail: the line and every dot are placed
+     from these two values, so dots always sit centred on the line. */
+  --tl-pad: 3rem;     /* space between the rail edge and the cards */
+  --tl-line: 1.1rem;  /* x of the line's left edge (line is 2px wide) */
   display: flex;
   flex-direction: column;
   gap: 2.25rem;
   position: relative;
-  padding-left: 3rem;
+  padding-left: var(--tl-pad);
 }
 
 .timeline-line-container {
   position: absolute;
-  left: 1.1rem;
+  left: var(--tl-line);
   top: 1.5rem;
   bottom: 1.5rem;
   width: 2px;
@@ -92,12 +96,15 @@ html.light-theme .timeline-line-progress {
 .timeline-item:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-subtle);
-  transform: translateX(4px);
+  /* no horizontal shift: the dot is attached to the card and must stay on the line */
 }
 
 .timeline-dot-container {
   position: absolute;
-  left: -3rem;
+  /* Centre on the line. Positioned from the card's padding edge, which sits
+     at (pad + 1px border) from the timeline edge; the line's centre is at
+     (line + 1px). Difference: line - pad. */
+  left: calc(var(--tl-line) - var(--tl-pad));
   top: 1.75rem;
   transform: translateX(-50%);
 }
@@ -524,16 +531,9 @@ html.light-theme .view-pdf-btn {
   }
 
   .timeline {
-    padding-left: 2.25rem;
+    --tl-pad: 2.25rem;
+    --tl-line: 0.75rem;
     gap: 1.75rem;
-  }
-
-  .timeline-line-container {
-    left: 0.75rem;
-  }
-
-  .timeline-dot-container {
-    left: -2.25rem;
   }
 
   .timeline-item {
