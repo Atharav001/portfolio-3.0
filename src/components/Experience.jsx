@@ -4,6 +4,7 @@ import { motion, useScroll, useTransform, useMotionValueEvent, useReducedMotion,
 import { ExternalLink, ArrowUpRight, X } from 'lucide-react';
 import { useModalFocus } from '../hooks/useModalFocus';
 import './Experience.css';
+import SplitReveal from './SplitReveal';
 
 // Reverse-chronological. Results and ranks come from the project data and
 // the certificates in /assets/moments; nothing here is estimated.
@@ -149,9 +150,14 @@ const Experience = () => {
             <span className="section-number-inline">03</span>
             <span className="about-label-text">Experience</span>
           </div>
-          <h2 id="experience-title" className="experience-title">
-            Hackathons, programmes <span className="text-accent">and study.</span>
-          </h2>
+          <SplitReveal
+            id="experience-title"
+            className="experience-title"
+            segments={[
+              { text: 'Hackathons, programmes ' },
+              { text: 'and study.', className: 'text-accent' },
+            ]}
+          />
           <p className="experience-intro">
             Where the projects came from, and the skills each one actually used.
           </p>
