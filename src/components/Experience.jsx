@@ -109,8 +109,8 @@ const Experience = () => {
     offset: ['start center', 'end center'],
   });
 
-  // Glowing head that rides the tip of the drawn line, and dots that light
-  // up once the head has passed them.
+  // A fireball rides the tip of the drawn line; each dot catches fire as it
+  // passes, flares, and smoulders with smoke drifting up.
   const headTop = useTransform(timelineScroll, (v) => `${Math.min(Math.max(v, 0), 1) * 100}%`);
   const headOpacity = useTransform(timelineScroll, [0, 0.03, 0.97, 1], [0, 1, 1, 0]);
   useMotionValueEvent(timelineScroll, 'change', (v) => {
@@ -172,7 +172,10 @@ const Experience = () => {
                 <div className="timeline-line-track" />
                 <motion.div className="timeline-line-progress" style={{ scaleY: timelineScroll }} />
                 {!reduceMotion && (
-                  <motion.span className="timeline-head" style={{ top: headTop, opacity: headOpacity }} />
+                  <motion.span className="timeline-head" style={{ top: headTop, opacity: headOpacity }}>
+                    <span className="timeline-head-flame" />
+                    <span className="timeline-head-embers" />
+                  </motion.span>
                 )}
               </div>
               {TIMELINE.map((item, i) => (
@@ -191,6 +194,9 @@ const Experience = () => {
                     <div className="timeline-dot-outer">
                       <div className="timeline-dot-inner" />
                     </div>
+                    {/* ignition flash and rising smoke, played when the dot is lit */}
+                    <span className="timeline-flash" />
+                    <span className="timeline-smoke"><i /><i /><i /><i /></span>
                   </div>
                   {/* Card is revealed by a mask wiping out from the line */}
                   {/* The <li> is observed (a fully clipped element never counts as
