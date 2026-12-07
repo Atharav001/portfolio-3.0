@@ -57,8 +57,9 @@ const buildTitles = {
 
 // Progressive reveal: the image stays blurred and slightly zoomed until it has
 // loaded AND scrolled into view, then resolves with one scan-line sweep.
-const ProjectImage = ({ project, className = '' }) => {
-  const base = project.image.split('/').pop().replace(/\.(png|jpe?g)$/i, '');
+const ProjectImage = ({ project, className = '', card = false }) => {
+  const src = (card && project.cardImage) || project.image;
+  const base = src.split('/').pop().replace(/\.(png|jpe?g)$/i, '');
   const ref = useRef(null);
   const [loaded, setLoaded] = useState(false);
   const [seen, setSeen] = useState(false);
@@ -186,7 +187,7 @@ const BuildCard = ({ project, index }) => (
         <span className="work-project-window-bar" aria-hidden="true">
           <span className="work-window-controls"><i /><i /><i /></span>
         </span>
-        <ProjectImage project={project} />
+        <ProjectImage project={project} card />
       </span>
     </a>
     <div className="work-build-bottom">

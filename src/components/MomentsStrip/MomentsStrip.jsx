@@ -21,7 +21,6 @@ export default function MomentsStrip() {
     <div className="moments-scrapbook-container">
       <div className="moments-header-row">
         <div>
-          <h3 className="moments-section-title">Moments</h3>
           <p className="moments-subheading">Hackathons and meetups, 2026.</p>
         </div>
         <div className="moments-gallery-controls">

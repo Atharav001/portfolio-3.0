@@ -280,6 +280,7 @@ export const projectsData = [
     date: 'February 2025 - March 2025',
     description: 'An Android wellness app that counts every Reel and Short you swipe past, and at your limit shows your own to-dos and habits on top of the feed.',
     image: '/assets/optimized/scrollers_dashboard_mockup.jpg',
+    cardImage: '/assets/optimized/scrollers_banner.jpg', // shaped for the More projects card
     readMore: '#',
     technologies: ['Kotlin', 'Native Android', 'AccessibilityService', 'Room DB', 'BiometricPrompt'],
     liveLink: 'https://github.com/Atharav001/shortform-usage-sentinel',
@@ -388,6 +389,7 @@ export const projectsData = [
     date: 'June 2026',
     description: 'A Manifest V3 extension that archives idle tabs to a local vault and brings them back at the same scroll position, in the same tab group.',
     image: '/assets/optimized/tabvault_card.jpg',
+    cardImage: '/assets/optimized/tabvault_banner.jpg', // shaped for the More projects card
     readMore: '#',
     technologies: ['React 18', 'TypeScript', 'Vite 6 + CRXJS', 'Dexie.js (IndexedDB)', 'Zustand 5', 'Tailwind CSS 4', '@tanstack/react-virtual'],
     liveLink: 'https://github.com/Atharav001/TabVault-Extension',
@@ -447,6 +449,7 @@ export const projectsData = [
     date: '2026',
     description: 'A deployed comparison of ECMWF IFS and AIFS seven-day rainfall forecasts, with separate ensemble ranges and historical context. In a 120 city-day retrospective against ERA5, an experimental weighted blend did not outperform AIFS alone.',
     image: '/assets/optimized/precicast_mockup.jpg',
+    cardImage: '/assets/optimized/precicast_banner.jpg', // shaped for the More projects card
     readMore: '#',
     technologies: ['Next.js', 'React', 'TypeScript', 'Tailwind CSS', 'Recharts', 'Leaflet', 'Open-Meteo', 'Vercel'],
     liveLink: 'https://precipitation-forecast.vercel.app/',

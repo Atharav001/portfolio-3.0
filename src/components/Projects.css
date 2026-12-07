@@ -361,6 +361,9 @@
 .work-showcase-visual:hover > picture img,
 .work-build-visual:hover > picture img { transform: scale(1.04); }
 
+/* More-projects images are made at each slot's shape: fill the slot. */
+.work-build-window picture img { object-fit: cover; object-position: center; }
+
 /* Progressive reveal (see ProjectImage): blurred, desaturated and zoomed until
    loaded + in view, then it resolves while a lime scan line sweeps down once.
    Uses the independent `scale` property so the hover transform still works. */

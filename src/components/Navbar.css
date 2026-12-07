@@ -28,90 +28,22 @@
   padding: 0.6rem 0.75rem 0.6rem 1.5rem;
   border-radius: var(--radius-pill);
   isolation: isolate;
-  /* Liquid glass: thin tint, small blur, light saturation boost */
-  background: rgba(14, 14, 18, 0.46);
-  -webkit-backdrop-filter: blur(10px) saturate(1.6);
-  backdrop-filter: blur(10px) saturate(1.6);
-  box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),   /* top specular edge */
-    inset 0 -1px 0.5px rgba(255, 255, 255, 0.06),  /* soft bottom rim */
-    inset 0 0 18px rgba(255, 255, 255, 0.035),     /* body glow */
-    0 10px 30px -8px rgba(0, 0, 0, 0.45);          /* lift */
+  /* Plain capsule: no glass, no rim glow (requested). */
+  background: rgba(17, 20, 18, 0.94);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
   transition: background 0.4s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
     box-shadow 0.4s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
-/* Chromium: bend the content under the rim (see LiquidGlass.jsx) */
-html.has-liquid-glass .navbar-capsule {
-  backdrop-filter: url(#nav-liquid-glass) blur(5px) saturate(1.6);
-}
-
-/* Gradient rim: bright where light hits (top-left), fading round the pill */
-.navbar-capsule::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  padding: 1px;
-  border-radius: inherit;
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.42) 0%,
-    rgba(255, 255, 255, 0.08) 28%,
-    rgba(255, 255, 255, 0.04) 62%,
-    rgba(255, 255, 255, 0.2) 100%
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  pointer-events: none;
-}
-
-/* Faint sheen across the upper half, like light on a curved surface */
-.navbar-capsule::after {
-  content: '';
-  position: absolute;
-  inset: 1px 1px 50% 1px;
-  z-index: -1;
-  border-radius: inherit;
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0));
-  pointer-events: none;
-}
-
 .navbar-capsule.scrolled {
-  background: rgba(14, 14, 18, 0.52);
-  box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
-    inset 0 -1px 0.5px rgba(255, 255, 255, 0.06),
-    inset 0 0 18px rgba(255, 255, 255, 0.04),
-    0 14px 40px -10px rgba(0, 0, 0, 0.6);
+  background: rgba(17, 20, 18, 0.97);
+  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.6);
 }
 
 html.light-theme .navbar-capsule,
 :root[data-theme="light"] .navbar-capsule {
-  background: rgba(255, 255, 255, 0.55);
-  box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.9),
-    inset 0 -1px 0.5px rgba(0, 0, 0, 0.05),
-    inset 0 0 18px rgba(255, 255, 255, 0.35),
-    0 10px 30px -10px rgba(23, 35, 30, 0.25);
-}
-
-html.light-theme .navbar-capsule::before,
-:root[data-theme="light"] .navbar-capsule::before {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(0, 0, 0, 0.06) 40%, rgba(0, 0, 0, 0.04) 65%, rgba(255, 255, 255, 0.8));
-}
-
-html.light-theme .navbar-capsule.scrolled,
-:root[data-theme="light"] .navbar-capsule.scrolled {
-  background: rgba(255, 255, 255, 0.65);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .navbar-capsule,
-  html.has-liquid-glass .navbar-capsule { background: var(--bg-nav); backdrop-filter: blur(20px); }
+  background: rgba(251, 250, 245, 0.96);
+  box-shadow: 0 10px 30px -12px rgba(23, 35, 30, 0.22);
 }
 
 /* Brand Section */
