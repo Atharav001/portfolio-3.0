@@ -83,13 +83,13 @@ export default function TimelineFire({ progress, lineRef, dotRefs }) {
 
     const spawnFlame = (x, y, power) => {
       flames.push({
-        x: x + (Math.random() - 0.5) * 6 * power,
+        x: x + (Math.random() - 0.5) * 4 * power,
         y: y + (Math.random() - 0.5) * 4,
         vx: (Math.random() - 0.5) * 0.5,
-        vy: -(0.9 + Math.random() * 1.6) * power,
+        vy: -(0.55 + Math.random() * 0.95) * power,
         life: 0,
-        max: 18 + Math.random() * 22 * power,
-        size: (7 + Math.random() * 9) * power,
+        max: 12 + Math.random() * 14 * power,
+        size: (4 + Math.random() * 5) * power,
         wob: Math.random() * Math.PI * 2,
       });
     };
@@ -117,8 +117,8 @@ export default function TimelineFire({ progress, lineRef, dotRefs }) {
       // head flame (hidden at the very start and end of the line)
       const headOn = v > 0.015 && v < 0.985;
       if (headOn) {
-        for (let i = 0; i < 5 * dt; i += 1) spawnFlame(cx, tip + PAD, 1);
-        if (Math.random() < 0.35 * dt) spawnSmoke(cx, tip + PAD - 26, 6);
+        for (let i = 0; i < 3.5 * dt; i += 1) spawnFlame(cx, tip + PAD, 1);
+        if (Math.random() < 0.35 * dt) spawnSmoke(cx, tip + PAD - 16, 4);
       }
 
       // dots catch fire as the tip passes, then burn out
@@ -131,7 +131,7 @@ export default function TimelineFire({ progress, lineRef, dotRefs }) {
           const age = (now - ignited[i]) / 1000;
           if (age < 1.1) {
             const power = 0.75 * (1 - age / 1.1) + 0.25;
-            for (let k = 0; k < 3 * dt; k += 1) spawnFlame(cx, y + PAD, power);
+            for (let k = 0; k < 2 * dt; k += 1) spawnFlame(cx, y + PAD, power);
           }
           if (age > 0.3 && age < 2.6 && Math.random() < 0.45 * dt) spawnSmoke(cx, y + PAD - 10, 5);
         } else {
@@ -179,7 +179,7 @@ export default function TimelineFire({ progress, lineRef, dotRefs }) {
       // white-hot core at the tip
       if (headOn) {
         ctx.globalAlpha = 1;
-        const flick = 7 + Math.random() * 2.5;
+        const flick = 4.5 + Math.random() * 1.5;
         ctx.drawImage(sprites[0], cx - flick, tip + PAD - flick, flick * 2, flick * 2);
       }
       ctx.globalAlpha = 1;

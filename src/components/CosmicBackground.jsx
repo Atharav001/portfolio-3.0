@@ -53,6 +53,11 @@ const LIGHT_PALETTES = [
   },
 ];
 
+// Away mode tuning
+const SCALE = 1.4; // tubes look this much bigger while away
+const NOISE = 0.13; // wobble amplitude in world units while away
+const SPEED = 1.9; // wobble runs this much faster while away
+
 export default function CosmicBackground({ theme = 'dark' }) {
   const canvasRef = useRef(null);
   const tubesInstance = useRef(null);
@@ -63,13 +68,15 @@ export default function CosmicBackground({ theme = 'dark' }) {
   // ---------------------------------------------------------------------------
   // Away mode. While the pointer is on the page the tubes follow it exactly as
   // before (original behaviour). When the pointer leaves the window, the tubes
-  // stay where it left and keep doing what they do under a still cursor (the
-  // library's own noise wobble), only amplified: the tubes grow, the wobble
+  // glide to the nearest screen corner (inset so the whole knot stays in
+  // view) and keep doing what they do under a still cursor (the library's
+  // own noise wobble), only amplified: the tubes grow, the wobble
   // gets wider and faster, and the light breathes brighter. The page dims a
   // little around them (.away-veil). Everything eases back on return.
   // ---------------------------------------------------------------------------
   const pointerRef = useRef({ x: 0, y: 0, seen: false });
-  const awayRef = useRef({ active: false, x: 0, y: 0 });
+  // fx/fy: where the pointer left; tx/ty: the corner it glides to
+  const awayRef = useRef({ active: false, fx: 0, fy: 0, tx: 0, ty: 0, t0: 0 });
   const veilRef = useRef(null);
 
   const installAwayMode = (inst) => {
@@ -79,9 +86,6 @@ export default function CosmicBackground({ theme = 'dark' }) {
     const follow = three.onBeforeRender;
     const baseIntensity = () => (themeRef.current === 'dark' ? 240 : 235);
     const baseNoise = tubes.options.noise;
-    const SCALE = 1.4; // tubes look this much bigger while away
-    const NOISE = 0.13; // wobble amplitude in world units while away
-    const SPEED = 1.9; // wobble runs this much faster while away
     let k = 0; // 0 = normal, 1 = fully away (eased)
     let clock = 0; // own clock so the wobble can speed up without jumping
 
@@ -102,7 +106,15 @@ export default function CosmicBackground({ theme = 'dark' }) {
 
       const { wWidth, wHeight, width, height } = three.size;
       if (!width || !height) { follow(frame); return; }
-      const p = away.active ? away : pointerRef.current;
+      let p = pointerRef.current;
+      if (away.active) {
+        // ease from the exit point to the corner over ~1.4 s
+        const u = Math.min(1, (performance.now() - away.t0) / 1400);
+        const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+        p = { x: away.fx + (away.tx - away.fx) * e, y: away.fy + (away.ty - away.fy) * e };
+        const veil = veilRef.current;
+        if (veil) { veil.style.setProperty('--gx', `${p.x}px`); veil.style.setProperty('--gy', `${p.y}px`); }
+      }
       const s = 1 + (SCALE - 1) * k;
       tubes.scale.setScalar(s);
       tubes.options.noise = (baseNoise + (NOISE - baseNoise) * k) / s;
@@ -122,7 +134,18 @@ export default function CosmicBackground({ theme = 'dark' }) {
     const onLeave = () => {
       const p = pointerRef.current;
       if (!p.seen || !tubesInstance.current) return;
-      awayRef.current = { active: true, x: p.x, y: p.y };
+      const w = window.innerWidth;
+      const h = window.innerHeight;
+      // Inset from the edges by the knot's full reach (wobble + enlarged
+      // tube heads), so no part of it leaves the screen. The top corners
+      // also clear the floating navbar.
+      const size = tubesInstance.current.three?.size;
+      const pxPerWorld = size?.wWidth ? size.width / size.wWidth : 100;
+      const reach = Math.max(180, NOISE * pxPerWorld * 3 + 90);
+      const tx = p.x < w / 2 ? reach : w - reach;
+      // bottom corners also clear the Ask Atharav AI button
+      const ty = p.y < h / 2 ? reach + 50 : h - reach - 50;
+      awayRef.current = { active: true, fx: p.x, fy: p.y, tx, ty, t0: performance.now() };
       veilRef.current?.style.setProperty('--gx', `${p.x}px`);
       veilRef.current?.style.setProperty('--gy', `${p.y}px`);
       setAway(true);
