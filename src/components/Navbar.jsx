@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import { Moon, Sun, X, ArrowUpRight, FileText } from 'lucide-react';
 import LiveLocationClock from './LiveLocationClock';
 import './Navbar.css';
@@ -13,9 +13,34 @@ const paintShape = (x, y, radius, phase = 0) => `polygon(${Array.from({ length: 
   return `${x + Math.cos(angle) * radius * edge}px ${y + Math.sin(angle) * radius * edge}px`;
 }).join(',')})`;
 
+// Navigation items in page order. "Home" is the logo on desktop and a list
+// item in the mobile menu. Work points at #projects so old links still work.
+const NAV_ITEMS = [
+  { label: 'Home', id: 'home', desktop: false },
+  { label: 'Work', id: 'projects', desktop: true },
+  { label: 'About', id: 'about', desktop: true },
+  { label: 'Experience', id: 'experience', desktop: true },
+  { label: 'Contact', id: 'contact', desktop: true },
+];
+
+// Page sections in order → the nav item that should be active.
+const SPY_SECTIONS = [
+  { id: 'projects', label: 'Work' },
+  { id: 'about', label: 'About' },
+  { id: 'experience', label: 'Experience' },
+  { id: 'more-projects', label: 'Work' },
+  { id: 'outside-work', label: 'About' },
+  { id: 'contact', label: 'Contact' },
+];
+
 const Navbar = ({ onThemeChange }) => {
   const [activeTab, setActiveTab] = useState('Home');
   const [scrolled, setScrolled] = useState(false);
+  const [navHidden, setNavHidden] = useState(false);
+  const [hoveredLink, setHoveredLink] = useState(null);
+  // Reading progress shown as a hairline inside the capsule
+  const { scrollYProgress } = useScroll();
+  const progress = useSpring(scrollYProgress, { stiffness: 140, damping: 30, restDelta: 0.001 });
   const [theme, setTheme] = useState(() => {
     if (typeof document !== 'undefined') {
       return document.documentElement.dataset.theme || 'dark';
@@ -24,6 +49,8 @@ const Navbar = ({ onThemeChange }) => {
   });
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const mobileMenuRef = useRef(null);
+  const capsuleRef = useRef(null);
+  const [menuOrigin, setMenuOrigin] = useState({ x: 0, y: 0, r: 2000, reduce: false });
   const themeSwitchingRef = useRef(false);
   useModalFocus(mobileMenuRef, isMobileMenuOpen, () => setIsMobileMenuOpen(false));
 
@@ -110,29 +137,39 @@ const Navbar = ({ onThemeChange }) => {
   };
 
   useEffect(() => {
-    const handleScroll = () => {
-      setScrolled(window.scrollY > 25);
-
-      const sections = ['home', 'about', 'experience', 'projects', 'outside-work', 'contact'];
-      let maxVisible = 0;
-      let current = '';
-
-      for (const section of sections) {
-        const element = document.getElementById(section);
-        if (element) {
-          const rect = element.getBoundingClientRect();
-          const visibleHeight = Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0);
-          if (visibleHeight > maxVisible && visibleHeight > 0) {
-            maxVisible = visibleHeight;
-            current = section === 'outside-work' ? 'Outside Work' : section.charAt(0).toUpperCase() + section.slice(1);
-          }
-        }
+    // Reading-line scroll-spy: the active item is the last tracked section
+    // whose top has passed 35% of the viewport. Sections without a nav item
+    // (more-projects, outside-work) map to the item they belong under.
+    let frame = 0;
+    let lastY = window.scrollY;
+    const update = () => {
+      frame = 0;
+      const y = window.scrollY;
+      setScrolled(y > 25);
+      // Hide on scroll down, reveal on any scroll up. Small thresholds stop
+      // tiny trackpad movements from toggling it; always shown near the top.
+      const delta = y - lastY;
+      if (y < 160) setNavHidden(false);
+      else if (delta > 6) setNavHidden(true);
+      else if (delta < -4) setNavHidden(false);
+      lastY = y;
+      const doc = document.documentElement;
+      if (window.innerHeight + window.scrollY >= doc.scrollHeight - 4) {
+        setActiveTab('Contact');
+        return;
       }
-
-      if (current) {
-        setActiveTab(current);
+      const line = window.innerHeight * 0.35;
+      let current = 'Home';
+      for (const { id, label } of SPY_SECTIONS) {
+        const element = document.getElementById(id);
+        if (element && element.getBoundingClientRect().top <= line) current = label;
       }
+      setActiveTab(current);
     };
+    const handleScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
 
     const lenis = window.__lenis;
     if (lenis) {
@@ -142,6 +179,7 @@ const Navbar = ({ onThemeChange }) => {
     }
 
     return () => {
+      if (frame) cancelAnimationFrame(frame);
       if (lenis) {
         lenis.off('scroll', handleScroll);
       } else {
@@ -166,13 +204,11 @@ const Navbar = ({ onThemeChange }) => {
     };
   }, [isMobileMenuOpen]);
 
-  const links = ['Home', 'About', 'Experience', 'Projects', 'Outside Work', 'Contact'];
-
   const scrollToSection = (e, link) => {
     e.preventDefault();
     setActiveTab(link);
     setIsMobileMenuOpen(false);
-    const targetId = link === 'Outside Work' ? 'outside-work' : link.toLowerCase();
+    const targetId = NAV_ITEMS.find((item) => item.label === link)?.id || 'home';
     const element = document.getElementById(targetId);
     if (element) {
       const lenis = window.__lenis;
@@ -191,26 +227,22 @@ const Navbar = ({ onThemeChange }) => {
     setIsMobileMenuOpen(false);
   };
 
+  // Menu opens as a circle growing out of the hamburger button and closes
+  // back into it (clip-path, GPU-friendly). Links stagger in after it.
   const drawerVariants = {
-    closed: {
-      opacity: 0,
-      y: '-100%',
+    closed: (o) => ({
+      clipPath: `circle(0px at ${o.x}px ${o.y}px)`,
+      transition: { duration: o.reduce ? 0 : 0.45, ease: [0.65, 0, 0.35, 1] },
+    }),
+    open: (o) => ({
+      clipPath: `circle(${o.r}px at ${o.x}px ${o.y}px)`,
       transition: {
-        duration: 0.35,
-        ease: [0.32, 0, 0.67, 0],
+        duration: o.reduce ? 0 : 0.65,
+        ease: [0.16, 1, 0.3, 1],
+        staggerChildren: o.reduce ? 0 : 0.05,
+        delayChildren: o.reduce ? 0 : 0.18,
       },
-    },
-    open: {
-      opacity: 1,
-      y: '0%',
-      transition: {
-        type: 'spring',
-        stiffness: 280,
-        damping: 28,
-        staggerChildren: 0.06,
-        delayChildren: 0.12,
-      },
-    },
+    }),
   };
 
   const linkItemVariants = {
@@ -233,7 +265,10 @@ const Navbar = ({ onThemeChange }) => {
   };
 
   return (
-    <header className="navbar-container">
+    <header
+      className={`navbar-container${navHidden && !isMobileMenuOpen ? ' is-hidden' : ''}`}
+      onFocusCapture={() => setNavHidden(false)}
+    >
       
       <motion.div
         className="navbar-animator"
@@ -241,7 +276,8 @@ const Navbar = ({ onThemeChange }) => {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
       >
-        <div className={`navbar-capsule ${scrolled ? 'scrolled' : ''}`}>
+        <div ref={capsuleRef} className={`navbar-capsule ${scrolled ? 'scrolled' : ''}`}>
+          <motion.span className="navbar-progress" style={{ scaleX: progress }} aria-hidden="true" />
           {/* Logo / Brand */}
           <div className="navbar-brand-section">
             <a href="#home" className="navbar-logo interactive-tag" onClick={(e) => scrollToSection(e, 'Home')}>
@@ -251,15 +287,28 @@ const Navbar = ({ onThemeChange }) => {
           </div>
 
           {/* Desktop Navigation Links */}
-          <nav className="navbar-links-section" aria-label="Primary navigation">
-            {links.map((link) => (
+          <nav
+            className="navbar-links-section"
+            aria-label="Primary navigation"
+            onMouseLeave={() => setHoveredLink(null)}
+          >
+            {NAV_ITEMS.filter((item) => item.desktop).map(({ label: link, id }) => (
               <a
                 key={link}
-                href={`#${link === 'Outside Work' ? 'outside-work' : link.toLowerCase()}`}
+                href={`#${id}`}
                 className={`nav-link interactive-tag ${activeTab === link ? 'active' : ''}`}
                 onClick={(e) => scrollToSection(e, link)}
+                onMouseEnter={() => setHoveredLink(link)}
               >
                 {link}
+                {/* Hover pill glides between links (shared layoutId) */}
+                {hoveredLink === link && (
+                  <motion.span
+                    className="nav-hover-pill"
+                    layoutId="navHoverPill"
+                    transition={{ type: 'spring', stiffness: 400, damping: 30 }}
+                  />
+                )}
                 {activeTab === link && (
                   <motion.div
                     className="nav-active-pill"
@@ -287,14 +336,35 @@ const Navbar = ({ onThemeChange }) => {
               aria-pressed={theme === 'light'}
             >
               <span className="theme-toggle-icon" aria-hidden="true">
-                {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+                {/* Sun and moon swap with a rotate + scale morph */}
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={theme}
+                    className="theme-toggle-glyph"
+                    initial={{ rotate: -90, scale: 0.4, opacity: 0 }}
+                    animate={{ rotate: 0, scale: 1, opacity: 1 }}
+                    exit={{ rotate: 90, scale: 0.4, opacity: 0 }}
+                    transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                  >
+                    {theme === 'dark' ? <Sun size={17} /> : <Moon size={17} />}
+                  </motion.span>
+                </AnimatePresence>
               </span>
             </button>
 
             {/* Mobile Hamburger Button */}
             <button
               className="mobile-menu-btn interactive-tag"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              onClick={(e) => {
+                const r = e.currentTarget.getBoundingClientRect();
+                const x = r.left + r.width / 2;
+                const y = r.top + r.height / 2;
+                // radius that reaches the farthest corner of the screen
+                const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+                const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                setMenuOrigin({ x, y, r: Math.ceil(radius) + 8, reduce });
+                setIsMobileMenuOpen(!isMobileMenuOpen);
+              }}
               aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={isMobileMenuOpen}
               aria-controls="mobile-menu-nav"
@@ -321,6 +391,7 @@ const Navbar = ({ onThemeChange }) => {
             aria-label="Navigation menu"
             tabIndex={-1}
             variants={drawerVariants}
+            custom={menuOrigin}
             initial="closed"
             animate="open"
             exit="closed"
@@ -352,12 +423,12 @@ const Navbar = ({ onThemeChange }) => {
 
               {/* Numbered Staggered Navigation Links */}
               <nav className="mobile-nav-links" aria-label="Mobile Navigation">
-                {links.map((link, index) => {
+                {NAV_ITEMS.map(({ label: link, id }, index) => {
                   const isActive = activeTab === link;
                   return (
                     <motion.a
                       key={link}
-                      href={`#${link === 'Outside Work' ? 'outside-work' : link.toLowerCase()}`}
+                      href={`#${id}`}
                       className={`mobile-nav-link ${isActive ? 'active' : ''}`}
                       onClick={(e) => scrollToSection(e, link)}
                       variants={linkItemVariants}

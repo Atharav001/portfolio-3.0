@@ -4,7 +4,7 @@ import { motion, useScroll, useTransform, useSpring, useReducedMotion } from 'fr
 /**
  * RotatingWindmill
  * 
- * Inspired by parthh.in scroll interaction.
+ * Scroll-linked windmill badge used in section dividers.
  * Uses Framer Motion's useScroll and useTransform with spring smoothing
  * to rotate blades organically as the user scrolls past.
  */

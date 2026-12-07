@@ -1,6 +1,6 @@
 .about-section {
   padding: 8rem 3rem;
-  max-width: 960px;
+  max-width: 1240px;
   margin: 0 auto;
   position: relative;
   z-index: var(--z-base);
@@ -20,8 +20,63 @@
   gap: 2.25rem;
 }
 
+.about-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
+  gap: clamp(2rem, 5vw, 4.5rem);
+  align-items: start;
+}
+
+/* Quick facts as a quiet hairline list (no boxed card) */
+.about-status {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  border-top: 1px solid var(--border-light);
+}
+
+.about-status-row {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr;
+  gap: 1rem;
+  padding: 1rem 0;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.about-status-row:last-child { border-bottom: 0; }
+
+.about-status dt {
+  padding-top: 0.15rem;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.about-status dd {
+  margin: 0;
+  font-size: 0.98rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.about-status a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border-light);
+  text-underline-offset: 3px;
+}
+
+.about-status a:hover { text-decoration-color: var(--accent-lime); }
+
+.about-body em { font-style: normal; color: var(--text-primary); }
+
+@media (max-width: 960px) {
+  .about-grid { grid-template-columns: 1fr; }
+}
+
 .about-statement {
-  font-size: clamp(2.4rem, 5.5vw, 4.2rem);
+  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
   line-height: 1.1;
   font-weight: 800;
   letter-spacing: -0.03em;
@@ -122,6 +177,8 @@ html.light-theme .tool-chip:hover {
     font-size: clamp(1.85rem, 6.5vw, 2.4rem);
     line-height: 1.15;
   }
+
+  .about-status-row { grid-template-columns: 1fr; gap: 0.3rem; padding: 0.85rem 0; }
 
   .about-body {
     font-size: 0.95rem;

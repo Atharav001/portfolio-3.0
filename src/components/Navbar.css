@@ -1,6 +1,6 @@
 /* =============================================================================
    FLOATING CAPSULE NAVBAR STYLES
-   Inspired by Parthh + Sawad Glassmorphic Aesthetics
+   Glass capsule with animated active pill
    ============================================================================= */
 
 .navbar-container {
@@ -21,43 +21,29 @@
 }
 
 .navbar-capsule {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0.65rem 1.5rem;
-  background: var(--bg-nav);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--border-light);
+  padding: 0.6rem 0.75rem 0.6rem 1.5rem;
   border-radius: var(--radius-pill);
-  box-shadow: 0 10px 35px rgba(0, 0, 0, 0.25);
-  transition: all var(--transition-smooth);
-}
-
-html.light-theme .navbar-capsule,
-body.light-theme .navbar-capsule,
-:root[data-theme="light"] .navbar-capsule {
-  background: rgba(255, 255, 255, 0.92);
-  border: 1px solid rgba(0, 0, 0, 0.08);
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.06), 0 1px 3px rgba(0, 0, 0, 0.02);
-}
-
-.navbar-capsule:hover {
-  border-color: var(--border-subtle);
-  box-shadow: var(--shadow-md);
+  isolation: isolate;
+  /* Plain capsule: no glass, no rim glow (requested). */
+  background: rgba(17, 20, 18, 0.94);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
+  transition: background 0.4s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1)),
+    box-shadow 0.4s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
 }
 
 .navbar-capsule.scrolled {
-  background: var(--bg-card);
-  box-shadow: 0 15px 40px rgba(0, 0, 0, 0.4);
-  border-color: var(--border-subtle);
+  background: rgba(17, 20, 18, 0.97);
+  box-shadow: 0 14px 36px -12px rgba(0, 0, 0, 0.6);
 }
 
-html.light-theme .navbar-capsule.scrolled,
-body.light-theme .navbar-capsule.scrolled,
-:root[data-theme="light"] .navbar-capsule.scrolled {
-  background: rgba(255, 255, 255, 0.98);
-  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.08);
+html.light-theme .navbar-capsule,
+:root[data-theme="light"] .navbar-capsule {
+  background: rgba(251, 250, 245, 0.96);
+  box-shadow: 0 10px 30px -12px rgba(23, 35, 30, 0.22);
 }
 
 /* Brand Section */
@@ -104,10 +90,10 @@ body.light-theme .logo-indicator,
   display: flex;
   align-items: center;
   gap: 0.35rem;
-  background: var(--bg-pill);
+  background: rgba(0, 0, 0, 0.16);
   padding: 0.25rem 0.4rem;
   border-radius: var(--radius-pill);
-  border: 1px solid var(--border-light);
+  border: 1px solid rgba(255, 255, 255, 0.07);
 }
 
 html.light-theme .navbar-links-section,
@@ -563,4 +549,67 @@ html.light-theme .mobile-resume-btn:hover,
   .navbar-capsule {
     padding: 0.5rem 1rem;
   }
+}
+
+/* Over glass the links sit on whatever scrolls beneath, so they need more
+   weight than --text-secondary and a faint shadow for separation. */
+.navbar-capsule .nav-link:not(.active) { color: rgba(255, 255, 255, 0.78); }
+.navbar-capsule .nav-link:not(.active):hover { color: #fff; }
+.navbar-capsule .navbar-logo,
+.navbar-capsule .nav-link { text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35); }
+html.light-theme .navbar-capsule .nav-link:not(.active),
+:root[data-theme="light"] .navbar-capsule .nav-link:not(.active) { color: rgba(20, 38, 30, 0.82); }
+html.light-theme .navbar-capsule .navbar-logo,
+html.light-theme .navbar-capsule .nav-link,
+:root[data-theme="light"] .navbar-capsule .navbar-logo,
+:root[data-theme="light"] .navbar-capsule .nav-link { text-shadow: 0 1px 1px rgba(255, 255, 255, 0.5); }
+html.light-theme .navbar-links-section,
+:root[data-theme="light"] .navbar-links-section { background: rgba(255, 255, 255, 0.3); }
+
+
+/* =============================================================================
+   Navbar motion (Phase 3)
+   ============================================================================= */
+
+/* Hide on scroll down / reveal on scroll up */
+.navbar-container {
+  transition: transform 0.45s var(--ease-out, cubic-bezier(0.16, 1, 0.3, 1));
+}
+.navbar-container.is-hidden {
+  transform: translateY(calc(-100% - 1.75rem));
+}
+.navbar-container:focus-within {
+  transform: none; /* keyboard users always see the nav */
+}
+
+/* Hover pill that glides between links; the active pill stays put */
+.nav-hover-pill {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: var(--radius-pill);
+  background: rgba(255, 255, 255, 0.07);
+  pointer-events: none;
+}
+html.light-theme .nav-hover-pill,
+:root[data-theme="light"] .nav-hover-pill { background: rgba(0, 0, 0, 0.05); }
+
+/* Reading progress hairline along the bottom of the capsule */
+.navbar-progress {
+  position: absolute;
+  left: 1.6rem;
+  right: 1.6rem;
+  bottom: 0;
+  height: 1.5px;
+  border-radius: 2px;
+  background: var(--hero-gradient);
+  box-shadow: 0 0 8px rgba(197, 255, 65, 0.5);
+  transform-origin: left center;
+  pointer-events: none;
+}
+
+.theme-toggle-glyph { display: inline-flex; }
+
+@media (prefers-reduced-motion: reduce) {
+  .navbar-container { transition: none; }
 }

@@ -27,10 +27,10 @@
 
 .work-section-heading h2 {
   max-width: 900px;
-  font-size: clamp(3.3rem, 7vw, 6.6rem);
-  font-weight: 850;
-  letter-spacing: -0.09em;
-  line-height: 0.91;
+  font-size: clamp(3rem, 6vw, 5.6rem);
+  font-weight: 800;
+  letter-spacing: -0.035em; /* was -0.09em: letters collided */
+  line-height: 0.95;
   text-wrap: balance;
 }
 
@@ -46,6 +46,15 @@
   display: grid;
   gap: 2.7rem;
   padding-bottom: 8rem;
+}
+
+.work-stack-spacer {
+  /* Sticky elements stay stuck only while their container has *content*
+     below them (padding doesn't count), so this spacer is what lets the
+     last card hold on screen before the stack scrolls away. */
+  height: 35vh;
+  margin-top: -2.7rem; /* cancel the grid gap above it */
+  pointer-events: none;
 }
 
 .work-showcase-card {
@@ -151,6 +160,24 @@
   font-size: 0.91rem;
   font-weight: 570;
   line-height: 1.4;
+}
+
+/* Up to three tech tags per "more projects" card */
+.work-build-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.8rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.work-build-tags li {
+  padding: 0.2rem 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--work-ink) 22%, transparent);
+  border-radius: 999px;
+  font: 500 0.72rem var(--font-mono);
+  color: var(--work-ink);
 }
 
 .work-showcase-actions {
@@ -334,6 +361,52 @@
 .work-showcase-visual:hover > picture img,
 .work-build-visual:hover > picture img { transform: scale(1.04); }
 
+/* More-projects images are made at each slot's shape: fill the slot. */
+.work-build-window picture img { object-fit: cover; object-position: center; }
+
+/* Progressive reveal (see ProjectImage): blurred, desaturated and zoomed until
+   loaded + in view, then it resolves while a lime scan line sweeps down once.
+   Uses the independent `scale` property so the hover transform still works. */
+picture.work-progressive { position: relative; overflow: hidden; }
+picture.work-progressive img {
+  filter: blur(18px) saturate(0.4) brightness(0.7);
+  scale: 1.08;
+  opacity: 0.35;
+  transition:
+    filter 1.1s cubic-bezier(0.16, 1, 0.3, 1),
+    scale 1.4s cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 0.7s ease,
+    transform 0.65s cubic-bezier(0.16, 1, 0.3, 1);
+}
+picture.work-progressive.is-ready img { filter: none; scale: 1; opacity: 1; }
+picture.work-progressive::after {
+  content: '';
+  position: absolute;
+  inset: -30% 0 auto;
+  height: 30%;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent, rgba(197, 255, 65, 0.16) 70%, rgba(197, 255, 65, 0.55) 98%, transparent);
+  mix-blend-mode: screen;
+  opacity: 0;
+  transform: translateY(0);
+}
+picture.work-progressive.is-ready::after { animation: work-scan 1.25s cubic-bezier(0.65, 0, 0.35, 1) 0.05s 1 both; }
+@keyframes work-scan {
+  0% { opacity: 0; transform: translateY(0); }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(433%); }
+}
+html.light-theme picture.work-progressive::after,
+:root[data-theme="light"] picture.work-progressive::after {
+  background: linear-gradient(180deg, transparent, rgba(8, 122, 80, 0.12) 70%, rgba(8, 122, 80, 0.4) 98%, transparent);
+  mix-blend-mode: multiply;
+}
+@media (prefers-reduced-motion: reduce) {
+  picture.work-progressive img { filter: none; scale: 1; opacity: 1; transition: none; }
+  picture.work-progressive::after { display: none; }
+}
+
 .work-image-hint {
   position: absolute;
   right: 1rem;
@@ -359,6 +432,7 @@
 }
 
 .work-builds { padding-top: 2.25rem; scroll-margin-top: 6rem; }
+.projects-section.work-builds { padding-top: 6rem; }
 .work-builds .work-section-heading { margin-bottom: 2.8rem; }
 
 .work-build-grid {
@@ -521,7 +595,7 @@ html.light-theme .work-build-status i,
   color: var(--work-ink);
   font-size: clamp(1.65rem, 2.35vw, 2.6rem);
   font-weight: 800;
-  letter-spacing: -0.06em;
+  letter-spacing: -0.03em;
   line-height: 1;
 }
 
@@ -595,6 +669,7 @@ html.light-theme .work-build-status i,
 
 @media (max-width: 1100px) {
   .work-showcase-stack { gap: 1.4rem; padding-bottom: 5rem; }
+  .work-stack-spacer { display: none; } /* no stacking at this width */
   .work-build-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
   .work-build-card:nth-child(n) { grid-column: span 1; grid-row: auto; min-height: 0; }
   .work-build-card:nth-child(1),.work-build-card:nth-child(4) { grid-column: span 2; }
@@ -648,18 +723,53 @@ html.light-theme .work-build-status i,
 
 @media (prefers-reduced-motion: reduce) {
   .work-showcase-card { position: relative; top: auto; }
+  .work-stack-spacer { display: none; }
   .work-showcase-visual img,
   .work-build-visual img { transition: none; }
   .work-project-window { transition: none; transform: none; }
 }
 
-/* Each card has its own color story, with the image stage in the same family. */
-:root[data-theme] .work-showcase-card.work-tone-1 { --work-ink: #f3fbfa; --work-muted: #bfd9df; --work-accent: #8ce6dd; --work-line: rgba(196,235,234,.25); background: #143448; }
-:root[data-theme] .work-showcase-card.work-tone-2 { --work-ink: #38251e; --work-muted: #694338; --work-accent: #864026; --work-line: rgba(81,43,30,.22); background: #f5ad7a; }
-:root[data-theme] .work-showcase-card.work-tone-3 { --work-ink: #292342; --work-muted: #5d537a; --work-accent: #51429a; --work-line: rgba(69,55,115,.22); background: #cfc2f3; }
-:root[data-theme] .work-showcase-card.work-tone-1 .work-showcase-visual { background: linear-gradient(135deg,#94d8dc,#a6b8e5 55%,#e1b5d4); }
-:root[data-theme] .work-showcase-card.work-tone-2 .work-showcase-visual { background: linear-gradient(135deg,#fbd4a9,#f5a6a0 55%,#b8d5b6); }
-:root[data-theme] .work-showcase-card.work-tone-3 .work-showcase-visual { background: linear-gradient(135deg,#e9dffc,#c6c3f1 55%,#abcfe8); }
+/* Featured cards: deep graphite surfaces with a faint per-project tint.
+   Each project's colour lives in the gradient mat around its diagram, so
+   the cards read as one family instead of three unrelated pastel blocks. */
+:root[data-theme="dark"] .work-showcase-card {
+  --work-ink: #f2f4f1;
+  --work-muted: #a9b0ab;
+  --work-line: rgba(255, 255, 255, 0.09);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 -18px 50px -20px rgba(0, 0, 0, 0.7),
+    0 30px 80px -30px rgba(0, 0, 0, 0.8);
+}
+:root[data-theme="dark"] .work-showcase-card.work-tone-1 { --work-accent: #8fdcd6; background: linear-gradient(160deg, #15202a 0%, #101418 60%); }
+:root[data-theme="dark"] .work-showcase-card.work-tone-2 { --work-accent: #f0b98f; background: linear-gradient(160deg, #221b17 0%, #131110 60%); }
+:root[data-theme="dark"] .work-showcase-card.work-tone-3 { --work-accent: #b9aaf2; background: linear-gradient(160deg, #1d1a28 0%, #121117 60%); }
+
+:root[data-theme="light"] .work-showcase-card { --work-line: rgba(23, 35, 30, 0.12); box-shadow: inset 0 1px 0 #fff, 0 -14px 40px -22px rgba(23, 35, 30, 0.35), 0 24px 60px -30px rgba(23, 35, 30, 0.35); }
+:root[data-theme="light"] .work-showcase-card.work-tone-1 { --work-ink: #13242b; --work-muted: #4a5d63; --work-accent: #1f6f78; background: #eef2f1; }
+:root[data-theme="light"] .work-showcase-card.work-tone-2 { --work-ink: #2a1f19; --work-muted: #66544a; --work-accent: #9a4f26; background: #f4efea; }
+:root[data-theme="light"] .work-showcase-card.work-tone-3 { --work-ink: #211d33; --work-muted: #5b5670; --work-accent: #5a49a8; background: #f1eff6; }
+
+/* Diagram mats keep the project colour (softer than before) */
+:root[data-theme] .work-showcase-card.work-tone-1 .work-showcase-visual { background: linear-gradient(135deg, #a9dcdc, #b3c1e6 55%, #dcc0d8); }
+:root[data-theme] .work-showcase-card.work-tone-2 .work-showcase-visual { background: linear-gradient(135deg, #f6d6b6, #efb7ae 55%, #c3d6bd); }
+:root[data-theme] .work-showcase-card.work-tone-3 .work-showcase-visual { background: linear-gradient(135deg, #e6dff8, #cbc7ef 55%, #b6d1e6); }
+
+/* Topline label picks up the project accent */
+.work-showcase-topline span:first-child { color: var(--work-accent); }
+
+/* Shade drawn over a card as the next one covers it */
+.work-stack-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  border-radius: inherit;
+  background: #050506;
+  opacity: 0;
+  pointer-events: none;
+}
+:root[data-theme="light"] .work-stack-shade { background: #d9dcd6; }
+.work-showcase-card.is-covered { pointer-events: none; }
 
 :root[data-theme] .work-build-card.work-build-project-ai-support-triage { --work-ink: #f3f8ff; --work-muted: #c2d4ef; background: #253d71; border-color: rgba(164,195,244,.3); }
 :root[data-theme] .work-build-card.work-build-project-scrollers-dashboard { --work-ink: #fff4fa; --work-muted: #e4bdd2; background: #683957; border-color: rgba(247,179,212,.3); }
@@ -670,10 +780,8 @@ html.light-theme .work-build-status i,
 :root[data-theme] .work-build-project-portfolio-v3 .work-build-visual { background: linear-gradient(135deg,#f4ad79,#f7d2a3 55%,#b8d9bd); }
 :root[data-theme] .work-build-project-tabvault .work-build-visual { background: linear-gradient(135deg,#91d6d8,#b7dff1 55%,#d5d1f1); }
 
-.work-build-card:nth-child(4),
-.work-build-card:nth-child(5) { grid-column: span 6; min-height: 0; }
-.work-build-card:nth-child(4) .work-build-visual,
-.work-build-card:nth-child(5) .work-build-visual { aspect-ratio: 1.5; }
+.work-build-card:nth-child(4) { grid-column: span 12; min-height: 0; }
+.work-build-card:nth-child(4) .work-build-visual { aspect-ratio: 3; }
 
 :root[data-theme] .work-build-card.work-build-project-precicast {
   --work-ink: #f7f5ed;

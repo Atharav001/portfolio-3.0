@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import Lenis from 'lenis';
-import { motion, MotionConfig, useScroll, useSpring, useReducedMotion } from 'framer-motion';
+import { motion, MotionConfig, useReducedMotion } from 'framer-motion';
 import { Analytics } from '@vercel/analytics/react';
 import './index.css';
 
@@ -9,12 +9,13 @@ import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
 import Experience from './components/Experience';
-import Projects from './components/Projects';
+import Projects, { MoreProjects } from './components/Projects';
 import OutsideWork from './components/OutsideWork';
 import Contact from './components/Contact';
 import CosmicBackground from './components/CosmicBackground';
 import GrainOverlay from './components/GrainOverlay';
 import RotatingWindmill from './components/RotatingWindmill';
+import usePointerGlow from './hooks/usePointerGlow';
 
 // Reusable cinematic animated section divider with rotating windmill badge
 const SectionDivider = () => (
@@ -61,13 +62,6 @@ const SectionDivider = () => (
 );
 
 function App() {
-  const { scrollYProgress } = useScroll();
-  const scaleX = useSpring(scrollYProgress, {
-    stiffness: 100,
-    damping: 30,
-    restDelta: 0.001,
-  });
-
   const [theme, setTheme] = useState(() => {
     if (typeof document !== 'undefined') {
       return document.documentElement.dataset.theme || 'dark';
@@ -76,6 +70,7 @@ function App() {
   });
 
   const shouldReduceMotion = useReducedMotion();
+  usePointerGlow();
 
   useEffect(() => {
     if (shouldReduceMotion) {
@@ -125,21 +120,7 @@ function App() {
     <MotionConfig reducedMotion="user">
       <a href="#main-content" className="skip-link">Skip to main content</a>
       
-      {/* Top Scroll Progress Indicator */}
-      <motion.div
-        style={{
-          scaleX,
-          transformOrigin: '0%',
-          background: 'var(--hero-gradient)',
-          height: '3px',
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          zIndex: 'var(--z-max)',
-          boxShadow: '0 0 10px var(--accent-lime)',
-        }}
-      />
+      {/* Reading progress now lives inside the navbar capsule (Navbar.jsx) */}
 
       {/* Cosmic Procedural Rays & Aurora Background */}
       <CosmicBackground theme={theme} />
@@ -147,16 +128,15 @@ function App() {
       <Navbar activeTheme={theme} onThemeChange={setTheme} />
 
       <main id="main-content">
+        {/* Order follows visitor attention: proof first, then the person,
+            then supporting detail, then the ask. */}
         <Hero />
         <SectionDivider />
-        <About />
-        <SectionDivider />
-        <Experience />
-        <SectionDivider />
         <Projects />
-        <SectionDivider />
+        <About />
+        <Experience />
+        <MoreProjects />
         <OutsideWork />
-        <SectionDivider />
         <Contact />
       </main>
 

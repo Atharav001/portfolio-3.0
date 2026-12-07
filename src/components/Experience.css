@@ -9,6 +9,15 @@
   gap: 3.5rem;
 }
 
+/* Desktop: skills column stays in view beside the longer timeline */
+@media (min-width: 961px) {
+  .experience-grid > .experience-column:last-child {
+    position: sticky;
+    top: 7rem;
+    align-self: start;
+  }
+}
+
 @media (max-width: 960px) {
   .experience-grid {
     grid-template-columns: 1fr;
@@ -27,16 +36,20 @@
 
 /* Timeline */
 .timeline {
+  /* One source of truth for the rail: the line and every dot are placed
+     from these two values, so dots always sit centred on the line. */
+  --tl-pad: 3rem;     /* space between the rail edge and the cards */
+  --tl-line: 1.1rem;  /* x of the line's left edge (line is 2px wide) */
   display: flex;
   flex-direction: column;
   gap: 2.25rem;
   position: relative;
-  padding-left: 3rem;
+  padding-left: var(--tl-pad);
 }
 
 .timeline-line-container {
   position: absolute;
-  left: 1.1rem;
+  left: var(--tl-line);
   top: 1.5rem;
   bottom: 1.5rem;
   width: 2px;
@@ -65,60 +78,97 @@
 }
 
 html.light-theme .timeline-line-progress {
-  box-shadow: 0 0 12px var(--accent-purple);
+  box-shadow: 0 0 10px rgba(8, 122, 80, 0.35);
 }
 
 .timeline-item {
-  position: relative;
+  position: relative; /* anchors the dot; the visual card is .timeline-card */
+}
+
+.timeline-card {
   padding: 1.5rem;
   background: var(--bg-card);
   border: 1px solid var(--border-light);
   border-radius: var(--radius-lg);
   backdrop-filter: blur(24px);
   -webkit-backdrop-filter: blur(24px);
-  transition: all var(--transition-fast);
   box-shadow: var(--shadow-sm);
+  transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
 }
 
-.timeline-item:hover {
+.timeline-card:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-subtle);
-  transform: translateX(4px);
 }
 
 .timeline-dot-container {
   position: absolute;
-  left: -3rem;
-  top: 1.75rem;
+  z-index: 2;
+  /* Centre on the line: the item's edge is at --tl-pad from the timeline
+     edge, the line's centre at --tl-line + 1px. */
+  left: calc(var(--tl-line) + 1px - var(--tl-pad));
+  top: calc(1.75rem + 1px);
   transform: translateX(-50%);
 }
 
+/* Dots start unlit and ignite as the line's glowing head passes them */
 .timeline-dot-outer {
   width: 16px;
   height: 16px;
   border-radius: 50%;
   background: var(--bg-primary);
-  border: 2px solid var(--accent-lime);
+  border: 2px solid var(--border-light);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 0 10px rgba(197, 255, 65, 0.4);
-}
-
-html.light-theme .timeline-dot-outer {
-  border-color: var(--accent-purple);
-  box-shadow: 0 0 10px rgba(124, 58, 237, 0.3);
+  transition: border-color var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
 }
 
 .timeline-dot-inner {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent-lime);
+  background: var(--border-light);
+  transform: scale(0.6);
+  transition: background var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out);
 }
 
-html.light-theme .timeline-dot-inner {
-  background: var(--accent-purple);
+.timeline-item.is-lit .timeline-dot-outer {
+  border-color: var(--accent-lime);
+  box-shadow: 0 0 0 4px rgba(197, 255, 65, 0.12), 0 0 14px rgba(197, 255, 65, 0.45);
+  animation: timeline-dot-ignite var(--dur-slow) var(--ease-out);
+}
+
+.timeline-item.is-lit .timeline-dot-inner {
+  background: var(--accent-lime);
+  transform: scale(1);
+}
+
+html.light-theme .timeline-item.is-lit .timeline-dot-outer,
+:root[data-theme="light"] .timeline-item.is-lit .timeline-dot-outer {
+  box-shadow: 0 0 0 4px rgba(8, 122, 80, 0.12), 0 0 10px rgba(8, 122, 80, 0.3);
+}
+
+@keyframes timeline-dot-ignite {
+  0% { transform: scale(1); }
+  35% { transform: scale(1.35); }
+  100% { transform: scale(1); }
+}
+
+/* Particle fire for the line's tip and the dots (TimelineFire.jsx) */
+.timeline-fire {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 3;
+}
+
+.timeline-item.is-lit .timeline-dot-inner { animation: dot-burn 1.6s ease-out both; }
+@keyframes dot-burn {
+  0% { background: #ffffff; box-shadow: 0 0 12px 4px #f4ffd6; }
+  40% { background: #e9ff9e; box-shadow: 0 0 8px 2px #c5ff41; }
+  100% { background: var(--accent-lime); box-shadow: none; }
 }
 
 .timeline-period {
@@ -132,7 +182,7 @@ html.light-theme .timeline-dot-inner {
 }
 
 html.light-theme .timeline-period {
-  color: var(--accent-purple);
+  color: var(--accent-lime);
 }
 
 .timeline-role {
@@ -151,8 +201,68 @@ html.light-theme .timeline-period {
 
 .timeline-desc {
   font-size: 0.9rem;
-  color: var(--text-muted);
+  color: var(--text-secondary); /* was --text-muted: 3.5:1, failed AA */
   line-height: 1.6;
+}
+
+.timeline { margin: 0; list-style: none; }
+.skills-container { margin: 0; padding: 0; list-style: none; }
+
+.timeline-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.35rem;
+}
+
+.timeline-meta .timeline-period { margin-bottom: 0; }
+
+.timeline-kind {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.timeline-result {
+  margin-bottom: 0.5rem;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.timeline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-decoration: underline;
+  text-decoration-color: var(--border-light);
+  text-underline-offset: 3px;
+}
+
+.timeline-link:hover { text-decoration-color: var(--accent-lime); }
+
+.experience-title {
+  margin: 0.5rem 0 0.75rem;
+  font-size: clamp(2.2rem, 4.4vw, 3.6rem);
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.experience-intro {
+  max-width: 52ch;
+  margin-bottom: 3rem;
+  font-size: 1.05rem;
+  color: var(--text-secondary);
 }
 
 /* Skills Column */
@@ -175,7 +285,7 @@ html.light-theme .timeline-period {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--text-muted);
+  color: var(--text-secondary); /* was --text-muted: 3.65:1, failed AA */
 }
 
 .skills-container {
@@ -197,7 +307,37 @@ html.light-theme .timeline-period {
   color: var(--text-secondary);
   transition: all var(--transition-fast);
   cursor: pointer;
+  position: relative;
+  display: inline-flex;
+  text-decoration: none;
 }
+
+/* "Used in …" tooltip on hover/focus; the link itself goes to the project */
+.skill-tooltip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 8px);
+  z-index: 5;
+  width: max-content;
+  max-width: 260px;
+  padding: 0.4rem 0.65rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: var(--bg-tertiary);
+  font-family: var(--font-body, inherit);
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, 4px);
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+}
+
+.skill-pill:hover .skill-tooltip,
+.skill-pill:focus-visible .skill-tooltip { opacity: 1; transform: translate(-50%, 0); }
+
+.skill-pill:focus-visible { outline: 2px solid var(--accent-lime); outline-offset: 3px; }
 
 .skill-pill:hover {
   color: var(--text-primary);
@@ -207,7 +347,7 @@ html.light-theme .timeline-period {
 }
 
 html.light-theme .skill-pill:hover {
-  border-color: var(--accent-purple);
+  border-color: var(--accent-lime);
 }
 
 /* Certifications Sidebar */
@@ -250,7 +390,7 @@ html.light-theme .skill-pill:hover {
 }
 
 html.light-theme .cert-card:hover {
-  border-color: var(--accent-purple);
+  border-color: var(--accent-lime);
 }
 
 .cert-badge {
@@ -292,7 +432,7 @@ html.light-theme .cert-card:hover {
 .cert-action-hint {
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  color: var(--text-muted);
+  color: var(--text-secondary);
 }
 
 .cert-subcourses {
@@ -408,7 +548,7 @@ html.light-theme .cert-card:hover {
 }
 
 html.light-theme .view-pdf-btn {
-  color: var(--accent-purple);
+  color: var(--accent-lime);
   background: rgba(124, 58, 237, 0.08);
   border-color: rgba(124, 58, 237, 0.2);
 }
@@ -425,24 +565,13 @@ html.light-theme .view-pdf-btn {
   }
 
   .timeline {
-    padding-left: 2.25rem;
+    --tl-pad: 2.25rem;
+    --tl-line: 0.75rem;
     gap: 1.75rem;
   }
 
-  .timeline-line-container {
-    left: 0.75rem;
-  }
-
-  .timeline-dot-container {
-    left: -2.25rem;
-  }
-
-  .timeline-item {
+  .timeline-card {
     padding: 1.25rem;
-    background: var(--bg-card);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border-color: var(--border-light);
   }
 
   .timeline-desc {
@@ -459,4 +588,9 @@ html.light-theme .view-pdf-btn {
   .cert-card {
     padding: 0.85rem 1rem;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .timeline-item.is-lit .timeline-dot-outer { animation: none; }
+  .timeline-item.is-lit .timeline-dot-inner { animation: none; }
 }

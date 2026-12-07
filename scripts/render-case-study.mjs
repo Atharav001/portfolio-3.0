@@ -46,7 +46,9 @@ const displayTitles = {
 const visualCaptions = {
   'debiased-multimodal-pipeline': 'Architecture and evaluation artifact from a batch claim-review pipeline. No graphical application was built.',
   'hybrid-multimodal-whatsapp-router': 'Routing logic and measured outcomes from a Python batch pipeline. No graphical application was built.',
-  'deep-research': 'Research pipeline artifact from a local command-line system. No graphical application was built.',
+  'deep-research': 'Pipeline and ablation results from the repository, redrawn as a diagram. The system is a local command-line agent with no graphical interface.',
+  'ai-support-triage': 'Pipeline diagram drawn from the repository’s modules. The agent runs in the terminal with no graphical interface.',
+  tabvault: 'Illustration of the side panel and archive flow. Tab titles are examples, not real browsing data.',
 };
 
 const curatedProblemPoints = {
@@ -83,9 +85,12 @@ export function renderCaseStudy(project, allProjects, site) {
   const metrics = Array.isArray(detail.metrics) ? detail.metrics.filter((item) => item?.label && item?.value) : [];
   const problemPoints = curatedProblemPoints[project.slug] || blocks(detail.problemText).slice(0, 4);
   const supportPoints = problemPoints.slice(1);
-  const heroOutcome = metrics.length
-    ? `${metrics[0].label}: ${metrics[0].value}. ${plain(detail.resultsNote || '')}`
-    : plain(detail.resultsNote || detail.closingQuote || project.description);
+  const heroOutcome = detail.resultsNote
+    ? plain(detail.resultsNote)
+    : metrics.length ? `${metrics[0].label}: ${metrics[0].value}.` : plain(detail.closingQuote || project.description);
+  // "What I learned" only when it says something the design principle didn't.
+  const lesson = plain(detail.closingQuote || '');
+  const showLesson = lesson && lesson !== plain(detail.designPhilosophy || '');
   const decisionCopy = excerpt(blocks(detail.solutionText)[0] || detail.solutionTitle || project.description, 340);
   const principalImage = features.find((feature) => feature.image && feature.image !== project.image);
   const keyFlows = features.slice(0, 4);
@@ -108,8 +113,8 @@ export function renderCaseStudy(project, allProjects, site) {
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">
 <meta name="robots" content="index,follow"><link rel="canonical" href="${url}">
-<meta name="theme-color" content="#0c0e0d"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<script>try{if(localStorage.getItem('theme')==='light')document.documentElement.classList.add('light-theme')}catch(e){}</script>
+<meta name="theme-color" content="#0c0e0d" id="theme-color-meta"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<script src="/theme.js"></script>
 <link rel="stylesheet" href="/seo.css">
 <link rel="stylesheet" href="/case-study.css">
 <meta property="og:type" content="article"><meta property="og:site_name" content="Atharav Narang">
@@ -160,7 +165,7 @@ export function renderCaseStudy(project, allProjects, site) {
   <section class="case-chapter">
     ${sectionHead('decision', '02', 'THE <em>DECISION</em>', detail.solutionTitle || 'The approach I chose')}
     <div class="decision-grid">
-      <div class="decision-before"><span class="stage-label">THE CONSTRAINT</span><h3>${escapeHtml(detail.problemTitle || 'The original challenge')}</h3><p>${escapeHtml(excerpt(detail.problemLead || project.description, 240))}</p></div>
+      <div class="decision-before"><span class="stage-label">THE CONSTRAINT</span><p class="decision-before-lead">${escapeHtml(excerpt(detail.problemLead || project.description, 240))}</p></div>
       <div class="decision-after"><span class="stage-label">THE APPROACH</span><h3>${escapeHtml(detail.solutionTitle || 'What I built')}</h3><p>${escapeHtml(decisionCopy)}</p></div>
     </div>
     <div class="decision-note"><span>DESIGN PRINCIPLE</span><p>${escapeHtml(excerpt(detail.designPhilosophy || detail.closingQuote || decisionCopy, 360))}</p></div>
@@ -183,18 +188,12 @@ export function renderCaseStudy(project, allProjects, site) {
   <section class="case-chapter impact-chapter">
     ${sectionHead('impact', '05', 'THE <em>IMPACT</em>', detail.resultsNote || 'What the available evidence shows, and where it stops.')}
     ${metrics.length ? `<div class="metric-grid">${metrics.map((metric, index) => `<div class="metric"><span>${String(index + 1).padStart(2, '0')} / RESULT</span><strong>${escapeHtml(metric.value)}</strong><p>${escapeHtml(metric.label)}</p></div>`).join('')}</div>` : ''}
-    <div class="impact-note"><span class="stage-label">WHAT I LEARNED</span><p>${escapeHtml(plain(detail.designPhilosophy || detail.closingQuote || detail.resultsNote || 'This project is an experiment, with its outcomes and limitations documented in the source repository.'))}</p></div>
+    ${showLesson ? `<div class="impact-note"><span class="stage-label">WHAT I LEARNED</span><p>${escapeHtml(lesson)}</p></div>` : ''}
   </section>
 </article>
 <section class="next-work"><span>MORE CASE STUDIES</span><h2>KEEP EXPLORING<span aria-hidden="true">↗</span></h2><div>${otherProjects.map((item) => `<a href="${projectPath(item)}"><span>${escapeHtml(displayTitles[item.slug] || item.title)}</span><span aria-hidden="true">↗</span></a>`).join('')}</div></section>
 </main>
 <footer class="case-footer"><a href="/">Atharav Narang</a><span>Built with care, documented with context.</span><a href="mailto:atharavnarang05@gmail.com">Get in touch ↗</a></footer>
-<script>
-document.querySelector('.case-theme').addEventListener('click', () => {
-  const next = !document.documentElement.classList.contains('light-theme');
-  document.documentElement.classList.toggle('light-theme', next);
-  try { localStorage.setItem('theme', next ? 'light' : 'dark'); } catch(e) {}
-});
-</script>
+<script src="/case-study.js" defer></script>
 </body></html>`;
 }

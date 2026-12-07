@@ -2,7 +2,7 @@
   =============================================================================
   UNIFIED DESIGN TOKENS & COLOR SYSTEM
   Dual Themes:
-  - Dark Theme: Obsidian (#0a0a0a) + Sawad Neon Lime (#c5ff41) + Coral Flame (#f46c38)
+  - Dark Theme: Obsidian (#0a0a0a) + Neon Lime (#c5ff41) + Coral (#f46c38)
   - Light Theme: Pristine Pure White (#ffffff) Canvas + High-Contrast Typography
   =============================================================================
 */
@@ -34,6 +34,14 @@
   --transition-fast: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   --transition-color-swap: 0.35s ease;
 
+  /* --- Motion tokens (Phase 3): use these for all new motion --- */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);     /* entrances, hovers */
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* sweeps, loops */
+  --dur-micro: 150ms;
+  --dur-fast: 300ms;
+  --dur-base: 600ms;
+  --dur-slow: 900ms;
+
   /* --- Border Radius --- */
   --radius-xs: 4px;
   --radius-sm: 8px;
@@ -56,7 +64,7 @@
 }
 
 /* =============================================================================
-   DARK THEME (Default: Obsidian + Sawad Neon Lime + Coral Flame + Emerald)
+   DARK THEME (Default: Obsidian + Neon Lime + Coral + Emerald)
    ============================================================================= */
 :root,
 :root[data-theme="dark"],
@@ -64,10 +72,10 @@
   color-scheme: dark;
 
   /* Surface & Canvas Colors */
-  --bg-primary: #0a0a0a;         /* Deep obsidian pitch black */
-  --bg-canvas: #06050a;          /* Cosmic deep WebGL base */
-  --bg-secondary: #121214;       /* Card surface */
-  --bg-tertiary: #18181c;        /* Elevated elements & headers */
+  --bg-primary: #0b0d0c;         /* Graphite with a green cast */
+  --bg-canvas: #0b0d0c;          /* Graphite WebGL base */
+  --bg-secondary: #121513;       /* Card surface */
+  --bg-tertiary: #191c1a;        /* Elevated elements & headers */
   --bg-card: rgba(18, 18, 20, 0.85);
   --bg-card-hover: rgba(26, 26, 30, 0.95);
   --bg-nav: rgba(14, 14, 16, 0.85);
@@ -85,7 +93,7 @@
   --border-light: rgba(255, 255, 255, 0.08);
   --border-subtle: rgba(255, 255, 255, 0.14);
   --border-card: rgba(255, 255, 255, 0.1);
-  --border-active: #c5ff41;      /* Sawad vibrant neon lime */
+  --border-active: #c5ff41;      /* Neon lime */
 
   /* Shadows & Glows */
   --shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.4);
@@ -95,21 +103,21 @@
   --inset-card-glow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
 
   /* Accents & Signatures */
-  --accent-lime: #c5ff41;        /* Sawad signature Neon Lime */
+  --accent-lime: #c5ff41;        /* Signal accent */
   --accent-coral: #f46c38;       /* Coral Flame */
-  --accent-emerald: #10b981;     /* Aelradi Cosmic Emerald */
+  --accent-emerald: #10b981;     /* Emerald */
   --accent-teal: #34d399;
   --accent-cyan: #06b6d4;
   --accent-purple: #a855f7;
   --accent-blue: #3b82f6;
 
   /* Gradients */
-  --hero-gradient: linear-gradient(135deg, #c5ff41 0%, #10b981 50%, #f46c38 100%);
+  --hero-gradient: linear-gradient(135deg, #c5ff41 0%, #34d399 60%, #10b981 100%); /* lime → emerald (orange tail removed) */
   --accent-gradient: linear-gradient(135deg, #c5ff41 0%, #10b981 100%);
   --card-border-glow: linear-gradient(135deg, rgba(197, 255, 65, 0.35), rgba(16, 185, 129, 0.2));
-  --aurora-1: rgba(197, 255, 65, 0.12);
+  --aurora-1: rgba(197, 255, 65, 0.10);
   --aurora-2: rgba(16, 185, 129, 0.15);
-  --aurora-3: rgba(244, 108, 56, 0.08);
+  --aurora-3: rgba(52, 211, 153, 0.06);
 }
 
 /* =============================================================================

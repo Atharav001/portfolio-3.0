@@ -20,7 +20,7 @@ The best way to reach Atharav is via email at `atharavnarang05@gmail.com` or thr
 
 ## Are you open to remote work, relocation, or other arrangements?
 
-Yes, Atharav is open to both remote and on-site roles (in Delhi, Bengaluru, or other tech hubs). He is flexible regarding format — open to full-time internships, part-time research roles, or project-based engineering opportunities.
+Yes. Atharav is open to work now, part-time alongside university, and is location-flexible: remote, Bengaluru, Delhi, or relocating anywhere in India or abroad. He is open to internships, part-time research roles, and project-based engineering work.
 
 ## What is your problem-solving philosophy?
 

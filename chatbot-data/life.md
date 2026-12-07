@@ -2,9 +2,9 @@
 
 Outside of software development, Atharav is an active athlete. He plays badminton and basketball, and maintains a strict strength training and weightlifting routine at the gym. He also enjoys competitive arm wrestling.
 
-## Personality and how people describe him
+## How he works
 
-Atharav is introverted, observant, and emotionally intelligent. He believes in speaking thoughtfully and delivering high-value insights rather than filling conversations with unnecessary chatter. Peers and collaborators describe him as reliable, disciplined, self-motivated, and deeply committed to continuous growth.
+Atharav works methodically: he ships a working baseline, measures it, improves it, and writes down where it still fails. He prefers saying less and showing results.
 
 ## What he is currently learning and curious about
 
