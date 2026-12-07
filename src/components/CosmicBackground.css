@@ -17,6 +17,37 @@
   background-size: auto, auto, auto, 5px 5px;
   transition: background-color var(--transition-color-swap);
 }
+/* Film grain above the background glows and the tubes (still behind the
+   page). A fine tile shifts a few pixels at ~8 fps like real film; static
+   with reduced motion. */
+.cosmic-background-wrapper::after {
+  content: '';
+  position: absolute;
+  inset: -64px;
+  z-index: 2;
+  pointer-events: none;
+  background: url('/grain.webp') repeat;
+  background-size: 160px 160px;
+  /* overlay/soft-light do almost nothing on near-black, so plain blending
+     at low opacity gives the visible, even film grain */
+  opacity: 0.075;
+  animation: film-grain 0.9s steps(7) infinite;
+}
+html.light-theme .cosmic-background-wrapper::after { mix-blend-mode: multiply; opacity: 0.14; }
+@keyframes film-grain {
+  0% { transform: translate(0, 0); }
+  15% { transform: translate(-22px, 13px); }
+  30% { transform: translate(17px, -26px); }
+  45% { transform: translate(-31px, -9px); }
+  60% { transform: translate(28px, 21px); }
+  75% { transform: translate(-12px, 33px); }
+  90% { transform: translate(9px, -18px); }
+  100% { transform: translate(0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cosmic-background-wrapper::after { animation: none; }
+}
+
 html.light-theme .cosmic-background-wrapper,
 :root[data-theme="light"] .cosmic-background-wrapper { background-image: none; }
 
