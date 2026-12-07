@@ -5,6 +5,7 @@ import './Contact.css';
 import SplitReveal from './SplitReveal';
 import Magnetic from './Magnetic';
 import RollText from './RollText';
+import LiquidGlassFilter from './LiquidGlass';
 
 const EMAIL = 'atharavnarang05@gmail.com';
 const RESUME_URL = '/Atharav Narang.pdf';
@@ -25,6 +26,7 @@ const ease = [0.16, 1, 0.3, 1];
 const Contact = () => {
   const [copied, setCopied] = useState(false);
   const resetRef = useRef(null);
+  const cardRef = useRef(null);
 
   useEffect(() => () => clearTimeout(resetRef.current), []);
 
@@ -64,33 +66,29 @@ const Contact = () => {
         />
 
         <div className="contact-layout">
-          <motion.div className="contact-email-card" {...reveal} transition={{ duration: 0.6, ease }}>
-            <a href={`mailto:${EMAIL}`} className="contact-email-cta">
+          <motion.div className="contact-email-wrap" {...reveal} transition={{ duration: 0.6, ease }}>
+            {/* The whole glass panel copies the address on click. */}
+            <button
+              ref={cardRef}
+              type="button"
+              className={`contact-email-card ${copied ? 'is-copied' : ''}`}
+              onClick={copyEmail}
+              aria-label={copied ? `Copied ${EMAIL}` : `Copy email address ${EMAIL}`}
+            >
               <span className="email-cta-icon-wrapper" aria-hidden="true"><Mail size={22} /></span>
               <span className="email-cta-text-wrapper">
-                <span className="email-cta-label">Email me</span>
+                <span className="email-cta-label">{copied ? 'Copied to clipboard' : 'Email me · click to copy'}</span>
                 <span className="contact-email-text"><RollText>{EMAIL}</RollText></span>
               </span>
-            </a>
-            <button
-              type="button"
-              className={`contact-copy-btn ${copied ? 'is-copied' : ''}`}
-              onClick={copyEmail}
-              aria-label={copied ? 'Email address copied' : 'Copy email address'}
-            >
-              {copied ? <Check size={17} aria-hidden="true" /> : <Copy size={17} aria-hidden="true" />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
+              <span className="contact-copy-icon" aria-hidden="true">
+                {copied ? <Check size={16} /> : <Copy size={16} />}
+              </span>
             </button>
+            <LiquidGlassFilter targetRef={cardRef} id="contact-liquid-glass" />
             <span className="visually-hidden" aria-live="polite">{copied ? 'Email address copied to clipboard' : ''}</span>
           </motion.div>
 
           <motion.div className="contact-meta" {...reveal} transition={{ duration: 0.6, delay: 0.08, ease }}>
-            <p className="contact-desc">
-              <span className="contact-live-dot" aria-hidden="true" />
-              Available now · part-time alongside university · remote, Bengaluru, Delhi, or relocating
-              within India or abroad.
-            </p>
-
             <div className="contact-buttons">
               <Magnetic>
                 <a href={RESUME_URL} target="_blank" rel="noopener noreferrer" className="contact-btn contact-btn-primary">

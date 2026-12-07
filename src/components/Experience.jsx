@@ -1,9 +1,10 @@
 import React, { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, useScroll, useTransform, useMotionValueEvent, useReducedMotion, AnimatePresence } from 'framer-motion';
+import { motion, useScroll, useMotionValueEvent, useReducedMotion, AnimatePresence } from 'framer-motion';
 import { ExternalLink, ArrowUpRight, X } from 'lucide-react';
 import { useModalFocus } from '../hooks/useModalFocus';
 import './Experience.css';
+import TimelineFire from './TimelineFire';
 import SplitReveal from './SplitReveal';
 
 // Reverse-chronological. Results and ranks come from the project data and
@@ -111,8 +112,6 @@ const Experience = () => {
 
   // A fireball rides the tip of the drawn line; each dot catches fire as it
   // passes, flares, and smoulders with smoke drifting up.
-  const headTop = useTransform(timelineScroll, (v) => `${Math.min(Math.max(v, 0), 1) * 100}%`);
-  const headOpacity = useTransform(timelineScroll, [0, 0.03, 0.97, 1], [0, 1, 1, 0]);
   useMotionValueEvent(timelineScroll, 'change', (v) => {
     const line = lineRef.current;
     if (!line) return;
@@ -172,10 +171,7 @@ const Experience = () => {
                 <div className="timeline-line-track" />
                 <motion.div className="timeline-line-progress" style={{ scaleY: timelineScroll }} />
                 {!reduceMotion && (
-                  <motion.span className="timeline-head" style={{ top: headTop, opacity: headOpacity }}>
-                    <span className="timeline-head-flame" />
-                    <span className="timeline-head-embers" />
-                  </motion.span>
+                  <TimelineFire progress={timelineScroll} lineRef={lineRef} dotRefs={dotRefs} />
                 )}
               </div>
               {TIMELINE.map((item, i) => (
@@ -194,9 +190,6 @@ const Experience = () => {
                     <div className="timeline-dot-outer">
                       <div className="timeline-dot-inner" />
                     </div>
-                    {/* ignition flash and rising smoke, played when the dot is lit */}
-                    <span className="timeline-flash" />
-                    <span className="timeline-smoke"><i /><i /><i /><i /></span>
                   </div>
                   {/* Card is revealed by a mask wiping out from the line */}
                   {/* The <li> is observed (a fully clipped element never counts as

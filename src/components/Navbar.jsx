@@ -3,7 +3,6 @@ import { flushSync } from 'react-dom';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import { Moon, Sun, X, ArrowUpRight, FileText } from 'lucide-react';
 import LiveLocationClock from './LiveLocationClock';
-import LiquidGlassFilter from './LiquidGlass';
 import './Navbar.css';
 import { useModalFocus } from '../hooks/useModalFocus';
 
@@ -277,7 +276,6 @@ const Navbar = ({ onThemeChange }) => {
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
       >
-        <LiquidGlassFilter targetRef={capsuleRef} id="nav-liquid-glass" />
         <div ref={capsuleRef} className={`navbar-capsule ${scrolled ? 'scrolled' : ''}`}>
           <motion.span className="navbar-progress" style={{ scaleX: progress }} aria-hidden="true" />
           {/* Logo / Brand */}

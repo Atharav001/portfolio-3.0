@@ -38,43 +38,106 @@
   border-bottom: 1px solid var(--border-light);
 }
 
-/* Email card: mailto area + separate copy button */
+/* Email panel: one glass button (the same liquid glass the navbar used);
+   clicking anywhere on it copies the address. */
 .contact-email-card {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  align-items: stretch;
-  gap: 0.5rem;
-  padding: 0.5rem;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-xl);
-  background: var(--bg-card);
-  box-shadow: var(--shadow-sm);
-  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
-}
-
-.contact-email-card:hover,
-.contact-email-card:focus-within {
-  border-color: var(--accent-lime);
-  box-shadow: var(--shadow-glow);
-}
-
-.contact-email-cta {
-  display: flex;
-  flex: 1;
   align-items: center;
   gap: 1.1rem;
-  min-width: 0;
-  padding: 1.2rem 1.3rem;
-  border-radius: calc(var(--radius-xl) - 6px);
+  width: 100%;
+  padding: 1.35rem 1.4rem;
+  border: 0;
+  border-radius: var(--radius-xl);
   color: inherit;
-  text-decoration: none;
-  transition: background var(--transition-fast);
+  font: inherit;
+  text-align: left;
+  cursor: copy;
+  background: rgba(14, 16, 15, 0.42);
+  -webkit-backdrop-filter: blur(10px) saturate(1.6);
+  backdrop-filter: blur(10px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.06),
+    inset 0 0 18px rgba(255, 255, 255, 0.035),
+    0 10px 30px -8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out), background 0.4s var(--ease-out);
 }
-
-.contact-email-cta:hover { background: var(--bg-card-hover); }
-.contact-email-cta:focus-visible,
-.contact-copy-btn:focus-visible,
+html.has-liquid-glass .contact-email-card {
+  backdrop-filter: url(#contact-liquid-glass) blur(5px) saturate(1.6);
+}
+.contact-email-card::before {
+  /* gradient rim, bright top-left */
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  padding: 1px;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.42) 0%, rgba(255, 255, 255, 0.08) 28%, rgba(255, 255, 255, 0.04) 62%, rgba(255, 255, 255, 0.2) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+.contact-email-card::after {
+  /* sheen across the upper half */
+  content: '';
+  position: absolute;
+  inset: 1px 1px 50% 1px;
+  z-index: -1;
+  border-radius: inherit;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0));
+  pointer-events: none;
+}
+.contact-email-card:hover {
+  transform: translateY(-2px);
+  background: rgba(18, 22, 20, 0.5);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0.5px rgba(255, 255, 255, 0.07),
+    inset 0 0 22px rgba(255, 255, 255, 0.05),
+    0 16px 38px -10px rgba(0, 0, 0, 0.55),
+    0 0 30px -8px rgba(197, 255, 65, 0.18);
+}
+.contact-email-card:active { transform: translateY(0) scale(0.995); }
+.contact-email-card:focus-visible,
 .contact-btn:focus-visible,
 .footer-top-link:focus-visible { outline: 2px solid var(--accent-lime); outline-offset: 3px; }
+html.light-theme .contact-email-card,
+:root[data-theme="light"] .contact-email-card {
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0.5px rgba(0, 0, 0, 0.05),
+    inset 0 0 18px rgba(255, 255, 255, 0.35),
+    0 10px 30px -10px rgba(23, 35, 30, 0.25);
+}
+html.light-theme .contact-email-card::before,
+:root[data-theme="light"] .contact-email-card::before {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.95), rgba(0, 0, 0, 0.06) 40%, rgba(0, 0, 0, 0.04) 65%, rgba(255, 255, 255, 0.8));
+}
+
+/* Small copy glyph on the right; turns into a tick once copied */
+.contact-copy-icon {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  transition: background 0.3s var(--ease-out), color 0.3s var(--ease-out), border-color 0.3s var(--ease-out);
+}
+.contact-email-card:hover .contact-copy-icon { color: var(--text-primary); border-color: rgba(255, 255, 255, 0.22); }
+.contact-email-card.is-copied .contact-copy-icon { background: var(--accent-lime); border-color: var(--accent-lime); color: #0a0a0b; }
+html.light-theme .contact-copy-icon { border-color: rgba(23, 59, 45, 0.14); background: rgba(23, 59, 45, 0.04); }
 
 .email-cta-icon-wrapper {
   display: flex;
@@ -118,48 +181,10 @@ html.light-theme .email-cta-icon-wrapper {
   overflow-wrap: anywhere; /* only breaks when the address can't fit at all */
 }
 
-.contact-copy-btn {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  gap: 0.45rem;
-  min-width: 96px;
-  min-height: 44px;
-  padding: 0 1rem;
-  border: 1px solid var(--border-light);
-  border-radius: calc(var(--radius-xl) - 6px);
-  background: transparent;
-  color: var(--text-primary);
-  font: 600 0.85rem var(--font-mono);
-  cursor: pointer;
-  transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
-}
-
-.contact-copy-btn:hover { background: var(--bg-card-hover); border-color: var(--border-subtle); }
-.contact-copy-btn.is-copied { background: var(--accent-lime); border-color: var(--accent-lime); color: #0a0a0b; }
-
 .contact-meta {
   display: flex;
   flex-direction: column;
   gap: 1.6rem;
-}
-
-.contact-desc {
-  font-size: 1.05rem;
-  line-height: 1.65;
-  color: var(--text-secondary);
-}
-
-.contact-live-dot {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  margin-right: 0.55rem;
-  vertical-align: 0.1em;
-  border-radius: 50%;
-  background: var(--accent-lime);
-  box-shadow: 0 0 10px var(--accent-lime);
 }
 
 .contact-buttons {
@@ -248,8 +273,7 @@ html.light-theme .contact-btn-primary { color: #ffffff; }
   .contact-section { padding: 4.5rem 1.25rem 7rem; }
   .contact-huge-title { margin-bottom: 2rem; font-size: clamp(2.2rem, 9.5vw, 3rem); }
   .contact-layout { padding-bottom: 3rem; }
-  .contact-email-card { flex-direction: column; }
-  .contact-email-cta { padding: 1rem; }
+  .contact-email-card { padding: 1.1rem; gap: 0.85rem; }
   .email-cta-icon-wrapper { width: 42px; height: 42px; }
 }
 

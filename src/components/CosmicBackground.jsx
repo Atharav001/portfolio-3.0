@@ -63,14 +63,13 @@ export default function CosmicBackground({ theme = 'dark' }) {
   // ---------------------------------------------------------------------------
   // Away mode. While the pointer is on the page the tubes follow it exactly as
   // before (original behaviour). When the pointer leaves the window, the tubes
-  // glide to the screen corner nearest to where it left and keep "idling"
-  // there: the same loose drift they have under a still cursor, only bigger,
-  // brighter and slowly breathing. The page dims a little and a soft light
-  // pool follows the tubes (the .away-veil layer). Everything returns to
-  // normal the moment the pointer comes back.
+  // stay where it left and keep doing what they do under a still cursor (the
+  // library's own noise wobble), only amplified: the tubes grow, the wobble
+  // gets wider and faster, and the light breathes brighter. The page dims a
+  // little around them (.away-veil). Everything eases back on return.
   // ---------------------------------------------------------------------------
   const pointerRef = useRef({ x: 0, y: 0, seen: false });
-  const awayRef = useRef({ active: false, x: 0, y: 0, since: 0 });
+  const awayRef = useRef({ active: false, x: 0, y: 0 });
   const veilRef = useRef(null);
 
   const installAwayMode = (inst) => {
@@ -79,49 +78,38 @@ export default function CosmicBackground({ theme = 'dark' }) {
     if (!three || !tubes) return;
     const follow = three.onBeforeRender;
     const baseIntensity = () => (themeRef.current === 'dark' ? 240 : 235);
-    const palette = () => {
-      const list = themeRef.current === 'light' ? LIGHT_PALETTES : DARK_PALETTES;
-      return list[colorIndexRef.current % list.length];
-    };
-    const baseLerp = tubes.options?.lerp;
-    let wasActive = false;
+    const baseNoise = tubes.options.noise;
+    const SCALE = 1.4; // tubes look this much bigger while away
+    const NOISE = 0.13; // wobble amplitude in world units while away
+    const SPEED = 1.9; // wobble runs this much faster while away
+    let k = 0; // 0 = normal, 1 = fully away (eased)
+    let clock = 0; // own clock so the wobble can speed up without jumping
 
     three.onBeforeRender = (frame) => {
       const away = awayRef.current;
-      const veil = veilRef.current;
-      if (!away.active) {
-        if (wasActive) {
-          tubes.setLightsIntensity?.(baseIntensity());
-          tubes.setLightsColors?.(palette().lights);
-          if (baseLerp !== undefined) tubes.options.lerp = baseLerp;
-          wasActive = false;
-        }
+      const dt = Math.min(frame.delta || 0.016, 0.05);
+      k += ((away.active ? 1 : 0) - k) * Math.min(1, dt * (away.active ? 1.6 : 4));
+      clock += dt * (1 + (SPEED - 1) * k);
+
+      if (k < 0.002 && !away.active) {
+        k = 0;
+        tubes.scale.setScalar(1);
+        tubes.options.noise = baseNoise;
+        clock = frame.elapsed;
         follow(frame);
         return;
       }
+
       const { wWidth, wHeight, width, height } = three.size;
       if (!width || !height) { follow(frame); return; }
-      if (!wasActive) {
-        // colour shift: the lights take the brighter tube colours
-        tubes.setLightsColors?.([...palette().tubes, palette().lights[0]]);
-        wasActive = true;
-      }
-      // a slower follow makes the trip to the corner a glide, not a jump
-      if (baseLerp !== undefined) tubes.options.lerp = 0.12;
-      const t = frame.elapsed;
-      // exaggerated idle drift: two slow, out-of-phase waves per axis
-      const A = Math.min(width, height) * 0.075;
-      const px = away.x + A * (Math.sin(t * 0.7) + 0.55 * Math.sin(t * 1.9 + 1.3));
-      const py = away.y + A * (0.8 * Math.cos(t * 0.9) + 0.45 * Math.sin(t * 2.3));
-      tubes.target.x = (px / width - 0.5) * wWidth;
-      tubes.target.y = -(py / height - 0.5) * wHeight;
-      // breathing light, brighter than normal
-      tubes.setLightsIntensity?.(baseIntensity() * (1.45 + 0.35 * Math.sin(t * 2.2)));
-      if (veil) {
-        veil.style.setProperty('--gx', `${px}px`);
-        veil.style.setProperty('--gy', `${py}px`);
-      }
-      tubes.update(frame);
+      const p = away.active ? away : pointerRef.current;
+      const s = 1 + (SCALE - 1) * k;
+      tubes.scale.setScalar(s);
+      tubes.options.noise = (baseNoise + (NOISE - baseNoise) * k) / s;
+      // divide by the group scale so the head stays exactly at the point
+      tubes.target.set(((p.x / width) - 0.5) * wWidth / s, -((p.y / height) - 0.5) * wHeight / s, 0);
+      tubes.setLightsIntensity?.(baseIntensity() * (1 + k * (0.3 + 0.25 * Math.sin(clock * 3.1))));
+      tubes.update({ ...frame, elapsed: clock });
     };
   };
 
@@ -134,14 +122,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
     const onLeave = () => {
       const p = pointerRef.current;
       if (!p.seen || !tubesInstance.current) return;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      // rest near the corner closest to where the pointer left
-      awayRef.current = {
-        active: true,
-        x: p.x < w / 2 ? w * 0.13 : w * 0.87,
-        y: p.y < h / 2 ? h * 0.2 : h * 0.8,
-      };
+      awayRef.current = { active: true, x: p.x, y: p.y };
       veilRef.current?.style.setProperty('--gx', `${p.x}px`);
       veilRef.current?.style.setProperty('--gy', `${p.y}px`);
       setAway(true);
