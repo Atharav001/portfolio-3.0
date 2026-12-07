@@ -9,8 +9,8 @@
   justify-content: flex-start;
   min-height: 100vh;
   min-height: 100dvh;
-  padding-top: 11vh;
-  padding-bottom: 7vh;
+  padding-top: clamp(7rem, 14vh, 9.5rem);
+  padding-bottom: 6vh;
   position: relative;
 }
 
@@ -99,7 +99,7 @@ html.light-theme .status-dot,
   font-weight: 800;
   letter-spacing: -0.04em;
   line-height: 0.95;
-  margin-bottom: 2.5rem;
+  margin-bottom: 1.4rem;
   color: var(--text-primary);
   user-select: none;
 }
@@ -112,26 +112,45 @@ html.light-theme .status-dot,
 .hero-role-title {
   position: relative;
   display: block;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 1rem;
-  background: var(--hero-gradient);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
   text-shadow: none !important;
 }
 
-.role-subheading {
-  display: block;
-  margin-top: 1.1rem;
-  font-family: var(--font-mono);
-  font-size: clamp(0.85rem, 1.8vw, 1.25rem);
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  color: var(--text-secondary);
-  -webkit-text-fill-color: var(--text-secondary);
-  text-transform: uppercase;
+/* Name letters lift toward the cursor (--p set per letter in Hero.jsx) */
+.hero-letter {
+  display: inline-block;
+  transform: translateY(calc(var(--p, 0) * -14px)) scale(calc(1 + var(--p, 0) * 0.05));
+  transform-origin: 50% 85%;
+  transition: transform 0.35s var(--ease-out);
 }
+
+/* Surname gradient, sliced per letter so it stays continuous across the
+   word: each letter paints the full-width gradient (--lw) shifted by its
+   own offset (--lx). */
+.hero-role-title .hero-letter {
+  background: var(--hero-gradient);
+  background-size: var(--lw, 6em) 100%;
+  background-position: calc(var(--lx, 0px) * -1) 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-letter { transition: none; transform: none; }
+}
+
+.hero-role-line {
+  max-width: 22ch;
+  margin-bottom: 2rem;
+  font-size: clamp(1.6rem, 2.9vw, 2.6rem);
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--text-primary);
+  text-wrap: balance;
+}
+
+.hero-badge-short { display: none; }
 
 @media (max-width: 959px) {
   .hero-lower { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
@@ -181,9 +200,15 @@ html.light-theme .status-dot,
   }
 
   .hero-title {
-    font-size: clamp(2.3rem, 9.5vw, 3.4rem);
-    margin-bottom: 1.25rem;
+    font-size: clamp(2.6rem, 13vw, 3.6rem);
+    margin-bottom: 1rem;
   }
+
+  .hero-role-line { font-size: clamp(1.3rem, 6vw, 1.6rem); margin-bottom: 1.25rem; }
+
+  .hero-badge-full { display: none; }
+  .hero-badge-short { display: inline; }
+
 
   .hero-description-container {
     background: var(--bg-card);
@@ -206,6 +231,7 @@ html.light-theme .status-dot,
     width: 100%;
   }
 
+  .hero-actions .magnetic,
   .hero-actions .btn {
     width: 100%;
   }

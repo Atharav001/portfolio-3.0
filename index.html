@@ -2,44 +2,16 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <script>
-      (function() {
-        try {
-          var stored = localStorage.getItem('theme');
-          var prefersLight = window.matchMedia('(prefers-color-scheme: light)').matches;
-          var theme = stored || (prefersLight ? 'light' : 'dark');
-          if (theme === 'light') {
-            document.documentElement.classList.add('light-theme');
-          } else {
-            document.documentElement.classList.remove('light-theme');
-          }
-          document.documentElement.dataset.theme = theme;
-          
-          window.addEventListener('DOMContentLoaded', function() {
-            var meta = document.getElementById('theme-color-meta');
-            if (meta) meta.content = theme === 'light' ? '#ffffff' : '#050508';
-          });
-        } catch (e) {
-          document.documentElement.dataset.theme = 'dark';
-        }
-      })();
-    </script>
+    <script src="/theme.js"></script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="alternate icon" type="image/png" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/favicon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    
-
-    
-    <!-- Google Fonts for Moments Scrapbook Captions -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600;700&display=swap" rel="stylesheet">
 
     <!-- SEO Optimization -->
     <meta name="theme-color" content="#050508" id="theme-color-meta" />
     <title>Atharav Narang | Software Engineering &amp; AI Projects</title>
-    <meta name="description" content="Explore Atharav Narang's software engineering and AI project case studies, including claim review, WhatsApp message routing, deep research, and PreciCast." />
+    <meta name="description" content="Atharav Narang is a CS student at MIT Manipal, Bengaluru, building retrieval and multimodal AI systems. Case studies with real results and limits. Open to work." />
     <meta name="author" content="Atharav Narang" />
     <meta name="robots" content="index, follow" />
     <link rel="canonical" href="https://atharav001.vercel.app/" />
@@ -50,19 +22,19 @@
     <meta property="og:description" content="Original software engineering and AI project case studies, with implementation details, results, and limitations." />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://atharav001.vercel.app/" />
-    <meta property="og:image" content="https://atharav001.vercel.app/assets/optimized/portfolio_dark.jpg" />
-    <meta property="og:image:secure_url" content="https://atharav001.vercel.app/assets/optimized/portfolio_dark.jpg" />
+    <meta property="og:image" content="https://atharav001.vercel.app/og-image.jpg" />
+    <meta property="og:image:secure_url" content="https://atharav001.vercel.app/og-image.jpg" />
     <meta property="og:image:type" content="image/jpeg" />
-    <meta property="og:image:width" content="1024" />
-    <meta property="og:image:height" content="556" />
-    <meta property="og:image:alt" content="Atharav Narang's developer portfolio in dark mode" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Atharav Narang: I build AI systems, and measure whether they work." />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Atharav Narang | Software Engineering &amp; AI Projects" />
     <meta name="twitter:description" content="Software engineering and AI project case studies by Atharav Narang." />
-    <meta name="twitter:image" content="https://atharav001.vercel.app/assets/optimized/portfolio_dark.jpg" />
-    <meta name="twitter:image:alt" content="Atharav Narang's developer portfolio in dark mode" />
+    <meta name="twitter:image" content="https://atharav001.vercel.app/og-image.jpg" />
+    <meta name="twitter:image:alt" content="Atharav Narang: I build AI systems, and measure whether they work." />
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -72,11 +44,25 @@
             "@id": "https://atharav001.vercel.app/#atharav",
             "name": "Atharav Narang",
             "url": "https://atharav001.vercel.app/",
-            "description": "B.Tech Computer Science student at Manipal Institute of Technology, Bengaluru, building software engineering and AI projects.",
+            "description": "Computer Science student at Manipal Institute of Technology, Bengaluru, building retrieval and multimodal AI systems. Open to SWE and AI internships — remote or relocation in India or abroad.",
+            "image": "https://atharav001.vercel.app/og-image.jpg",
+            "jobTitle": "Computer Science student and AI engineer",
+            "alumniOf": { "@type": "CollegeOrUniversity", "name": "Manipal Institute of Technology, Bengaluru" },
+            "homeLocation": { "@type": "Place", "name": "Bengaluru, India" },
+            "knowsAbout": ["Retrieval-augmented generation", "Multimodal AI", "LLM evaluation", "Python", "React", "Android"],
             "sameAs": [
               "https://github.com/Atharav001",
-              "https://www.linkedin.com/in/atharav-narang-132b74273/"
+              "https://www.linkedin.com/in/atharav-narang-132b74273/",
+              "https://x.com/Atharav3602"
             ]
+          },
+          {
+            "@type": "ProfilePage",
+            "@id": "https://atharav001.vercel.app/#profile",
+            "url": "https://atharav001.vercel.app/",
+            "name": "Atharav Narang | Software Engineering & AI Projects",
+            "inLanguage": "en",
+            "mainEntity": { "@id": "https://atharav001.vercel.app/#atharav" }
           },
           {
             "@type": "WebSite",
