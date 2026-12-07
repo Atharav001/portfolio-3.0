@@ -54,6 +54,7 @@ const LIGHT_PALETTES = [
 ];
 
 // Away mode tuning
+const KNOT_RADIUS = 0.42; // rough knot radius in world units (before SCALE)
 const SCALE = 1.4; // tubes look this much bigger while away
 const NOISE = 0.13; // wobble amplitude in world units while away
 const SPEED = 1.9; // wobble runs this much faster while away
@@ -75,8 +76,8 @@ export default function CosmicBackground({ theme = 'dark' }) {
   // little around them (.away-veil). Everything eases back on return.
   // ---------------------------------------------------------------------------
   const pointerRef = useRef({ x: 0, y: 0, seen: false });
-  // fx/fy: where the pointer left; tx/ty: the corner it glides to
-  const awayRef = useRef({ active: false, fx: 0, fy: 0, tx: 0, ty: 0, t0: 0 });
+  // fx/fy: where the pointer left; left/top: which corner it glides to
+  const awayRef = useRef({ active: false, fx: 0, fy: 0, left: true, top: true, topEdge: 0, t0: 0 });
   const veilRef = useRef(null);
 
   const installAwayMode = (inst) => {
@@ -107,21 +108,65 @@ export default function CosmicBackground({ theme = 'dark' }) {
       const { wWidth, wHeight, width, height } = three.size;
       if (!width || !height) { follow(frame); return; }
       let p = pointerRef.current;
+      const pxPerWorld = width / wWidth;
       if (away.active) {
-        // ease from the exit point to the corner over ~1.4 s
+        // Corner: tucked in by the knot's reach plus a small gap, so it sits
+        // in the corner without leaving the screen. Top corners start below
+        // the (opaque) navbar. The reach starts as an estimate and is
+        // measured once after the knot has settled (see below).
+        const GAP = 10;
+        if (!away.reach) {
+          const est = KNOT_RADIUS * SCALE * pxPerWorld;
+          away.reach = { x: est, y: est };
+        }
+        const tx = away.left ? away.reach.x + GAP : width - away.reach.x - GAP;
+        const ty = away.top ? away.topEdge + away.reach.y + GAP : height - away.reach.y - GAP;
         const u = Math.min(1, (performance.now() - away.t0) / 1400);
-        const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
-        p = { x: away.fx + (away.tx - away.fx) * e, y: away.fy + (away.ty - away.fy) * e };
+        if (u < 1) {
+          // ease from the exit point to the corner over ~1.4 s
+          const e = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+          away.pos = { x: away.fx + (tx - away.fx) * e, y: away.fy + (ty - away.fy) * e };
+        } else {
+          // settle onto the (possibly re-measured) corner smoothly
+          away.pos.x += (tx - away.pos.x) * Math.min(1, dt * 3);
+          away.pos.y += (ty - away.pos.y) * Math.min(1, dt * 3);
+        }
+        p = away.pos;
         const veil = veilRef.current;
         if (veil) { veil.style.setProperty('--gx', `${p.x}px`); veil.style.setProperty('--gy', `${p.y}px`); }
       }
-      const s = 1 + (SCALE - 1) * k;
+      const s =1 + (SCALE - 1) * k;
       tubes.scale.setScalar(s);
       tubes.options.noise = (baseNoise + (NOISE - baseNoise) * k) / s;
       // divide by the group scale so the head stays exactly at the point
       tubes.target.set(((p.x / width) - 0.5) * wWidth / s, -((p.y / height) - 0.5) * wHeight / s, 0);
       tubes.setLightsIntensity?.(baseIntensity() * (1 + k * (0.3 + 0.25 * Math.sin(clock * 3.1))));
       tubes.update({ ...frame, elapsed: clock });
+
+      // Measure the knot once, after it has sat still in the corner long
+      // enough for the tails to coil in. Measuring continuously would chase
+      // itself (moving the anchor stretches the tails, which reads as a
+      // bigger knot), so the result is clamped and then frozen.
+      if (away.active && !away.measured && performance.now() - away.t0 > 2600) {
+        const t = tubes.target;
+        const xs = [];
+        const ys = [];
+        for (const tube of tubes.tubes) {
+          for (const pt of tube.points) {
+            xs.push(Math.abs(pt.x - t.x));
+            ys.push(Math.abs(pt.y - t.y));
+          }
+        }
+        // 98th percentile ignores a stray tail tip; + tube thickness and glow
+        const pct = (arr) => arr.sort((m, n) => m - n)[Math.floor(arr.length * 0.98)] || 0;
+        const est = KNOT_RADIUS * SCALE * pxPerWorld;
+        const clamp = (v) => Math.min(est * 1.6, Math.max(est * 0.5, v));
+        away.reach = {
+          x: clamp(pct(xs) * s * pxPerWorld + 16),
+          y: clamp(pct(ys) * s * pxPerWorld + 16),
+        };
+        away.measured = true;
+      }
     };
   };
 
@@ -134,18 +179,19 @@ export default function CosmicBackground({ theme = 'dark' }) {
     const onLeave = () => {
       const p = pointerRef.current;
       if (!p.seen || !tubesInstance.current) return;
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      // Inset from the edges by the knot's full reach (wobble + enlarged
-      // tube heads), so no part of it leaves the screen. The top corners
-      // also clear the floating navbar.
-      const size = tubesInstance.current.three?.size;
-      const pxPerWorld = size?.wWidth ? size.width / size.wWidth : 100;
-      const reach = Math.max(180, NOISE * pxPerWorld * 3 + 90);
-      const tx = p.x < w / 2 ? reach : w - reach;
-      // bottom corners also clear the Ask Atharav AI button
-      const ty = p.y < h / 2 ? reach + 50 : h - reach - 50;
-      awayRef.current = { active: true, fx: p.x, fy: p.y, tx, ty, t0: performance.now() };
+      // nearest of the four corners to where the pointer left
+      const nav = document.querySelector('.navbar-capsule');
+      const navRect = nav?.getBoundingClientRect();
+      const topEdge = navRect && navRect.bottom > 0 ? navRect.bottom : 0;
+      awayRef.current = {
+        active: true,
+        fx: p.x,
+        fy: p.y,
+        left: p.x < window.innerWidth / 2,
+        top: p.y < window.innerHeight / 2,
+        topEdge,
+        t0: performance.now(),
+      };
       veilRef.current?.style.setProperty('--gx', `${p.x}px`);
       veilRef.current?.style.setProperty('--gy', `${p.y}px`);
       setAway(true);
