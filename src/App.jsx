@@ -13,7 +13,6 @@ import Projects, { MoreProjects } from './components/Projects';
 import OutsideWork from './components/OutsideWork';
 import Contact from './components/Contact';
 import CosmicBackground from './components/CosmicBackground';
-import GrainOverlay from './components/GrainOverlay';
 import RotatingWindmill from './components/RotatingWindmill';
 import usePointerGlow from './hooks/usePointerGlow';
 
@@ -124,7 +123,6 @@ function App() {
 
       {/* Cosmic Procedural Rays & Aurora Background */}
       <CosmicBackground theme={theme} />
-      <GrainOverlay />
       <Navbar activeTheme={theme} onThemeChange={setTheme} />
 
       <main id="main-content">
