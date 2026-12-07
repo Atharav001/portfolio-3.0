@@ -490,3 +490,68 @@ html.light-theme .glow-surface,
 }
 
 
+
+
+/* ---------------------------------------------------------------------------
+   Reading veil: a borderless frosted pane behind text blocks, so the tubes
+   and background glows never fight the copy. It extends past the text and
+   feathers out on every side (two intersecting gradient masks), so no edge
+   is ever visible. :where() keeps specificity at zero, so any existing
+   position rule on these elements still wins.
+   --------------------------------------------------------------------------- */
+:where(.hero-content, .about-content-layout, .about-status, .work-section-heading,
+  .section-heading, .outside-work-heading, .contact-huge-title, .contact-meta) {
+  position: relative;
+  isolation: isolate;
+}
+:where(.hero-content, .about-content-layout, .about-status, .work-section-heading,
+  .section-heading, .outside-work-heading, .contact-huge-title, .contact-meta)::before {
+  content: '';
+  position: absolute;
+  inset: -2.75rem -3.5rem;
+  z-index: -1;
+  pointer-events: none;
+  background: rgba(11, 13, 12, 0.22);
+  -webkit-backdrop-filter: blur(18px) saturate(1.05);
+  backdrop-filter: blur(18px) saturate(1.05);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent, #000 3.5rem, #000 calc(100% - 3.5rem), transparent),
+    linear-gradient(to bottom, transparent, #000 2.75rem, #000 calc(100% - 2.75rem), transparent);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(to right, transparent, #000 3.5rem, #000 calc(100% - 3.5rem), transparent),
+    linear-gradient(to bottom, transparent, #000 2.75rem, #000 calc(100% - 2.75rem), transparent);
+  mask-composite: intersect;
+}
+/* The hero's container spans the whole hero; keep its veil to the text
+   column on the left so the tubes stay crisp on the right. */
+.hero-content::before {
+  right: auto;
+  width: calc(min(100%, 46rem) + 7rem);
+}
+@media (max-width: 768px) {
+  .hero-content::before { right: -1.25rem; width: auto; }
+}
+html.light-theme :where(.hero-content, .about-content-layout, .about-status, .work-section-heading,
+  .section-heading, .outside-work-heading, .contact-huge-title, .contact-meta)::before {
+  background: rgba(245, 244, 236, 0.3);
+}
+@media (max-width: 768px) {
+  :where(.hero-content, .about-content-layout, .about-status, .work-section-heading,
+    .section-heading, .outside-work-heading, .contact-huge-title, .contact-meta)::before {
+    inset: -1.5rem -1.25rem;
+    -webkit-mask-image:
+      linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent),
+      linear-gradient(to bottom, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+    mask-image:
+      linear-gradient(to right, transparent, #000 1.25rem, #000 calc(100% - 1.25rem), transparent),
+      linear-gradient(to bottom, transparent, #000 1.5rem, #000 calc(100% - 1.5rem), transparent);
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  :where(.hero-content, .about-content-layout, .about-status, .work-section-heading,
+    .section-heading, .outside-work-heading, .contact-huge-title, .contact-meta)::before {
+    backdrop-filter: none;
+    background: rgba(11, 13, 12, 0.6);
+  }
+}
