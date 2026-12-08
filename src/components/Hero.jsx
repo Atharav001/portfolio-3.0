@@ -10,10 +10,12 @@ const EASE = [0.16, 1, 0.3, 1];
 const NAME = 'Atharav Narang';
 
 /*
- * Hero. Everything sits on the bottom edge so the rest of the screen stays
- * open (the tubes cursor lives there):
- *   bottom-left   the name on one line, the statement under it
- *   bottom-right  status and the three actions
+ * Hero. The edges carry everything so the middle of the screen stays open:
+ *   top           the statement; its full stop lands last and keeps pinging,
+ *                 a small "measurement" pulse
+ *   bottom-left   the name, on one line
+ *   bottom-middle availability and location
+ *   bottom-right  the three actions
  * Everything waits for the preloader, then rises out of line masks.
  */
 const fade = (delay) => ({
@@ -26,39 +28,51 @@ const Hero = () => {
   const openAssistant = () => window.dispatchEvent(new Event('assistant:open'));
 
   return (
-    <section className="hero" id="home" aria-label="Introduction">
-      <motion.div className="hero-grid" initial="hidden" animate={ready ? 'shown' : 'hidden'}>
-        <h1 className="hero-name t-display" aria-label={NAME}>
-          {[...NAME].map((ch, i) => (
-            <span className="hero-name-mask" key={i} aria-hidden="true">
+    <section className={`hero${ready ? ' is-ready' : ''}`} id="home" aria-label="Introduction">
+      <motion.div className="hero-inner" initial="hidden" animate={ready ? 'shown' : 'hidden'}>
+        <div className="hero-top">
+          <span className="hero-line">
+            <motion.p
+              className="hero-statement t-title"
+              variants={{ hidden: { y: '110%' }, shown: { y: '0%', transition: { duration: 1.1, ease: EASE, delay: 0.35 } } }}
+            >
+              I build AI systems and <span className="accent-word">measure</span> whether they actually work
               <motion.span
-                className="hero-name-char"
+                className="hero-stop"
+                aria-hidden="true"
                 variants={{
-                  hidden: { y: '105%' },
-                  shown: { y: '0%', transition: { duration: 1.2, ease: EASE, delay: 0.1 + i * 0.03 } },
+                  hidden: { y: '-1.1em', opacity: 0 },
+                  shown: { y: '0em', opacity: 1, transition: { type: 'spring', stiffness: 520, damping: 17, mass: 0.7, delay: 1.25 } },
                 }}
-              >
-                {ch === ' ' ? ' ' : ch}
-              </motion.span>
-            </span>
-          ))}
-        </h1>
+              />
+              <span className="visually-hidden">.</span>
+            </motion.p>
+          </span>
+        </div>
 
-        <span className="hero-line">
-          <motion.p
-            className="hero-statement t-title"
-            variants={{ hidden: { y: '110%' }, shown: { y: '0%', transition: { duration: 1.1, ease: EASE, delay: 0.45 } } }}
-          >
-            I build AI systems and <span className="accent-word">measure</span> whether they actually work.
-          </motion.p>
-        </span>
+        <div className="hero-bottom">
+          <h1 className="hero-name t-display" aria-label={NAME}>
+            {[...NAME].map((ch, i) => (
+              <span className="hero-name-mask" key={i} aria-hidden="true">
+                <motion.span
+                  className="hero-name-char"
+                  variants={{
+                    hidden: { y: '105%' },
+                    shown: { y: '0%', transition: { duration: 1.2, ease: EASE, delay: 0.1 + i * 0.03 } },
+                  }}
+                >
+                  {ch === ' ' ? ' ' : ch}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
 
-        <motion.div className="hero-side" variants={fade(0.7)}>
-          <ul className="hero-meta t-small" aria-label="Status">
-            <li><i className="hero-status" aria-hidden="true" /> Open to SWE and AI internships</li>
-            <li>Bengaluru, India · remote or relocation</li>
-          </ul>
-          <div className="hero-actions">
+          <motion.ul className="hero-meta t-small" aria-label="Status" variants={fade(0.6)}>
+            <li className="hero-tag"><i className="hero-status" aria-hidden="true" /> Open to SWE and AI internships</li>
+            <li className="hero-where">Bengaluru · remote or relocation</li>
+          </motion.ul>
+
+          <motion.div className="hero-actions" variants={fade(0.72)}>
             <a href="#projects" className="btn btn-primary">
               See my work <ArrowDown size={16} aria-hidden="true" />
             </a>
@@ -68,8 +82,8 @@ const Hero = () => {
             <button type="button" className="btn btn-secondary" onClick={openAssistant}>
               <MessageSquareText size={16} aria-hidden="true" /> Ask AI
             </button>
-          </div>
-        </motion.div>
+          </motion.div>
+        </div>
       </motion.div>
       <ChatWidget />
     </section>
