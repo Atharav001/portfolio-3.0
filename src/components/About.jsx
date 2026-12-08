@@ -4,81 +4,64 @@ import { ArrowUpRight } from 'lucide-react';
 import SplitReveal from './SplitReveal';
 import './About.css';
 
-const reveal = {
+const EASE = [0.16, 1, 0.3, 1];
+const reveal = (delay = 0) => ({
   initial: { opacity: 0, y: 20 },
   whileInView: { opacity: 1, y: 0 },
   viewport: { once: true, margin: '-80px' },
-};
-const ease = [0.16, 1, 0.3, 1];
+  transition: { duration: 0.8, delay, ease: EASE },
+});
 
-// Facts only: each line is something a recruiter would otherwise have to ask.
-const STATUS = [
-  { label: 'Based in', value: 'Bengaluru, India · from Delhi' },
-  { label: 'Studying', value: 'B.Tech CSE · Manipal Institute of Technology · 2025–2029' },
-  { label: 'Open to', value: 'SWE / AI internships, research and project work — now, part-time alongside university' },
-  { label: 'Location', value: 'Remote · Bengaluru · Delhi · relocation in India or abroad' },
+// Facts only: each one is something a recruiter would otherwise have to ask.
+const FACTS = [
+  { label: 'Based in', value: 'Bengaluru, India. From Delhi.' },
+  { label: 'Studying', value: 'B.Tech Computer Science, Manipal Institute of Technology, 2025–2029' },
+  { label: 'Open to', value: 'SWE and AI internships, research and project work, part-time alongside university' },
+  { label: 'Works from', value: 'Remote, Bengaluru or Delhi. Open to relocating in India or abroad.' },
   {
     label: 'Latest build',
-    value: 'Ghost Data Deletion Audit Agent · HackerRank Orchestrate, Oct 2026',
+    value: 'Ghost Data Deletion Audit Agent, HackerRank Orchestrate, Oct 2026',
     href: 'https://github.com/Atharav001/hackerrank-orchestrate-ghost-data-deletion',
   },
 ];
 
 const About = () => (
-  <section id="about" className="about-section" aria-labelledby="about-title">
-    <div className="about-wrapper">
-      <div className="section-heading-label">
-        <span className="section-number-inline">02</span>
-        <span className="about-label-text">About</span>
-      </div>
+  <section id="about" className="section about" aria-labelledby="about-title">
+    <SplitReveal
+      id="about-title"
+      className="about-statement t-title"
+      segments={[
+        { text: 'I ship a baseline, measure it, and ' },
+        { text: 'write down where it fails.', className: 'accent-word' },
+      ]}
+    />
 
-      <div className="about-grid">
-        <div className="about-content-layout">
-          <SplitReveal
-            id="about-title"
-            className="about-statement"
-            segments={[
-              { text: 'I ship a baseline, measure it, and ' },
-              { text: 'write down where it fails.', className: 'about-statement-accent' },
-            ]}
-          />
+    <motion.div className="about-body" {...reveal(0.1)}>
+      <p>
+        I&apos;m a computer science undergraduate at Manipal Institute of Technology, Bengaluru.
+        Most of my work is in retrieval systems and multimodal evaluation, plus Android and web
+        apps that solve problems I actually have.
+      </p>
+      <p>
+        Every project here states its result and its limits. A 65% accuracy that still needs
+        human review is more useful to know about than a demo that only works once.
+      </p>
+    </motion.div>
 
-          <motion.div className="about-body" {...reveal} transition={{ duration: 0.6, delay: 0.1, ease }}>
-            <p>
-              I&apos;m a Computer Science undergrad at <strong>Manipal Institute of Technology, Bengaluru</strong>.
-              Most of my work is in <strong>retrieval systems</strong> and <strong>multimodal evaluation</strong>,
-              plus Android and web apps that solve problems I actually have.
-            </p>
-            <p>
-              Every project on this page states its result <em>and</em> its limits — a 65% accuracy that
-              needs human review is more useful to know about than a demo that only works once.
-            </p>
-          </motion.div>
+    <motion.dl className="about-facts t-small" aria-label="Quick facts" {...reveal(0.15)}>
+      {FACTS.map((item) => (
+        <div className="about-fact" key={item.label}>
+          <dt>{item.label}</dt>
+          <dd>
+            {item.href ? (
+              <a className="link" href={item.href} target="_blank" rel="noopener noreferrer">
+                {item.value}<ArrowUpRight size={13} aria-hidden="true" />
+              </a>
+            ) : item.value}
+          </dd>
         </div>
-
-        <motion.dl
-          className="about-status"
-          aria-label="Quick facts"
-          {...reveal}
-          transition={{ duration: 0.6, delay: 0.15, ease }}
-        >
-          {STATUS.map((item) => (
-            <div className="about-status-row" key={item.label}>
-              <dt>{item.label}</dt>
-              <dd>
-                {item.href ? (
-                  <a href={item.href} target="_blank" rel="noopener noreferrer">
-                    {item.value} <ArrowUpRight size={14} aria-hidden="true" />
-                  </a>
-                ) : (
-                  item.value
-                )}
-              </dd>
-            </div>
-          ))}
-        </motion.dl>
-      </div>
-    </div>
+      ))}
+    </motion.dl>
   </section>
 );
 

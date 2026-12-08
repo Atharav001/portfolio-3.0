@@ -19,8 +19,10 @@ const isLightTheme = () => document.documentElement.classList.contains('light-th
 const WIDTH = 180; // css px of canvas around the line
 const PAD = 140; // css px of headroom above the line for flames and smoke
 
-const FIRE_DARK = ['#ffffff', '#fbffe8', '#e9ff9e', '#c5ff41', '#7ee05a', '#34d399', '#10b981'];
-const FIRE_LIGHT = ['#fffbe0', '#d7f56b', '#9bd63a', '#3fae4f', '#10a374', '#0b7a55', '#085f43'];
+// Ember colours, hottest first. On ink they add light ('lighter'); on paper
+// they are painted normally, so the light set runs deeper and redder.
+const FIRE_DARK = ['#ffffff', '#fff4d6', '#ffd88a', '#ffb347', '#ff8a3d', '#ff6b3d', '#d9402a'];
+const FIRE_LIGHT = ['#ffe9a8', '#ffc24a', '#ff9a2e', '#ff6a1f', '#e8481a', '#c23a14', '#8f2a10'];
 
 function makeSprite(color, size = 64) {
   const c = document.createElement('canvas');
@@ -58,7 +60,7 @@ export default function TimelineFire({ progress, lineRef, dotRefs }) {
     const ctx = canvas.getContext('2d');
     const palette = light ? FIRE_LIGHT : FIRE_DARK;
     const sprites = palette.map((c) => makeSprite(c));
-    const smokeSprite = makeSprite(light ? 'rgba(70,85,75,1)' : 'rgba(205,218,210,1)', 32);
+    const smokeSprite = makeSprite(light ? 'rgba(96,82,72,1)' : 'rgba(214,208,200,1)', 32);
 
     let dpr = 1;
     let cssH = 0;

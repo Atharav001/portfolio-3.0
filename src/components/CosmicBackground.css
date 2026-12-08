@@ -1,3 +1,7 @@
+/* =============================================================================
+   Page backdrop: a neutral base with two faint colour fields (warm top-right,
+   cool bottom-left), a soft vignette, and moving film grain on top.
+   ============================================================================= */
 .cosmic-background-wrapper {
   position: fixed;
   inset: 0;
@@ -6,20 +10,24 @@
   z-index: var(--z-canvas, -1);
   pointer-events: none;
   overflow: hidden;
-  /* Graphite: a green-tinted charcoal with a faint lime glow top-right, an
-     emerald one bottom-left, fine grain and a soft vignette. */
-  background-color: var(--bg-canvas, #0b0d0c);
+  background-color: var(--bg-canvas);
   background-image:
-    radial-gradient(ellipse 70% 55% at 88% -5%, rgba(197, 255, 65, 0.07), transparent 70%),
-    radial-gradient(ellipse 65% 60% at -5% 105%, rgba(16, 185, 129, 0.07), transparent 70%),
-    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.45) 100%),
-    radial-gradient(rgba(255, 255, 255, 0.022) 0.6px, transparent 0.8px);
-  background-size: auto, auto, auto, 5px 5px;
+    radial-gradient(ellipse 60% 50% at 92% -8%, rgba(255, 107, 61, 0.09), transparent 70%),
+    radial-gradient(ellipse 55% 55% at -6% 108%, rgba(91, 108, 255, 0.1), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 55% 60%, rgba(244, 183, 78, 0.025), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.42) 100%);
   transition: background-color var(--transition-color-swap);
 }
-/* Film grain above the background glows and the tubes (still behind the
-   page). A fine tile shifts a few pixels at ~8 fps like real film; static
-   with reduced motion. */
+html.light-theme .cosmic-background-wrapper {
+  background-image:
+    radial-gradient(ellipse 60% 50% at 92% -8%, rgba(255, 140, 90, 0.2), transparent 70%),
+    radial-gradient(ellipse 55% 55% at -6% 108%, rgba(110, 125, 255, 0.14), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 55% 60%, rgba(255, 200, 120, 0.08), transparent 70%),
+    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 60%, rgba(120, 95, 60, 0.1) 100%);
+}
+
+/* Film grain above the colour fields and the tubes (still behind the page).
+   A fine tile shifts a few pixels at ~8 fps like real film. */
 .cosmic-background-wrapper::after {
   content: '';
   position: absolute;
@@ -28,12 +36,10 @@
   pointer-events: none;
   background: url('/grain.webp') repeat;
   background-size: 160px 160px;
-  /* overlay/soft-light do almost nothing on near-black, so plain blending
-     at low opacity gives the visible, even film grain */
-  opacity: 0.075;
+  opacity: 0.07;
   animation: film-grain 0.9s steps(7) infinite;
 }
-html.light-theme .cosmic-background-wrapper::after { mix-blend-mode: multiply; opacity: 0.14; }
+html.light-theme .cosmic-background-wrapper::after { mix-blend-mode: multiply; opacity: 0.16; }
 @keyframes film-grain {
   0% { transform: translate(0, 0); }
   15% { transform: translate(-22px, 13px); }
@@ -44,17 +50,22 @@ html.light-theme .cosmic-background-wrapper::after { mix-blend-mode: multiply; o
   90% { transform: translate(9px, -18px); }
   100% { transform: translate(0, 0); }
 }
-@media (prefers-reduced-motion: reduce) {
-  .cosmic-background-wrapper::after { animation: none; }
+
+.cosmic-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transition: opacity 0.6s var(--ease-out);
 }
+.cosmic-canvas.ready { opacity: 0.95; }
+.cosmic-canvas.hidden { opacity: 0; }
 
-html.light-theme .cosmic-background-wrapper,
-:root[data-theme="light"] .cosmic-background-wrapper { background-image: none; }
-
-/* The WebGL canvas is opaque black; screen-blending it lets the graphite
-   show through while the tubes still add their light on top. */
-:root[data-theme="dark"] .cosmic-canvas,
+/* Dark: the bloom pass draws on opaque black, so screen it onto the ink.
+   Light: the tubes render on a transparent canvas and sit on the paper. */
 html:not(.light-theme) .cosmic-canvas { mix-blend-mode: screen; }
+html.light-theme .cosmic-canvas.ready { opacity: 1; }
 
 /* Away veil: dims the page while the pointer is outside the window and pools
    light around the idling tubes (positions set from CosmicBackground.jsx). */
@@ -66,83 +77,17 @@ html:not(.light-theme) .cosmic-canvas { mix-blend-mode: screen; }
   opacity: 0;
   transition: opacity 0.45s ease;
   background:
-    radial-gradient(circle 340px at var(--gx, 50%) var(--gy, 50%), rgba(197, 255, 65, 0.09), rgba(16, 185, 129, 0.04) 45%, transparent 70%),
-    radial-gradient(circle 520px at var(--gx, 50%) var(--gy, 50%), transparent 25%, rgba(4, 6, 5, 0.42) 100%);
+    radial-gradient(circle 340px at var(--gx, 50%) var(--gy, 50%), rgba(255, 140, 90, 0.08), rgba(91, 108, 255, 0.04) 45%, transparent 70%),
+    radial-gradient(circle 520px at var(--gx, 50%) var(--gy, 50%), transparent 25%, rgba(6, 7, 10, 0.42) 100%);
 }
-.away-veil.is-on { opacity: 1; transition: opacity 1.1s cubic-bezier(0.16, 1, 0.3, 1) 0.15s; }
-html.light-theme .away-veil,
-:root[data-theme="light"] .away-veil {
+.away-veil.is-on { opacity: 1; transition: opacity 1.1s var(--ease-out) 0.15s; }
+html.light-theme .away-veil {
   background:
-    radial-gradient(circle 340px at var(--gx, 50%) var(--gy, 50%), rgba(8, 122, 80, 0.07), transparent 70%),
-    radial-gradient(circle 520px at var(--gx, 50%) var(--gy, 50%), transparent 25%, rgba(20, 30, 24, 0.16) 100%);
-}
-@media (prefers-reduced-motion: reduce) { .away-veil { display: none; } }
-
-.cosmic-canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.9;
-  transition: opacity 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-  pointer-events: none;
-}
-
-.cosmic-canvas.ready {
-  opacity: 0.9;
-}
-
-.cosmic-canvas.hidden {
-  opacity: 0;
-}
-
-/* In Light Theme: invert canvas so empty black space becomes pure white (100% white multiplication = 100% pure white background) */
-html.light-theme .cosmic-canvas,
-body.light-theme .cosmic-canvas,
-:root[data-theme="light"] .cosmic-canvas {
-  opacity: 1;
-  mix-blend-mode: multiply;
-  filter: invert(1) hue-rotate(180deg) saturate(2) contrast(.8) brightness(1.2);
-}
-
-/* Ambient Radial Aurora Gradients for subtle depth */
-.aurora-mesh {
-  position: absolute;
-  inset: -20%;
-  width: 140%;
-  height: 140%;
-  background: 
-    radial-gradient(ellipse at 20% 15%, var(--aurora-1) 0%, transparent 55%),
-    radial-gradient(ellipse at 80% 30%, var(--aurora-2) 0%, transparent 60%),
-    radial-gradient(ellipse at 50% 85%, var(--aurora-3) 0%, transparent 65%);
-  filter: blur(60px);
-  opacity: 0.85;
-  animation: aurora-drift 22s ease-in-out infinite alternate;
-  pointer-events: none;
-  transform: translateZ(0);
-}
-
-html.light-theme .aurora-mesh,
-body.light-theme .aurora-mesh,
-:root[data-theme="light"] .aurora-mesh {
-  filter: blur(80px);
-  opacity: 0.45;
-}
-
-@keyframes aurora-drift {
-  0% {
-    transform: translate(0, 0) scale(1);
-  }
-  50% {
-    transform: translate(-3%, 4%) scale(1.05);
-  }
-  100% {
-    transform: translate(3%, -3%) scale(0.98);
-  }
+    radial-gradient(circle 340px at var(--gx, 50%) var(--gy, 50%), rgba(255, 150, 100, 0.1), transparent 70%),
+    radial-gradient(circle 520px at var(--gx, 50%) var(--gy, 50%), transparent 25%, rgba(60, 45, 25, 0.14) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .aurora-mesh {
-    animation: none;
-  }
+  .cosmic-background-wrapper::after { animation: none; }
+  .away-veil { display: none; }
 }

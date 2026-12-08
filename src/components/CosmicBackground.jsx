@@ -1,63 +1,56 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import './CosmicBackground.css';
 
-// Palettes for the tubes (cycled by clicking empty space)
+// Palettes for the tubes (cycled by clicking empty space). Dark palettes are
+// drawn with bloom on ink, so they glow; light palettes are drawn without
+// bloom on paper as satin ribbons, so they need deeper, saturated colours.
 const DARK_PALETTES = [
-  // 0: Emerald & lime (default)
-  {
-    tubes: ['#10b981', '#065f46', '#34d399'],
-    lights: ['#c5ff41', '#10b981', '#f46c38', '#065f46'],
-  },
-  // 1: Cosmic Violet & Electric Cyan
-  {
-    tubes: ['#6366f1', '#4338ca', '#818cf8'],
-    lights: ['#06b6d4', '#a855f7', '#3b82f6', '#4338ca'],
-  },
-  // 2: Cyber Sunset (Coral + Amber + Rose)
-  {
-    tubes: ['#f46c38', '#c2410c', '#fb923c'],
-    lights: ['#f43f5e', '#fbbf24', '#f97316', '#991b1b'],
-  },
-  // 3: Neon Toxic Lime & Emerald
-  {
-    tubes: ['#c5ff41', '#84cc16', '#10b981'],
-    lights: ['#06b6d4', '#c5ff41', '#10b981', '#3b82f6'],
-  },
-  // 4: Royal Purple & Magenta
-  {
-    tubes: ['#ec4899', '#9333ea', '#3b82f6'],
-    lights: ['#a855f7', '#ec4899', '#3b82f6', '#06b6d4'],
-  },
+  { tubes: ['#ff6b3d', '#5b6cff', '#f4b74e'], lights: ['#ff6b3d', '#7c8cff', '#ffb347', '#ff3d81'] }, // ember & indigo
+  { tubes: ['#4fd1c0', '#3d7bff', '#8d9bff'], lights: ['#4fd1c0', '#3d7bff', '#a78bfa', '#22d3ee'] }, // ocean
+  { tubes: ['#ff7ba6', '#ff6b3d', '#f4b74e'], lights: ['#ff3d81', '#ff8a3d', '#ffd166', '#c026d3'] }, // sunset
+  { tubes: ['#8d9bff', '#ff7ba6', '#4fd1c0'], lights: ['#7c8cff', '#ff7ba6', '#4fd1c0', '#f4b74e'] }, // aurora
 ];
 
 const LIGHT_PALETTES = [
-  // 0: Vibrant Electric Violet & Sapphire
-  {
-    tubes: ['#7c3aed', '#2563eb', '#06b6d4'],
-    lights: ['#9333ea', '#3b82f6', '#0284c7', '#6366f1'],
-  },
-  // 1: Emerald & Cyan Glow
-  {
-    tubes: ['#059669', '#0d9488', '#10b981'],
-    lights: ['#10b981', '#047857', '#06b6d4', '#0f766e'],
-  },
-  // 2: Radiant Sunset & Warm Crimson
-  {
-    tubes: ['#ea580c', '#dc2626', '#f97316'],
-    lights: ['#f97316', '#ef4444', '#f59e0b', '#b91c1c'],
-  },
-  // 3: Deep Royal Indigo
-  {
-    tubes: ['#2563eb', '#4f46e5', '#7c3aed'],
-    lights: ['#3b82f6', '#6366f1', '#a855f7', '#1d4ed8'],
-  },
+  { tubes: ['#ff5a1f', '#3d4fd6', '#f2a516'], lights: ['#ff6b3d', '#5b6cff', '#ffb020', '#ff3d81'] },
+  { tubes: ['#0fb5a2', '#2f6bff', '#7a5cff'], lights: ['#14b8a6', '#3b82f6', '#8b5cf6', '#06b6d4'] },
+  { tubes: ['#ff3d81', '#ff6a1f', '#f5a700'], lights: ['#ff3d81', '#ff7a1f', '#ffc21a', '#d946ef'] },
+  { tubes: ['#5b6cff', '#ff5c8a', '#12b5a0'], lights: ['#6366f1', '#f43f5e', '#14b8a6', '#f59e0b'] },
 ];
+
+// Per-theme rendering: glowing chrome on ink, satin ribbons on paper.
+const LOOK = {
+  dark: { metalness: 1, roughness: 0.25, intensity: 240, bloom: true },
+  light: { metalness: 0.3, roughness: 0.35, intensity: 380, bloom: false },
+};
+
+// Follow tuning: the head lerps this far toward the pointer each frame
+// (library default 0.5). Higher = tighter to the cursor, less trailing lag.
+const FOLLOW_LERP = 0.66;
+const FOLLOW_NOISE = 0.04;
 
 // Away mode tuning
 const KNOT_RADIUS = 0.42; // rough knot radius in world units (before SCALE)
 const SCALE = 1.4; // tubes look this much bigger while away
 const NOISE = 0.13; // wobble amplitude in world units while away
 const SPEED = 1.9; // wobble runs this much faster while away
+
+// Switch between the bloom pass (dark) and a direct, transparent render
+// (light), and set the tube material to match.
+function applyLook(inst, theme) {
+  const look = LOOK[theme === 'light' ? 'light' : 'dark'];
+  const three = inst?.three;
+  if (!three) return;
+  three.render = look.bloom && inst.bloomRender
+    ? inst.bloomRender
+    : () => three.renderer.render(three.scene, three.camera);
+  inst.tubes?.tubes?.forEach((tube) => {
+    if (!tube.material) return;
+    tube.material.metalness = look.metalness;
+    tube.material.roughness = look.roughness;
+  });
+  inst.tubes?.setLightsIntensity?.(look.intensity);
+}
 
 export default function CosmicBackground({ theme = 'dark' }) {
   const canvasRef = useRef(null);
@@ -85,7 +78,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
     const tubes = inst?.tubes;
     if (!three || !tubes) return;
     const follow = three.onBeforeRender;
-    const baseIntensity = () => (themeRef.current === 'dark' ? 240 : 235);
+    const baseIntensity = () => LOOK[themeRef.current === 'light' ? 'light' : 'dark'].intensity;
     const baseNoise = tubes.options.noise;
     let k = 0; // 0 = normal, 1 = fully away (eased)
     let clock = 0; // own clock so the wobble can speed up without jumping
@@ -180,7 +173,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
       const p = pointerRef.current;
       if (!p.seen || !tubesInstance.current) return;
       // nearest of the four corners to where the pointer left
-      const nav = document.querySelector('.navbar-capsule');
+      const nav = document.querySelector('.site-header');
       const navRect = nav?.getBoundingClientRect();
       const topEdge = navRect && navRect.bottom > 0 ? navRect.bottom : 0;
       awayRef.current = {
@@ -231,13 +224,18 @@ export default function CosmicBackground({ theme = 'dark' }) {
           tubesInstance.current = initTubes(canvasRef.current, {
             tubes: {
               colors: activePalette.tubes,
+              lerp: FOLLOW_LERP,
+              noise: FOLLOW_NOISE,
               lights: {
-                intensity: themeRef.current === 'dark' ? 240 : 235,
+                intensity: LOOK[themeRef.current === 'light' ? 'light' : 'dark'].intensity,
                 colors: activePalette.lights,
               },
             },
           });
-          installAwayMode(tubesInstance.current);
+          const inst = tubesInstance.current;
+          inst.bloomRender = inst.three.render;
+          installAwayMode(inst);
+          applyLook(inst, themeRef.current);
           setIsWebGLReady(true);
         }
       } catch (err) {
@@ -276,9 +274,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
     if (typeof tubesInstance.current.tubes.setLightsColors === 'function') {
       tubesInstance.current.tubes.setLightsColors(activePalette.lights);
     }
-    if (typeof tubesInstance.current.tubes.setLightsIntensity === 'function') {
-      tubesInstance.current.tubes.setLightsIntensity(theme === 'dark' ? 240 : 235);
-    }
+    applyLook(tubesInstance.current, theme);
   }, [theme]);
 
   // Cycle palette function with in-place color update at current cursor position
@@ -324,9 +320,6 @@ export default function CosmicBackground({ theme = 'dark' }) {
     <>
     <div ref={veilRef} className="away-veil" aria-hidden="true" />
     <div className="cosmic-background-wrapper" aria-hidden="true">
-      {/* Dynamic Aurora Ambient Mesh */}
-      <div className={`aurora-mesh ${theme === 'light' ? 'light-mode' : ''}`} />
-
       {/* Interactive WebGL Canvas */}
       <canvas
         ref={canvasRef}

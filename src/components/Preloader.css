@@ -1,0 +1,58 @@
+.preloader {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-max);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  will-change: clip-path;
+}
+
+.preloader-inner {
+  position: absolute;
+  inset: auto var(--gutter) clamp(1.5rem, 5vh, 3rem);
+  display: grid;
+  gap: 1.25rem;
+}
+
+.preloader-name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.28em;
+}
+.preloader-word { display: inline-flex; }
+.preloader-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+.preloader-char { display: inline-block; will-change: transform; }
+
+.preloader-foot {
+  display: flex;
+  justify-content: space-between;
+  color: var(--text-muted);
+}
+.preloader-count {
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.preloader-line {
+  display: block;
+  height: 1px;
+  background: var(--border-light);
+  overflow: hidden;
+}
+.preloader-line i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+/* no scrolling while the preloader is up */
+html.is-loading,
+html.is-loading body { overflow: hidden; }

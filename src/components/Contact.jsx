@@ -1,27 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowUp, ArrowUpRight, Check, Copy, FileText, Mail, MapPin } from 'lucide-react';
-import './Contact.css';
+import { ArrowUp, ArrowUpRight, Check, Copy } from 'lucide-react';
 import SplitReveal from './SplitReveal';
-import Magnetic from './Magnetic';
-import RollText from './RollText';
 import LiquidGlassFilter from './LiquidGlass';
+import './Contact.css';
 
 const EMAIL = 'atharavnarang05@gmail.com';
-const RESUME_URL = '/Atharav Narang.pdf';
 
 const LINKS = [
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/atharav-narang-132b74273/' },
-  { label: 'GitHub', href: 'https://github.com/Atharav001' },
-  { label: 'X', href: 'https://x.com/Atharav3602' },
+  { label: 'Resume', note: 'PDF', href: '/Atharav Narang.pdf' },
+  { label: 'LinkedIn', note: 'Profile', href: 'https://www.linkedin.com/in/atharav-narang-132b74273/' },
+  { label: 'GitHub', note: 'Code', href: 'https://github.com/Atharav001' },
+  { label: 'X', note: 'Posts', href: 'https://x.com/Atharav3602' },
 ];
 
-const reveal = {
+const EASE = [0.16, 1, 0.3, 1];
+const reveal = (delay = 0) => ({
   initial: { opacity: 0, y: 20 },
   whileInView: { opacity: 1, y: 0 },
-  viewport: { once: true, margin: '-80px' },
-};
-const ease = [0.16, 1, 0.3, 1];
+  viewport: { once: true, margin: '-60px' },
+  transition: { duration: 0.8, delay, ease: EASE },
+});
 
 const Contact = () => {
   const [copied, setCopied] = useState(false);
@@ -49,72 +48,53 @@ const Contact = () => {
   };
 
   return (
-    <section id="contact" className="contact-section" aria-labelledby="contact-title">
-      <div className="contact-container">
-        <div className="section-heading-label">
-          <span className="section-number-inline">06</span>
-          <span className="about-label-text">Contact</span>
-        </div>
+    <section id="contact" className="section contact" aria-labelledby="contact-title">
+      <motion.p className="contact-lead t-title" {...reveal(0)}>
+        Hiring for a SWE or AI role?
+      </motion.p>
+      <SplitReveal
+        id="contact-title"
+        className="contact-title t-display"
+        segments={[{ text: 'Let’s ' }, { text: 'talk.', className: 'accent-word' }]}
+      />
 
-        <SplitReveal
-          id="contact-title"
-          className="contact-huge-title"
-          segments={[
-            { text: 'Hiring for a SWE or AI role? ' },
-            { text: "Let's talk.", className: 'contact-title-accent' },
-          ]}
-        />
+      <motion.div className="contact-email-wrap" {...reveal(0.1)}>
+        {/* The whole glass panel copies the address on click. */}
+        <button
+          ref={cardRef}
+          type="button"
+          className={`contact-email-card${copied ? ' is-copied' : ''}`}
+          onClick={copyEmail}
+          aria-label={copied ? `Copied ${EMAIL}` : `Copy email address ${EMAIL}`}
+        >
+          <span className="contact-email-label t-small">{copied ? 'Copied to clipboard' : 'Email · click to copy'}</span>
+          <span className="contact-email-text">{EMAIL.replace(/@.*/, '')}<wbr />{EMAIL.replace(/^[^@]*/, '')}</span>
+          <span className="contact-copy-icon" aria-hidden="true">
+            {copied ? <Check size={18} /> : <Copy size={18} />}
+          </span>
+        </button>
+        <LiquidGlassFilter targetRef={cardRef} id="contact-liquid-glass" />
+        <span className="visually-hidden" aria-live="polite">{copied ? 'Email address copied to clipboard' : ''}</span>
+      </motion.div>
 
-        <div className="contact-layout">
-          <motion.div className="contact-email-wrap" {...reveal} transition={{ duration: 0.6, ease }}>
-            {/* The whole glass panel copies the address on click. */}
-            <button
-              ref={cardRef}
-              type="button"
-              className={`contact-email-card ${copied ? 'is-copied' : ''}`}
-              onClick={copyEmail}
-              aria-label={copied ? `Copied ${EMAIL}` : `Copy email address ${EMAIL}`}
-            >
-              <span className="email-cta-icon-wrapper" aria-hidden="true"><Mail size={22} /></span>
-              <span className="email-cta-text-wrapper">
-                <span className="email-cta-label">{copied ? 'Copied to clipboard' : 'Email me · click to copy'}</span>
-                <span className="contact-email-text"><RollText>{EMAIL}</RollText></span>
-              </span>
-              <span className="contact-copy-icon" aria-hidden="true">
-                {copied ? <Check size={16} /> : <Copy size={16} />}
-              </span>
-            </button>
-            <LiquidGlassFilter targetRef={cardRef} id="contact-liquid-glass" />
-            <span className="visually-hidden" aria-live="polite">{copied ? 'Email address copied to clipboard' : ''}</span>
-          </motion.div>
+      <motion.ul className="contact-links" {...reveal(0.18)}>
+        {LINKS.map((link) => (
+          <li key={link.label}>
+            <a href={link.href} target="_blank" rel="noopener noreferrer">
+              <span className="contact-link-label">{link.label}</span>
+              <span className="contact-link-note t-small">{link.note}</span>
+              <ArrowUpRight size={18} aria-hidden="true" />
+            </a>
+          </li>
+        ))}
+      </motion.ul>
 
-          <motion.div className="contact-meta" {...reveal} transition={{ duration: 0.6, delay: 0.08, ease }}>
-            <div className="contact-buttons">
-              <Magnetic>
-                <a href={RESUME_URL} target="_blank" rel="noopener noreferrer" className="contact-btn contact-btn-primary">
-                  <FileText size={16} aria-hidden="true" /> <RollText>Resume (PDF)</RollText>
-                </a>
-              </Magnetic>
-              {LINKS.map((link) => (
-                <a key={link.label} href={link.href} target="_blank" rel="noopener noreferrer" className="contact-btn">
-                  <RollText>{link.label}</RollText> <ArrowUpRight size={15} aria-hidden="true" />
-                </a>
-              ))}
-            </div>
-          </motion.div>
-        </div>
-
-        <footer className="footer-copyright">
-          <div className="footer-left">
-            <span>© {new Date().getFullYear()} Atharav Narang</span>
-            <span className="footer-dot" aria-hidden="true">·</span>
-            <span className="footer-location"><MapPin size={13} className="footer-pin" aria-hidden="true" /> Bengaluru, India</span>
-          </div>
-          <a href="#home" className="footer-top-link" onClick={backToTop}>
-            Back to top <ArrowUp size={14} aria-hidden="true" />
-          </a>
-        </footer>
-      </div>
+      <footer className="site-footer t-small">
+        <span>© {new Date().getFullYear()} Atharav Narang · Bengaluru, India</span>
+        <a href="#home" className="footer-top-link" onClick={backToTop}>
+          Back to top <ArrowUp size={14} aria-hidden="true" />
+        </a>
+      </footer>
     </section>
   );
 };

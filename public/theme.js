@@ -17,7 +17,7 @@
 
   function syncThemeColor() {
     var meta = document.getElementById('theme-color-meta');
-    if (meta) meta.content = root.classList.contains('light-theme') ? '#ffffff' : '#050508';
+    if (meta) meta.content = root.classList.contains('light-theme') ? '#efeae0' : '#0d0e12';
   }
 
   document.addEventListener('DOMContentLoaded', function () {
