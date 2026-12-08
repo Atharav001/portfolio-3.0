@@ -14,7 +14,7 @@
     --fs-small   14px          meta, labels, nav
     --fs-body    17-18px       reading text
     --fs-title   30-48px       section and project titles, statements
-    --fs-display 64-144px      the name, the closing call to action
+    --fs-display 44-144px      the name (one line at every width), the closing line
   =============================================================================
 */
 
@@ -45,7 +45,7 @@
   --fs-small: 0.875rem;
   --fs-body: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
   --fs-title: clamp(1.875rem, 1.2rem + 2.2vw, 3rem);
-  --fs-display: clamp(4rem, 0.6rem + 9.4vw, 9rem);
+  --fs-display: clamp(2.75rem, 0.4rem + 9.6vw, 9rem);
 
   --lh-display: 0.92;
   --lh-title: 1.1;
