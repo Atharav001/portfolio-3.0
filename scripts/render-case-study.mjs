@@ -59,11 +59,24 @@ const curatedProblemPoints = {
   ],
 };
 
-const sectionHead = (id, number, title, summary) => `
-  <header class="chapter-head" id="${id}">
-    <div><span class="chapter-index">${number} / CASE STUDY</span><h2>${title}</h2></div>
-    <p>${escapeHtml(summary)}</p>
-  </header>`;
+// Each project keeps the accent it has on the home page.
+const tones = {
+  'hybrid-multimodal-whatsapp-router': 'orange',
+  'deep-research': 'blue',
+  'debiased-multimodal-pipeline': 'amber',
+  'ai-support-triage': 'teal',
+  'scrollers-dashboard': 'rose',
+  tabvault: 'blue',
+  precicast: 'amber',
+  'portfolio-v3': 'orange',
+};
+
+// A chapter: its title sits in a sticky left column, the content on the right.
+const chapter = (id, title, body, extraClass = '') => `
+  <section class="cs-chapter ${extraClass}" id="${id}" aria-labelledby="${id}-title">
+    <h2 class="cs-chapter-title" id="${id}-title">${title}</h2>
+    <div class="cs-chapter-body">${body}</div>
+  </section>`;
 
 const imagePanel = (src, alt, caption, extraClass = '') => `
   <figure class="case-visual ${extraClass}">
@@ -108,92 +121,95 @@ export function renderCaseStudy(project, allProjects, site) {
     ],
   };
 
+  const tone = tones[project.slug] || 'orange';
+  const facts = [
+    ['Role', detail.role || 'Developer'],
+    ['Platform', detail.platform || 'Software project'],
+    ['When', project.date || '—'],
+    ['Built with', detail.techStack || project.technologies?.join(', ') || ''],
+  ].filter(([, value]) => value);
+
   return `<!doctype html>
 <html lang="en"><head>
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)}</title><meta name="description" content="${escapeHtml(description)}">
 <meta name="robots" content="index,follow"><link rel="canonical" href="${url}">
-<meta name="theme-color" content="#0c0e0d" id="theme-color-meta"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta name="theme-color" content="#0d0e12" id="theme-color-meta"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <script src="/theme.js"></script>
-<link rel="stylesheet" href="/seo.css">
+<link rel="preload" href="/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/case-study.css">
 <meta property="og:type" content="article"><meta property="og:site_name" content="Atharav Narang">
 <meta property="og:title" content="${escapeHtml(title)}"><meta property="og:description" content="${escapeHtml(description)}">
 <meta property="og:url" content="${url}"><meta property="og:image" content="${escapeHtml(image)}"><meta property="og:image:alt" content="${escapeHtml(project.title)} project preview">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(title)}"><meta name="twitter:description" content="${escapeHtml(description)}"><meta name="twitter:image" content="${escapeHtml(image)}">
 <script type="application/ld+json">${jsonLd(schema)}</script>
-</head><body class="seo-article project-${escapeHtml(project.slug)}">
+</head><body class="seo-article cs tone-${tone} project-${escapeHtml(project.slug)}">
 <a class="skip" href="#content">Skip to content</a>
-<nav class="case-nav" aria-label="Case study navigation">
-  <a class="nav-back" href="/#projects"><span aria-hidden="true">←</span> All work</a>
-  <span class="nav-divider" aria-hidden="true"></span>
-  <a class="nav-name" href="/">Atharav Narang</a>
-  <span class="nav-divider nav-detail" aria-hidden="true"></span>
-  <div class="nav-sections"><a href="#problem">Problem</a><a href="#decision">Decision</a><a href="#process">How it works</a><a href="#impact">Impact</a></div>
-  <button class="case-theme" type="button" aria-label="Toggle light and dark theme" title="Toggle theme">◐</button>
-</nav>
-<main id="content" class="case-main"><article>
+<header class="cs-header">
+  <div class="cs-header-inner">
+    <a class="cs-brand" href="/">Atharav Narang</a>
+    <nav class="nav-sections" aria-label="On this page"><a href="#problem">Problem</a><a href="#decision">Approach</a><a href="#process">How it works</a><a href="#impact">Results</a></nav>
+    <a class="cs-back" href="/#projects"><span aria-hidden="true">←</span> All work</a>
+    <button class="case-theme" type="button" aria-label="Toggle light and dark theme"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+<main id="content" class="cs-main"><article>
   <header class="case-hero">
-    <p class="case-kicker">SELECTED WORK <span>/</span> ${escapeHtml(project.tabTag || 'Software')}</p>
     <h1>${escapeHtml(titleShort)}</h1>
-    <div class="hero-intro"><p class="hero-type">${escapeHtml(detail.platform || 'Software project')}</p><p class="hero-summary">${escapeHtml(project.description)}</p></div>
-    <div class="hero-outcome"><span>RESULT IN CONTEXT</span><p>${escapeHtml(excerpt(heroOutcome, 240))}</p></div>
-    <dl class="hero-facts">
-      <div><dt>Role</dt><dd>${escapeHtml(detail.role || 'Developer')}</dd></div>
-      <div><dt>Project</dt><dd>${escapeHtml(project.tabTag || 'Software')}</dd></div>
-      <div><dt>Platform</dt><dd>${escapeHtml(detail.platform || 'Software project')}</dd></div>
-      <div><dt>When</dt><dd>${escapeHtml(project.date || '—')}</dd></div>
-    </dl>
-    <div class="hero-actions">
-      ${hasLiveApp ? `<a href="${escapeHtml(project.liveLink)}" target="_blank" rel="noopener noreferrer">Open live app <span aria-hidden="true">↗</span></a>` : ''}
-      <a href="${escapeHtml(codeUrl)}" target="_blank" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a>
+    <p class="cs-lede">${escapeHtml(project.description)}</p>
+    <dl class="cs-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>
+    <div class="cs-actions">
+      <a class="cs-btn cs-btn-primary" href="${escapeHtml(codeUrl)}" target="_blank" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a>
+      ${hasLiveApp ? `<a class="cs-btn" href="${escapeHtml(project.liveLink)}" target="_blank" rel="noopener noreferrer">Open live app <span aria-hidden="true">↗</span></a>` : ''}
     </div>
   </header>
+
   ${imagePanel(project.image, `${project.title} project artifact`, visualCaptions[project.slug] || 'A visual from the working project.', 'hero-art')}
 
-  <section class="case-chapter" aria-labelledby="problem-heading">
-    ${sectionHead('problem', '01', '<span id="problem-heading">THE PROBLEM</span>', detail.problemLead || detail.problemTitle || project.description)}
-    <div class="problem-stage">
-      <div class="problem-stage-copy"><span class="stage-label">WHY THIS MATTERS</span><h3>${escapeHtml(detail.problemTitle || 'The challenge behind the project')}</h3></div>
-      <div class="problem-stage-detail"><p>${escapeHtml(problemPoints[0] || detail.problemLead || project.description)}</p><span class="stage-mark" aria-hidden="true">↗</span></div>
-    </div>
-    ${supportPoints.length ? `<div class="problem-grid count-${supportPoints.length}">${supportPoints.map((point, index) => `
-      <div class="problem-point"><span>${String(index + 1).padStart(2, '0')}</span><p>${escapeHtml(point)}</p></div>`).join('')}</div>
-    ` : ''}
-  </section>
+  <aside class="cs-outcome" aria-label="Result">
+    <p class="cs-label">Result</p>
+    <p class="cs-outcome-text">${escapeHtml(excerpt(heroOutcome, 240))}</p>
+  </aside>
 
-  <section class="case-chapter">
-    ${sectionHead('decision', '02', 'THE <em>DECISION</em>', detail.solutionTitle || 'The approach I chose')}
-    <div class="decision-grid">
-      <div class="decision-before"><span class="stage-label">THE CONSTRAINT</span><p class="decision-before-lead">${escapeHtml(excerpt(detail.problemLead || project.description, 240))}</p></div>
-      <div class="decision-after"><span class="stage-label">THE APPROACH</span><h3>${escapeHtml(detail.solutionTitle || 'What I built')}</h3><p>${escapeHtml(decisionCopy)}</p></div>
-    </div>
-    <div class="decision-note"><span>DESIGN PRINCIPLE</span><p>${escapeHtml(excerpt(detail.designPhilosophy || detail.closingQuote || decisionCopy, 360))}</p></div>
-  </section>
+  ${chapter('problem', 'Problem', `
+    <h3 class="cs-h3">${escapeHtml(detail.problemTitle || 'The challenge behind the project')}</h3>
+    <p class="cs-p">${escapeHtml(problemPoints[0] || detail.problemLead || project.description)}</p>
+    ${supportPoints.length ? `<ol class="cs-list">${supportPoints.map((point) => `<li>${escapeHtml(point)}</li>`).join('')}</ol>` : ''}
+  `)}
 
-  <section class="case-chapter">
-    ${sectionHead('process', '03', 'HOW IT <em>WORKS</em>', detail.technicalText ? excerpt(detail.technicalText, 220) : 'The main steps and decisions behind the working system.')}
+  ${chapter('decision', 'Approach', `
+    <h3 class="cs-h3">${escapeHtml(detail.solutionTitle || 'What I built')}</h3>
+    <p class="cs-p">${escapeHtml(decisionCopy)}</p>
+    <p class="cs-p cs-muted"><span class="cs-inline-label">Constraint.</span> ${escapeHtml(excerpt(detail.problemLead || project.description, 240))}</p>
+    <blockquote class="cs-quote"><p>${escapeHtml(excerpt(detail.designPhilosophy || detail.closingQuote || decisionCopy, 360))}</p></blockquote>
+  `)}
+
+  ${chapter('process', 'How it works', `
+    ${detail.technicalText ? `<p class="cs-p">${escapeHtml(excerpt(detail.technicalText, 260))}</p>` : ''}
     ${principalImage ? imagePanel(principalImage.image, principalImage.caption || principalImage.title, principalImage.caption || '', 'process-art') : ''}
-    ${steps.length ? `<div class="step-grid">${steps.map((step, index) => `<div class="step"><span>${String(index + 1).padStart(2, '0')} / ${String(steps.length).padStart(2, '0')}</span><p>${escapeHtml(step)}</p></div>`).join('')}</div>` : ''}
-    <div class="build-detail"><span class="stage-label">BUILT WITH</span><p>${escapeHtml(detail.techStack || project.technologies?.join(', ') || '')}</p></div>
-  </section>
+    ${steps.length ? `<ol class="cs-steps">${steps.map((step) => `<li>${escapeHtml(step)}</li>`).join('')}</ol>` : ''}
+  `)}
 
-  ${keyFlows.length ? `<section class="case-chapter">
-    ${sectionHead('details', '04', 'KEY <em>DETAILS</em>', 'A closer look at the decisions that shaped the result.')}
-    <div class="flow-list">${keyFlows.map((feature, index) => `
-      <div class="flow-item"><div class="flow-heading"><span>${String(index + 1).padStart(2, '0')} / ${String(keyFlows.length).padStart(2, '0')}</span><h3>${escapeHtml(feature.title)}</h3><p>${escapeHtml(feature.text)}</p></div>
-      ${feature.image && feature.image !== principalImage?.image && feature.image !== project.image ? imagePanel(feature.image, feature.caption || feature.title, feature.caption, 'flow-art') : ''}</div>`).join('')}</div>
-  </section>` : ''}
+  ${keyFlows.length ? chapter('details', 'Details', keyFlows.map((feature) => `
+    <div class="cs-detail">
+      <h3 class="cs-h3">${escapeHtml(feature.title)}</h3>
+      <p class="cs-p cs-muted">${escapeHtml(feature.text)}</p>
+      ${feature.image && feature.image !== principalImage?.image && feature.image !== project.image ? imagePanel(feature.image, feature.caption || feature.title, feature.caption, 'flow-art') : ''}
+    </div>`).join('')) : ''}
 
-  <section class="case-chapter impact-chapter">
-    ${sectionHead('impact', '05', 'THE <em>IMPACT</em>', detail.resultsNote || 'What the available evidence shows, and where it stops.')}
-    ${metrics.length ? `<div class="metric-grid">${metrics.map((metric, index) => `<div class="metric"><span>${String(index + 1).padStart(2, '0')} / RESULT</span><strong>${escapeHtml(metric.value)}</strong><p>${escapeHtml(metric.label)}</p></div>`).join('')}</div>` : ''}
-    ${showLesson ? `<div class="impact-note"><span class="stage-label">WHAT I LEARNED</span><p>${escapeHtml(lesson)}</p></div>` : ''}
-  </section>
+  ${chapter('impact', 'Results', `
+    ${detail.resultsNote ? `<p class="cs-p">${escapeHtml(plain(detail.resultsNote))}</p>` : ''}
+    ${metrics.length ? `<dl class="cs-metrics">${metrics.map((metric) => `<div class="metric"><dt>${escapeHtml(metric.label)}</dt><dd><strong>${escapeHtml(metric.value)}</strong></dd></div>`).join('')}</dl>` : ''}
+    ${showLesson ? `<blockquote class="cs-quote"><p class="cs-label">What I learned</p><p>${escapeHtml(lesson)}</p></blockquote>` : ''}
+  `)}
 </article>
-<section class="next-work"><span>MORE CASE STUDIES</span><h2>KEEP EXPLORING<span aria-hidden="true">↗</span></h2><div>${otherProjects.map((item) => `<a href="${projectPath(item)}"><span>${escapeHtml(displayTitles[item.slug] || item.title)}</span><span aria-hidden="true">↗</span></a>`).join('')}</div></section>
+
+<nav class="next-work" aria-label="More case studies">
+  <h2 class="cs-chapter-title">More work</h2>
+  <ul>${otherProjects.map((item) => `<li><a href="${projectPath(item)}"><span>${escapeHtml(displayTitles[item.slug] || item.title)}</span><span class="next-kind">${escapeHtml(item.tabTag || '')}</span><span aria-hidden="true">→</span></a></li>`).join('')}</ul>
+</nav>
 </main>
-<footer class="case-footer"><a href="/">Atharav Narang</a><span>Built with care, documented with context.</span><a href="mailto:atharavnarang05@gmail.com">Get in touch ↗</a></footer>
+<footer class="case-footer"><span>© Atharav Narang</span><a href="/">Home</a><a href="mailto:atharavnarang05@gmail.com">Email ↗</a></footer>
 <script src="/case-study.js" defer></script>
 </body></html>`;
 }
