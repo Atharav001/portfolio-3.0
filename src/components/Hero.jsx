@@ -10,9 +10,10 @@ const EASE = [0.16, 1, 0.3, 1];
 const NAME = 'Atharav Narang';
 
 /*
- * Hero. The edges carry everything so the middle of the screen stays open:
+ * Hero. The edges carry the words, the middle carries one object:
  *   top           the statement; its full stop lands last and keeps pinging,
  *                 a small "measurement" pulse
+ *   middle        the liquid core inside two faint measurement rings
  *   bottom-left   the name, on one line
  *   bottom-middle availability and location
  *   bottom-right  the three actions
@@ -49,6 +50,17 @@ const Hero = () => {
             </motion.p>
           </span>
         </div>
+
+        {/* Middle: the liquid core is drawn here by the background's WebGL
+            scene (see lib/heroCore.js); the rings and the CSS blob are the
+            parts that live in the page. */}
+        <motion.div className="hero-stage" aria-hidden="true" variants={fade(0.9)}>
+          <svg className="hero-rings" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid meet">
+            <circle r="80" className="hero-ring" />
+            <g className="hero-ticks"><circle r="95" /></g>
+          </svg>
+          <div className="hero-blob" />
+        </motion.div>
 
         <div className="hero-bottom">
           <h1 className="hero-name t-display" aria-label={NAME}>

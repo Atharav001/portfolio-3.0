@@ -14,7 +14,7 @@
     --fs-small   14px          meta, labels, nav
     --fs-body    17-18px       reading text
     --fs-title   30-48px       section and project titles, statements
-    --fs-display 44-88px       the name (one line, beside status and actions), the closing line
+    --fs-display 44-120px      the name (one line, beside status and actions), the closing line
   =============================================================================
 */
 
@@ -36,6 +36,7 @@
 
   /* Layout */
   --max-width: 1440px;
+  --frame-max: 1920px; /* header and hero run nearly edge to edge */
   --gutter: clamp(1.25rem, 4vw, 4rem);
   --col-gap: clamp(1rem, 2vw, 2rem);
   --header-h: 68px;
@@ -45,7 +46,7 @@
   --fs-small: 0.875rem;
   --fs-body: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
   --fs-title: clamp(1.875rem, 1.2rem + 2.2vw, 3rem);
-  --fs-display: clamp(2.75rem, 0.4rem + 5.2vw, 5.5rem);
+  --fs-display: clamp(2.75rem, 0.4rem + 5.2vw, 7.5rem);
 
   --lh-display: 0.92;
   --lh-title: 1.1;
