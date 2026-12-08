@@ -57,17 +57,6 @@ const TIMELINE = [
   },
 ];
 
-// Timeline card reveal: a mask wipes out from the line side.
-const CARD_REVEAL = {
-  hidden: { opacity: 0, x: -18, clipPath: 'inset(0% 100% 0% 0% round 16px)' },
-  shown: {
-    opacity: 1,
-    x: 0,
-    clipPath: 'inset(0% 0% 0% 0% round 16px)',
-    transition: { duration: 0.9, ease: [0.16, 1, 0.3, 1] },
-  },
-};
-
 // Each skill links to the project that shows it in use.
 const SKILL_GROUPS = [
   {
@@ -137,155 +126,105 @@ const Experience = () => {
   });
 
   return (
-    <section id="experience" className="experience-section" aria-labelledby="experience-title">
-      <motion.div
-        initial={{ opacity: 0, y: 24 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ once: true, margin: "-80px" }}
-        transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-      >
-        <div className="section-heading">
-          <div className="section-heading-label">
-            <span className="section-number-inline">03</span>
-            <span className="about-label-text">Experience</span>
-          </div>
-          <SplitReveal
-            id="experience-title"
-            className="experience-title"
-            segments={[
-              { text: 'Hackathons, programmes ' },
-              { text: 'and study.', className: 'text-accent' },
-            ]}
-          />
-          <p className="experience-intro">
-            Where the projects came from, and the skills each one actually used.
-          </p>
-        </div>
+    <section id="experience" className="section experience" aria-labelledby="experience-title">
+      <header className="section-head">
+        <SplitReveal id="experience-title" segments={[{ text: 'Experience' }]} />
+        <p>Hackathons, a summer programme and university, each linked to the work it produced.</p>
+      </header>
 
-        <div className="experience-grid">
-          {/* Left column: timeline */}
-          <div className="experience-column">
-            <h3 className="column-title">Timeline</h3>
-            <ol className="timeline" ref={timelineRef}>
-              <div className="timeline-line-container" ref={lineRef} aria-hidden="true">
-                <div className="timeline-line-track" />
-                <motion.div className="timeline-line-progress" style={{ scaleY: timelineScroll }} />
-                {!reduceMotion && (
-                  <TimelineFire progress={timelineScroll} lineRef={lineRef} dotRefs={dotRefs} />
+      <div className="section-body experience-body">
+        <ol className="timeline" ref={timelineRef}>
+          <div className="timeline-line-container" ref={lineRef} aria-hidden="true">
+            <div className="timeline-line-track" />
+            <motion.div className="timeline-line-progress" style={{ scaleY: timelineScroll }} />
+            {!reduceMotion && (
+              <TimelineFire progress={timelineScroll} lineRef={lineRef} dotRefs={dotRefs} />
+            )}
+          </div>
+          {TIMELINE.map((item, i) => (
+            <motion.li
+              key={item.period + item.title}
+              className={`timeline-item${reduceMotion || i < litCount ? ' is-lit' : ''}`}
+              initial={reduceMotion ? false : { opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.4 }}
+              transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
+            >
+              <div
+                className="timeline-dot-container"
+                ref={(el) => { dotRefs.current[i] = el; }}
+                aria-hidden="true"
+              >
+                <div className="timeline-dot-outer"><div className="timeline-dot-inner" /></div>
+              </div>
+              <span className="timeline-period t-small">{item.period}</span>
+              <div className="timeline-content">
+                <h3 className="timeline-title">{item.title}</h3>
+                <p className="timeline-org t-small">{item.org} · {item.kind}</p>
+                {item.result && <p className="timeline-result t-small">{item.result}</p>}
+                {item.desc && <p className="timeline-desc t-small">{item.desc}</p>}
+                {item.link && (
+                  <a
+                    className="timeline-link t-small"
+                    href={item.link.href}
+                    {...(item.link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+                  >
+                    {item.link.label} <ArrowUpRight size={14} aria-hidden="true" />
+                  </a>
                 )}
               </div>
-              {TIMELINE.map((item, i) => (
-                <motion.li
-                  key={item.period + item.title}
-                  className={`timeline-item${reduceMotion || i < litCount ? ' is-lit' : ''}`}
-                  initial={reduceMotion ? false : 'hidden'}
-                  whileInView="shown"
-                  viewport={{ once: true, amount: 0.35 }}
-                >
-                  <div
-                    className="timeline-dot-container"
-                    ref={(el) => { dotRefs.current[i] = el; }}
-                    aria-hidden="true"
-                  >
-                    <div className="timeline-dot-outer">
-                      <div className="timeline-dot-inner" />
-                    </div>
-                  </div>
-                  {/* Card is revealed by a mask wiping out from the line */}
-                  {/* The <li> is observed (a fully clipped element never counts as
-                      in view), and the reveal is passed down as a variant. */}
-                  <motion.div className="timeline-card" variants={CARD_REVEAL}>
-                    <div className="timeline-meta">
-                      <span className="timeline-period">{item.period}</span>
-                      <span className="timeline-kind">{item.kind}</span>
-                    </div>
-                    <h4 className="timeline-role">{item.title}</h4>
-                    <div className="timeline-company">{item.org}</div>
-                    {item.result && <p className="timeline-result">{item.result}</p>}
-                    {item.desc && <p className="timeline-desc">{item.desc}</p>}
-                    {item.link && (
-                      <a
-                        className="timeline-link"
-                        href={item.link.href}
-                        {...(item.link.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
-                      >
-                        {item.link.label} <ArrowUpRight size={14} aria-hidden="true" />
+            </motion.li>
+          ))}
+        </ol>
+
+        <div className="experience-skills">
+          <h3 className="experience-subtitle">Skills, with proof</h3>
+          <div className="skills-grid">
+            {SKILL_GROUPS.map((group) => (
+              <div key={group.label} className="skill-group">
+                <h4 className="skill-group-label t-small">{group.label}</h4>
+                <ul>
+                  {group.skills.map((skill) => (
+                    <li key={skill.name}>
+                      <a className="skill-row" href={skill.href}>
+                        <span className="skill-name">{skill.name}</span>
+                        <span className="skill-used t-small">{skill.usedIn}</span>
                       </a>
-                    )}
-                  </motion.div>
-                </motion.li>
-              ))}
-            </ol>
-          </div>
-
-          {/* Right column: evidence-linked skills + certificates */}
-          <div className="experience-column">
-            <h3 className="column-title">Skills, with proof</h3>
-            <div className="skills-groups">
-              {SKILL_GROUPS.map((group) => (
-                <div key={group.label} className="skill-group">
-                  <span className="skill-group-label">{group.label}</span>
-                  <ul className="skills-container">
-                    {group.skills.map((skill) => (
-                      <li key={skill.name}>
-                        <a
-                          className="skill-pill interactive-tag"
-                          href={skill.href}
-                          aria-label={`${skill.name} — used in ${skill.usedIn}`}
-                        >
-                          {skill.name}
-                          <span className="skill-tooltip" aria-hidden="true">Used in {skill.usedIn}</span>
-                        </a>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ))}
-            </div>
-
-            <div className="certifications-section-sidebar">
-              <span className="skill-group-label certifications-label">Certificates &amp; courses</span>
-              <div className="certifications-list">
-                <button
-                  type="button"
-                  className="cert-card ml-specialization interactive-tag"
-                  onClick={() => setShowMlNotice(true)}
-                >
-                  <span className="cert-badge deeplearning">deeplearning.ai</span>
-                  <span className="cert-info">
-                    <span className="cert-name">Machine Learning Specialisation</span>
-                    <span className="cert-action-hint">Coursework completed · details</span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className="cert-card space-lab interactive-tag"
-                  onClick={() => setShowSpaceLabCert(true)}
-                >
-                  <span className="cert-badge space-tech">Space Tech</span>
-                  <span className="cert-info">
-                    <span className="cert-name">India Space Lab summer programme</span>
-                    <span className="cert-action-hint">View certificate</span>
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  className="cert-card ibm-java interactive-tag"
-                  onClick={() => setShowJavaCert(true)}
-                >
-                  <span className="cert-badge">IBM</span>
-                  <span className="cert-info">
-                    <span className="cert-name">IBM SkillsBuild — Java</span>
-                    <span className="cert-action-hint">View certificate</span>
-                  </span>
-                </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
-            </div>
+            ))}
           </div>
         </div>
-      </motion.div>
+
+        <div className="experience-certs">
+          <h3 className="experience-subtitle">Certificates and courses</h3>
+          <ul className="cert-list">
+            <li>
+              <button type="button" className="cert-row" onClick={() => setShowMlNotice(true)}>
+                <span className="cert-name">Machine Learning Specialisation</span>
+                <span className="cert-issuer t-small">DeepLearning.AI · coursework completed</span>
+                <span className="cert-action t-small">Details <ArrowUpRight size={14} aria-hidden="true" /></span>
+              </button>
+            </li>
+            <li>
+              <button type="button" className="cert-row" onClick={() => setShowSpaceLabCert(true)}>
+                <span className="cert-name">Space science summer programme</span>
+                <span className="cert-issuer t-small">India Space Lab · 2026</span>
+                <span className="cert-action t-small">Certificate <ArrowUpRight size={14} aria-hidden="true" /></span>
+              </button>
+            </li>
+            <li>
+              <button type="button" className="cert-row" onClick={() => setShowJavaCert(true)}>
+                <span className="cert-name">Java</span>
+                <span className="cert-issuer t-small">IBM SkillsBuild</span>
+                <span className="cert-action t-small">Certificate <ArrowUpRight size={14} aria-hidden="true" /></span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
 
       {/* Modal Dialogs */}
       {createPortal(<AnimatePresence>

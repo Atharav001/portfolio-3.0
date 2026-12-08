@@ -10,27 +10,29 @@ The personal portfolio of Atharav Narang, a computer science student at Manipal 
 
 ## What's on the site
 
-- **Hero** with a WebGL light-tube cursor, a name that reacts to the pointer, and the role line *"I build AI systems — and measure whether they actually work."*
-- **Selected work**: three featured projects in a stacked, scroll-driven card deck, then a "More projects" grid. Every card links to a full case study.
+- **Preloader**: a short, once-per-session intro (name, counter, hairline) that hands off to the hero's masked text reveal.
+- **Hero**: an editorial layout with the statement *"I build AI systems and measure whether they actually work"*, a short introduction, and the name set large across the bottom, over a WebGL light-tube cursor.
+- **Selected work**: a sticky section title on the left and three glass project cards on the right, each with its own accent colour and an animated pipeline diagram. A "More projects" grid follows later. Every card links to a full case study.
 - **Case studies** (`/projects/*.html`): static, crawlable pages generated at build time from `src/data/projects.js`. Each covers the problem, the decision, how it works, key details and measured results, with limitations stated plainly. All content is checked against each project's own README.
-- **Experience**: a scroll-drawn timeline whose tip burns like a fuse (canvas particle fire). Each milestone catches fire, flares and smoulders as you scroll. Skills each link to the project that proves them.
-- **Beyond code**: sports and a photo strip from hackathons and meetups.
+- **Experience**: a scroll-drawn timeline whose tip burns like a fuse (canvas particle fire in ember colours, tuned separately for each theme). Each milestone catches fire, flares and smoulders as you scroll. Skills each link to the project that proves them.
+- **Beyond code**: sports and an edge-to-edge photo strip from hackathons and meetups.
 - **Contact**: a liquid-glass email panel that copies the address on click, plus resume and social links.
 - **Ask Atharav AI**: a retrieval-augmented assistant that answers questions about the work.
 
 ## Interaction details
 
-- **Tubes cursor**: `tubes1` from *threejs-components* (vendored), with the original palettes. Click empty space to cycle colours.
+- **Tubes cursor**: `tubes1` from *threejs-components* (vendored). It follows the pointer more tightly than the library default. On the dark theme it renders with bloom as glowing chrome; on the light theme it renders without bloom as satin ribbons in deeper colours. Click empty space to cycle palettes.
 - **Away mode**: when the pointer leaves the window, the tubes glide to the nearest of the four screen corners. The inset is measured from the tube geometry so the whole knot stays on screen. There they keep their still-cursor wobble, enlarged and faster with breathing light, while the page dims slightly. They return to the pointer when it comes back.
-- **Motion layer**: Lenis smooth scrolling, word-mask heading reveals, letter-roll hovers, magnetic CTAs, a progressive blur-up reveal with a scan-line sweep on project images, and a View Transitions theme switch.
-- **Graphite theme**: a green-tinted charcoal background with soft lime and emerald glows, plus a light theme.
+- **Motion layer**: Lenis smooth scrolling, masked line and word reveals, a progressive blur-up reveal on project images, and a circular View Transitions theme switch. Hovers stay calm: colour changes and a short arrow nudge, nothing that jumps.
+- **Themes**: *Ink* (blue-black, warm white type) and *Paper* (warm oat, near-black type), both with faint warm and cool colour fields and film grain. Four accents (orange, periwinkle, amber, teal) are spread across the projects and sections, so no single tint dominates.
+- **Type**: exactly four sizes (small, body, title, display), each step at least 1.2× the one below. Set in Geist, with Geist Mono for figures.
 - **Accessibility and performance**: everything decorative respects `prefers-reduced-motion`. The WebGL effect is skipped on touch and small screens, with Data Saver on, and on devices with 2 GB of memory or less.
 
 ## Tech stack
 
 | Area | Tools |
 | --- | --- |
-| Frontend | React 19, Vite 8, Framer Motion 12, Lenis, Lucide icons, vanilla CSS with design tokens |
+| Frontend | React 19, Vite 8, Framer Motion 12, Lenis, Lucide icons, vanilla CSS with design tokens (`src/tokens.css`, `src/fonts.css`) |
 | Graphics | Three.js (via `threejs-components` tubes), 2D canvas particles, SVG liquid-glass displacement filter |
 | Case-study pages | Node build scripts that render static HTML, JSON-LD and a sitemap from the project data |
 | Assistant | Vercel serverless function, Google Gemini, Supabase `pgvector`, Upstash Redis rate limiting |
@@ -44,8 +46,10 @@ api/chat.js                 Serverless endpoint for the assistant (validation, r
 public/                     Static assets, case-study CSS/JS, theme bootstrap, OG image, fonts, resume
 src/
   App.jsx                   Page composition
-  components/               Hero, Projects, Experience, Contact, CosmicBackground (tubes + away mode),
-                            TimelineFire, ChatWidget, Navbar, LiquidGlass, …
+  components/               Preloader, Navbar, Hero, Projects, Experience, Contact,
+                            CosmicBackground (tubes + away mode), TimelineFire, ChatWidget, …
+  lib/intro.js              Shared preloader → hero hand-off
+  tokens.css, fonts.css     Palette, type scale and typeface
   data/projects.js          Single source of project and case-study content
   vendor/tubes/             Vendored tubes effect (see NOTICE.md)
 scripts/
@@ -106,7 +110,7 @@ Never commit `.env` files.
 
 - **Tubes cursor effect:** `tubes1` from [`threejs-components`](https://www.npmjs.com/package/threejs-components) by Kevin Levron (ISC), bundling [three.js](https://threejs.org) (MIT). See [`src/vendor/tubes/NOTICE.md`](src/vendor/tubes/NOTICE.md).
 - **Thinking orb** in the assistant: [`thinking-orbs`](https://github.com/jakubantalik/thinking-orbs) by Jakub Antalík.
-- **Inter** typeface (SIL OFL 1.1), self-hosted. See `public/fonts/LICENSE-inter.txt`.
+- **Geist** and **Geist Mono** typefaces (SIL OFL 1.1), self-hosted. See `public/fonts/LICENSE-geist.txt`.
 - **Libraries:** React, Vite, Framer Motion, Lenis, Lucide, DOMPurify, Supabase JS, Google Gen AI SDK, sharp.
 
 ## License
