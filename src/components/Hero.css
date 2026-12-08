@@ -4,28 +4,78 @@
   width: 100%;
   max-width: var(--max-width);
   margin-inline: auto;
-  padding: calc(var(--header-h) + 2rem) var(--gutter) clamp(1.5rem, 4vh, 2.75rem);
+  padding: calc(var(--header-h) + clamp(1.5rem, 6vh, 4rem)) var(--gutter) clamp(1.5rem, 4vh, 2.75rem);
   min-height: 100svh;
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
 }
 
-/* Bottom edge: name across, then statement (left) and actions (right) */
-.hero-grid {
+/* Statement on top, the bottom bar on the floor, the middle left open */
+.hero-inner {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: clamp(3rem, 12vh, 8rem);
+}
+
+/* ---------- Top: the statement ---------- */
+.hero-line {
+  display: block;
+  overflow: hidden;
+  /* room under the last line for the full stop's ping */
+  padding-bottom: 0.45em;
+  margin-bottom: -0.45em;
+}
+.hero-statement {
+  max-width: 24ch;
+  color: var(--text-secondary);
+  will-change: transform;
+}
+
+/* The full stop: lands last, then sends out a slow ping, like a reading being taken */
+.hero-stop {
+  position: relative;
+  display: inline-block;
+  width: 0.19em;
+  height: 0.19em;
+  margin-left: 0.07em;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: baseline;
+}
+.hero-stop::before,
+.hero-stop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.hero.is-ready .hero-stop::before { animation: hero-ping 4.2s var(--ease-out) 2s infinite; }
+.hero.is-ready .hero-stop::after { animation: hero-ping 4.2s var(--ease-out) 2.45s infinite; }
+@keyframes hero-ping {
+  0% { transform: scale(1); opacity: 0.75; }
+  55%, 100% { transform: scale(4.2); opacity: 0; }
+}
+
+/* ---------- Bottom: name | status | actions ---------- */
+.hero-bottom {
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--col-gap);
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: end;
+  column-gap: var(--col-gap);
 }
 
 /* The name, on one line at every width */
 .hero-name {
-  grid-column: 1 / -1;
   display: flex;
   white-space: nowrap;
   color: var(--text-primary);
-  margin-bottom: clamp(0.75rem, 2vh, 1.25rem);
+  /* sit the letters, not the line box, on the bottom edge */
+  margin-bottom: -0.12em;
 }
 .hero-name-mask {
   display: inline-block;
@@ -35,70 +85,58 @@
 }
 .hero-name-char { display: inline-block; will-change: transform; }
 
-.hero-line {
-  grid-column: 1 / span 7;
-  display: block;
-  overflow: hidden;
-  padding-bottom: 0.12em;
-  margin-bottom: -0.12em;
-}
-.hero-statement {
-  max-width: 26ch;
-  color: var(--text-secondary);
-  will-change: transform;
-}
-
-/* Bottom-right: status above the three actions, right-aligned */
-.hero-side {
-  grid-column: 8 / -1;
-  display: grid;
-  justify-items: end;
-  gap: 1rem;
-}
 .hero-meta {
+  justify-self: center;
   display: grid;
-  justify-items: end;
   gap: 0.3rem;
   list-style: none;
-  color: var(--text-secondary);
+  color: var(--text-muted);
+  white-space: nowrap;
 }
-.hero-meta li { display: flex; align-items: center; gap: 0.55rem; }
+.hero-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-primary);
+  font-weight: 520;
+}
+.hero-where { padding-left: calc(7px + 0.55rem); }
 .hero-status {
-  position: relative;
   flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
   background: var(--c-teal);
-}
-.hero-status::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 1px solid var(--c-teal);
-  opacity: 0;
-  animation: hero-status 2.6s var(--ease-out) infinite;
-}
-@keyframes hero-status {
-  0% { transform: scale(0.4); opacity: 0.8; }
-  70%, 100% { transform: scale(1.4); opacity: 0; }
-}
-.hero-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
-
-/* Tablet and phone: one column, everything left-aligned on the bottom edge */
-@media (max-width: 1024px) {
-  .hero-line,
-  .hero-side { grid-column: 1 / -1; }
-  .hero-side { justify-items: start; margin-top: 2rem; }
-  .hero-meta { justify-items: start; }
-  .hero-actions { justify-content: flex-start; }
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-teal) 22%, transparent);
 }
 
-@media (max-width: 640px) {
+.hero-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+
+/* Laptops and tablets: the name keeps the floor, status and actions sit on the row above */
+@media (max-width: 1319px) {
+  .hero-bottom {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'meta actions' 'name name';
+    row-gap: clamp(1.5rem, 4vh, 2.5rem);
+  }
+  .hero-name { grid-area: name; }
+  .hero-meta { grid-area: meta; justify-self: start; }
+  .hero-actions { grid-area: actions; }
+}
+
+/* Phones: one column, the name still last */
+@media (max-width: 760px) {
+  .hero-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'meta' 'actions' 'name';
+    row-gap: 1.25rem;
+  }
+  .hero-actions { flex-wrap: wrap; justify-content: flex-start; }
   .hero-actions .btn { flex: 1 1 auto; }
+  .hero-name { margin-top: 0.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-status::after { animation: none; }
+  .hero.is-ready .hero-stop::before,
+  .hero.is-ready .hero-stop::after { animation: none; }
 }
