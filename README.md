@@ -11,7 +11,8 @@ The personal portfolio of Atharav Narang, a computer science student at Manipal 
 ## What's on the site
 
 - **Preloader**: a short, once-per-session intro (name, counter, hairline) that hands off to the hero's masked text reveal.
-- **Hero**: an editorial layout with the statement *"I build AI systems and measure whether they actually work"*, a short introduction, and the name set large across the bottom, over a WebGL light-tube cursor.
+- **Hero**: a frame layout. The statement *"I build AI systems and measure whether they actually work"* sits on top (its full stop lands last and sends out a slow ping); the name, availability and the three actions run along the bottom edge; the middle holds the liquid core.
+- **Liquid core**: a slowly morphing sphere drawn inside the tubes' own WebGL scene (`src/lib/heroCore.js`), so the two share one renderer, its lights and its bloom. It swells toward the pointer, a light on the pointer's side slides its highlight around the surface, and it recolours with the tube palette. Two faint measurement rings sit around it. Where the tubes are off (phones, tablets, reduced motion) a CSS blob stands in.
 - **Selected work**: a sticky section title on the left and three glass project cards on the right, each with its own accent colour and an animated pipeline diagram. A "More projects" grid follows later. Every card links to a full case study.
 - **Case studies** (`/projects/*.html`): static, crawlable pages generated at build time from `src/data/projects.js`. Each covers the problem, the decision, how it works, key details and measured results, with limitations stated plainly. All content is checked against each project's own README.
 - **Experience**: a scroll-drawn timeline whose tip burns like a fuse (canvas particle fire in ember colours, tuned separately for each theme). Each milestone catches fire, flares and smoulders as you scroll. Skills each link to the project that proves them.
@@ -49,6 +50,7 @@ src/
   components/               Preloader, Navbar, Hero, Projects, Experience, Contact,
                             CosmicBackground (tubes + away mode), TimelineFire, ChatWidget, …
   lib/intro.js              Shared preloader → hero hand-off
+  lib/heroCore.js           The hero's liquid core, drawn in the tubes scene
   tokens.css, fonts.css     Palette, type scale and typeface
   data/projects.js          Single source of project and case-study content
   vendor/tubes/             Vendored tubes effect (see NOTICE.md)

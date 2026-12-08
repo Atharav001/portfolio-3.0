@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
+import { installHeroCore } from '../lib/heroCore';
 import './CosmicBackground.css';
 
 // Palettes for the tubes (cycled by clicking empty space). Dark palettes are
@@ -50,6 +51,20 @@ function applyLook(inst, theme) {
     tube.material.roughness = look.roughness;
   });
   inst.tubes?.setLightsIntensity?.(look.intensity);
+  inst.core?.setTheme(theme);
+}
+
+// The hero's liquid core lives in the same scene; it updates after the tubes.
+function attachCore(inst, theme) {
+  const core = installHeroCore(inst, theme);
+  if (!core) return;
+  inst.core = core;
+  const tubesStep = inst.three.onBeforeRender;
+  inst.three.onBeforeRender = (frame) => {
+    tubesStep(frame);
+    core.update(frame);
+  };
+  document.documentElement.classList.add('has-core');
 }
 
 export default function CosmicBackground({ theme = 'dark' }) {
@@ -235,6 +250,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
           const inst = tubesInstance.current;
           inst.bloomRender = inst.three.render;
           installAwayMode(inst);
+          attachCore(inst, themeRef.current);
           applyLook(inst, themeRef.current);
           setIsWebGLReady(true);
         }
@@ -249,8 +265,10 @@ export default function CosmicBackground({ theme = 'dark' }) {
     return () => {
       isCancelled = true;
       clearTimeout(timer);
+      document.documentElement.classList.remove('has-core');
       if (tubesInstance.current && typeof tubesInstance.current.dispose === 'function') {
         try {
+          tubesInstance.current.core?.dispose();
           tubesInstance.current.dispose();
         } catch {
           // ignore

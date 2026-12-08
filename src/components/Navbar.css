@@ -51,7 +51,7 @@ html.has-liquid-glass .site-header.is-scrolled::before {
 .site-header-inner {
   position: relative;
   height: 100%;
-  max-width: var(--max-width);
+  max-width: var(--frame-max);
   margin-inline: auto;
   padding-inline: var(--gutter);
   display: flex;
