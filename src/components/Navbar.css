@@ -9,19 +9,42 @@
   transition: transform 0.5s var(--ease-out);
 }
 
-/* the glass layer, so it can fade in without touching the content */
+/* The glass layer. Over the hero: a thin sheet of wet glass, barely tinted,
+   a soft blur, a bright top edge and a faint lower rim, so the tubes and
+   the page bend slightly as they pass under it. After scrolling: frosted. */
 .site-header::before {
   content: '';
   position: absolute;
   inset: 0;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015) 70%, rgba(255, 255, 255, 0.04)),
+    color-mix(in srgb, var(--bg-primary) 10%, transparent);
+  -webkit-backdrop-filter: blur(7px) saturate(1.35);
+  backdrop-filter: blur(7px) saturate(1.35);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  transition: background-color 0.4s ease, box-shadow 0.4s ease, opacity 0.4s ease;
+}
+html.light-theme .site-header::before {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.12) 70%, rgba(255, 255, 255, 0.3)),
+    color-mix(in srgb, var(--bg-primary) 12%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 -1px 0 rgba(23, 22, 27, 0.05);
+}
+html.has-liquid-glass .site-header::before {
+  -webkit-backdrop-filter: url(#header-liquid-glass) blur(5px) saturate(1.4);
+  backdrop-filter: url(#header-liquid-glass) blur(5px) saturate(1.4);
+}
+html .site-header.is-scrolled::before,
+html.has-liquid-glass .site-header.is-scrolled::before {
   background: var(--glass-strong);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
-  border-bottom: 1px solid var(--glass-border);
-  opacity: 0;
-  transition: opacity 0.4s ease;
+  box-shadow: inset 0 -1px 0 var(--glass-border);
 }
-.site-header.is-scrolled::before { opacity: 1; }
 .site-header.is-menu-open::before { opacity: 0; }
 .site-header.is-hidden { transform: translateY(-100%); }
 

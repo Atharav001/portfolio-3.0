@@ -4,27 +4,28 @@
   width: 100%;
   max-width: var(--max-width);
   margin-inline: auto;
-  padding: calc(var(--header-h) + clamp(2.5rem, 9vh, 6.5rem)) var(--gutter) clamp(1.25rem, 3vh, 2rem);
+  padding: calc(var(--header-h) + 2rem) var(--gutter) clamp(1.5rem, 4vh, 2.75rem);
   min-height: 100svh;
   display: flex;
-}
-
-/* top: name + statement · middle: open · bottom: the band */
-.hero-grid {
-  flex: 1;
-  display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: clamp(3rem, 10vh, 8rem);
+  justify-content: flex-end;
 }
 
-.hero-top { display: grid; gap: clamp(1rem, 2.4vh, 1.75rem); }
+/* Bottom edge: name across, then statement (left) and actions (right) */
+.hero-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--col-gap);
+  align-items: end;
+}
 
 /* The name, on one line at every width */
 .hero-name {
+  grid-column: 1 / -1;
   display: flex;
   white-space: nowrap;
   color: var(--text-primary);
+  margin-bottom: clamp(0.75rem, 2vh, 1.25rem);
 }
 .hero-name-mask {
   display: inline-block;
@@ -35,33 +36,29 @@
 .hero-name-char { display: inline-block; will-change: transform; }
 
 .hero-line {
+  grid-column: 1 / span 7;
   display: block;
   overflow: hidden;
   padding-bottom: 0.12em;
   margin-bottom: -0.12em;
 }
 .hero-statement {
-  max-width: 24ch;
+  max-width: 26ch;
   color: var(--text-secondary);
   will-change: transform;
 }
 
-/* Bottom band: intro · status · actions, on one ruled line */
-.hero-band {
+/* Bottom-right: status above the three actions, right-aligned */
+.hero-side {
+  grid-column: 8 / -1;
   display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--col-gap);
-  row-gap: 1.5rem;
-  align-items: end;
-  padding-top: 1.5rem;
-  border-top: 1px solid var(--border-light);
+  justify-items: end;
+  gap: 1rem;
 }
-.hero-intro { grid-column: 1 / span 5; color: var(--text-secondary); max-width: 44ch; }
-
 .hero-meta {
-  grid-column: 6 / span 3;
   display: grid;
-  gap: 0.35rem;
+  justify-items: end;
+  gap: 0.3rem;
   list-style: none;
   color: var(--text-secondary);
 }
@@ -87,30 +84,18 @@
   0% { transform: scale(0.4); opacity: 0.8; }
   70%, 100% { transform: scale(1.4); opacity: 0; }
 }
+.hero-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
 
-.hero-actions {
-  grid-column: 9 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 0.5rem;
-}
-
-/* Tablet: intro across, then status and actions side by side */
-@media (max-width: 1100px) {
-  .hero-intro { grid-column: 1 / -1; }
-  .hero-meta { grid-column: 1 / span 5; }
-  .hero-actions { grid-column: 6 / -1; }
-}
-
-/* Phone: one column, actions full width */
-@media (max-width: 640px) {
-  .hero { padding-top: calc(var(--header-h) + 2.5rem); }
-  .hero-band { grid-template-columns: 1fr; }
-  .hero-intro,
-  .hero-meta,
-  .hero-actions { grid-column: 1; }
+/* Tablet and phone: one column, everything left-aligned on the bottom edge */
+@media (max-width: 1024px) {
+  .hero-line,
+  .hero-side { grid-column: 1 / -1; }
+  .hero-side { justify-items: start; margin-top: 2rem; }
+  .hero-meta { justify-items: start; }
   .hero-actions { justify-content: flex-start; }
+}
+
+@media (max-width: 640px) {
   .hero-actions .btn { flex: 1 1 auto; }
 }
 

@@ -4,12 +4,14 @@ import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import { Moon, Sun, ArrowUpRight } from 'lucide-react';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useIntroDone } from '../lib/intro';
+import LiquidGlassFilter from './LiquidGlass';
 import './Navbar.css';
 
 /*
  * Site header: one full-width glass bar. The name sits on the left, the
- * sections and the theme switch on the right. Transparent over the hero,
- * frosted with a hairline once the page scrolls; it tucks away while
+ * sections and the theme switch on the right. Over the hero it is a thin,
+ * almost invisible sheet of wet glass (light blur, a little refraction at
+ * its lower edge); once the page scrolls it frosts over with a hairline; it tucks away while
  * scrolling down and returns on any scroll up. On small screens the links
  * move into a full-screen menu.
  */
@@ -55,6 +57,7 @@ const Navbar = ({ onThemeChange }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() => (typeof document !== 'undefined' ? document.documentElement.dataset.theme || 'dark' : 'dark'));
   const menuRef = useRef(null);
+  const headerRef = useRef(null);
   const switchingRef = useRef(false);
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 32, restDelta: 0.001 });
@@ -169,7 +172,9 @@ const Navbar = ({ onThemeChange }) => {
   ].filter(Boolean).join(' ');
 
   return (
-    <header className={headerClass} onFocusCapture={() => setHidden(false)}>
+    <header ref={headerRef} className={headerClass} onFocusCapture={() => setHidden(false)}>
+      {/* Refraction for the glass bar (Chromium only; others get plain blur) */}
+      <LiquidGlassFilter targetRef={headerRef} id="header-liquid-glass" />
       <motion.div
         className="site-header-inner"
         initial={{ opacity: 0, y: -12 }}
