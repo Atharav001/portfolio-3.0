@@ -10,9 +10,9 @@ The personal portfolio of Atharav Narang, a computer science student at Manipal 
 
 ## What's on the site
 
-- **Loading screen**: plain HTML in `index.html`, so it shows from the first paint. A ring gauge lights up around a live count while the name fills in; then the ring turns side-on into the hero's ring and the name stays in place. It plays on a fresh visit or reload (not when returning from a case study, and not with reduced motion) and never lasts past 3.4 s plus its exit.
+- **Loading screen**: plain HTML in `index.html`, so it shows from the first paint. A ring gauge lights up around a live count, then becomes the hero's 3D ring: the ring waits underneath, face on and the same size, and swings into place. It plays on a fresh visit or reload (not when returning from a case study, and not with reduced motion) and never lasts past 3.4 s plus its exit.
 - **Hero**: a frame layout. The statement *"I build AI systems and measure whether they actually work"* sits on top (its full stop lands last and sends out a slow ping); the name, availability and the three actions run along the bottom edge; the middle holds the signal.
-- **Signal**: the hero's centrepiece draws the headline. Tangled strands come in from the left, pass through an orange ring (*measure*) and leave as clean, even lines. The ring follows the pointer. It is drawn in the tubes' own WebGL scene (`src/lib/heroSignal.js`), so it shares the cursor's material, lights and palette; where the tubes are off (phones, reduced motion) a 2D canvas draws the same geometry.
+- **Signal**: the hero's centrepiece draws the headline. Tangled strands come in from the left, pass through a ring (*measure*) and leave as clean, even lines. The ring follows the pointer. There are six ring designs: **to switch, change one word in [`src/rings/config.js`](src/rings/config.js)** (see [the guide](src/rings/README.md)). It is drawn in the tubes' own WebGL scene (`src/lib/heroSignal.js`), so it shares the cursor's material, lights and palette; where the tubes are off (phones, reduced motion) a 2D canvas draws the same geometry.
 - **Selected work**: a sticky section title on the left and three glass project cards on the right, each with its own accent colour and an animated pipeline diagram. A "More projects" grid follows later. Every card links to a full case study.
 - **Case studies** (`/projects/*.html`): static, crawlable pages generated at build time from `src/data/projects.js`. Each covers the problem, the decision, how it works, key details and measured results, with limitations stated plainly. All content is checked against each project's own README.
 - **Experience**: a scroll-drawn timeline whose tip burns like a fuse (canvas particle fire in ember colours, tuned separately for each theme). Each milestone catches fire, flares and smoulders as you scroll. Skills each link to the project that proves them.
@@ -23,7 +23,7 @@ The personal portfolio of Atharav Narang, a computer science student at Manipal 
 ## Interaction details
 
 - **Tubes cursor**: `tubes1` from *threejs-components* (vendored). It follows the pointer more tightly than the library default. On the dark theme it renders as softly lit ribbons with a faint bloom; on the light theme it renders without bloom as satin ribbons in deeper colours. Click empty space to cycle palettes.
-- **Away mode**: when the pointer leaves the window, the tubes glide to the nearest of the four screen corners. The inset is measured from the tube geometry so the whole knot stays on screen. There they keep their still-cursor wobble, enlarged and faster with breathing light, while the page dims slightly. They return to the pointer when it comes back.
+- **When the pointer leaves**: with the hero on screen, the tubes slip in behind the tangled strands and drift there quietly; elsewhere on the page they draw a slow infinity; when the pointer returns they run back to it (`src/lib/cursor.js`). Near the ring they pass behind it rather than through it.
 - **Motion layer**: Lenis smooth scrolling, masked line and word reveals, a progressive blur-up reveal on project images, and a circular View Transitions theme switch. Hovers stay calm: colour changes and a short arrow nudge, nothing that jumps.
 - **Themes**: *Ink* (blue-black, warm white type) and *Paper* (warm oat, near-black type), both with faint warm and cool colour fields and film grain. Four accents (orange, periwinkle, amber, teal) are spread across the projects and sections, so no single tint dominates.
 - **Type**: exactly four sizes (small, body, title, display), each step at least 1.2× the one below. Set in Geist, with Geist Mono for figures.
@@ -48,11 +48,13 @@ public/                     Static assets, case-study CSS/JS, theme bootstrap, O
 src/
   App.jsx                   Page composition
   components/               Navbar, Hero, Projects, Experience, Contact,
-                            CosmicBackground (tubes + away mode), TimelineFire, ChatWidget, …
+                            CosmicBackground (tubes), TimelineFire, ChatWidget, …
   lib/loader.js             Runs the loading screen (markup in index.html)
   lib/intro.js              Shared loading screen → hero hand-off
+  lib/cursor.js             Where the tubes cursor goes
   lib/signal.js             Geometry of the hero's signal
   lib/heroSignal.js         Draws it in the tubes scene (WebGL)
+  rings/                    The hero's rings: config.js picks one, designs/ holds them
   tokens.css, fonts.css     Palette, type scale and typeface
   data/projects.js          Single source of project and case-study content
   vendor/tubes/             Vendored tubes effect (see NOTICE.md)

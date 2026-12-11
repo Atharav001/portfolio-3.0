@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowDown, ArrowUpRight, MessageSquareText } from 'lucide-react';
 import ChatWidget from './ChatWidget';
 import HeroSignal from './HeroSignal';
-import { introShown, useIntroDone } from '../lib/intro';
+import { useIntroDone } from '../lib/intro';
 import './Hero.css';
 
 const RESUME_URL = '/Atharav Narang.pdf';
@@ -64,8 +64,7 @@ const Hero = () => {
                 <motion.span
                   className="hero-name-char"
                   variants={{
-                    // after the loading screen the name is already in place
-                    hidden: { y: introShown ? '0%' : '105%' },
+                    hidden: { y: '105%' },
                     shown: { y: '0%', transition: { duration: 1.2, ease: EASE, delay: 0.1 + i * 0.03 } },
                   }}
                 >

@@ -13,7 +13,7 @@
  */
 export const REST = 0.54; // where the ring rests, as a share of the window's width
 export const RING = 0.62; // ring radius
-export const TILT = 1.06; // how far the ring is turned from facing the viewer (rad)
+export const TILT = 0.86; // how far the ring is turned from facing the viewer (rad)
 const LANES = 0.32; // the ordered lines fill this much of the band, either side
 
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
