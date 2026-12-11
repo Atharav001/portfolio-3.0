@@ -1,12 +1,23 @@
 import { useSyncExternalStore } from 'react';
 
 /*
- * Intro state shared by the preloader and the page. The hero waits for the
- * preloader to finish before it plays its entrance, so the two read as one
+ * Intro state shared by the loading screen and the page. The hero waits for
+ * the loading screen to finish before it plays its entrance, so the two read as one
  * sequence. Components subscribe with useIntroDone().
  */
 let done = false;
 const listeners = new Set();
+
+// Did the loading screen play on this load? (theme.js decides, before first
+// paint, by putting `is-loading` on <html>.)
+export const introShown = typeof document !== 'undefined'
+  && document.documentElement.classList.contains('is-loading');
+
+// The loading screen also waits for the WebGL scene, so its start-up cost is
+// paid behind the curtain. Called once it draws, fails, or is not used.
+let sceneReady = false;
+export const markSceneReady = () => { sceneReady = true; };
+export const isSceneReady = () => sceneReady;
 
 export function markIntroDone() {
   if (done) return;

@@ -1,4 +1,7 @@
 /* Static case studies and the no-JavaScript homepage. The React site keeps its own styles. */
+/* With JavaScript on, the React page is about to replace this text version:
+   keep it out of sight so it never flashes (theme.js sets and clears .js). */
+html.js .seo-fallback { visibility:hidden; }
 .seo-fallback, .seo-article { --ink:#f2eee7; --muted:#aeaaa3; --line:#2a2b33; --accent:#ff6b3d; color:var(--ink); background:#0d0e12; font-family:"Geist Variable",ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
 .seo-fallback { min-height:100vh; padding:clamp(1.25rem,4vw,4rem); }
 .seo-fallback *,.seo-article * { box-sizing:border-box; }

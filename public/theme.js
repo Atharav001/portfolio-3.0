@@ -15,6 +15,26 @@
   root.classList.toggle('light-theme', theme === 'light');
   root.dataset.theme = theme;
 
+  // Home page: decide before first paint whether the loading screen plays.
+  // It plays on a fresh visit or a reload, not when coming back from one of
+  // the site's own pages, and never with reduced motion.
+  if (location.pathname === '/' || location.pathname === '/index.html') {
+    var play = false;
+    try {
+      var nav = performance.getEntriesByType('navigation')[0];
+      var type = nav ? nav.type : 'navigate';
+      var fromSite = document.referrer && new URL(document.referrer).origin === location.origin;
+      var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      play = !calm && (type === 'reload' || (type === 'navigate' && !fromSite));
+    } catch (e) { /* no loading screen */ }
+    root.classList.add('js');
+    if (play) root.classList.add('is-loading');
+    // If the app never starts, uncover the plain HTML version of the page.
+    setTimeout(function () {
+      if (!root.dataset.app) root.classList.remove('is-loading', 'js');
+    }, 10000);
+  }
+
   function syncThemeColor() {
     var meta = document.getElementById('theme-color-meta');
     if (meta) meta.content = root.classList.contains('light-theme') ? '#efeae0' : '#0d0e12';

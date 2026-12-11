@@ -78,6 +78,29 @@
   </head>
   <body>
     <div id="root"></div>
+    <!-- Loading screen: plain HTML so it is on screen from the first paint;
+         hidden unless theme.js put is-loading on <html>; run by lib/loader.js -->
+    <div id="loader" class="loader" aria-hidden="true">
+      <div class="loader-bg"></div>
+      <div class="loader-gauge">
+        <div class="hero-blob loader-blob"></div>
+        <svg class="hero-rings" viewBox="-100 -100 200 200">
+          <mask id="loader-fill" maskUnits="userSpaceOnUse" x="-100" y="-100" width="200" height="200">
+            <circle class="loader-sweep" r="95" pathLength="1" transform="rotate(-90)" />
+          </mask>
+          <circle r="80" class="hero-ring" />
+          <g class="loader-ticks"><circle r="95" /></g>
+          <g class="loader-ticks is-lit" mask="url(#loader-fill)"><circle r="95" /></g>
+        </svg>
+        <span class="loader-num t-title">0</span>
+      </div>
+      <div class="loader-frame">
+        <div class="loader-name">
+          <div class="hero-name t-display loader-name-base"><span class="hero-name-mask">A</span><span class="hero-name-mask">t</span><span class="hero-name-mask">h</span><span class="hero-name-mask">a</span><span class="hero-name-mask">r</span><span class="hero-name-mask">a</span><span class="hero-name-mask">v</span><span class="hero-name-mask">&nbsp;</span><span class="hero-name-mask">N</span><span class="hero-name-mask">a</span><span class="hero-name-mask">r</span><span class="hero-name-mask">a</span><span class="hero-name-mask">n</span><span class="hero-name-mask">g</span></div>
+          <div class="hero-name t-display loader-name-fill"><span class="hero-name-mask">A</span><span class="hero-name-mask">t</span><span class="hero-name-mask">h</span><span class="hero-name-mask">a</span><span class="hero-name-mask">r</span><span class="hero-name-mask">a</span><span class="hero-name-mask">v</span><span class="hero-name-mask">&nbsp;</span><span class="hero-name-mask">N</span><span class="hero-name-mask">a</span><span class="hero-name-mask">r</span><span class="hero-name-mask">a</span><span class="hero-name-mask">n</span><span class="hero-name-mask">g</span></div>
+        </div>
+      </div>
+    </div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

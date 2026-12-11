@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { installHeroCore } from '../lib/heroCore';
+import { markSceneReady } from '../lib/intro';
 import './CosmicBackground.css';
 
 // Palettes for the tubes (cycled by clicking empty space). Dark palettes are
@@ -19,11 +20,16 @@ const LIGHT_PALETTES = [
   { tubes: ['#5b6cff', '#ff5c8a', '#12b5a0'], lights: ['#6366f1', '#f43f5e', '#14b8a6', '#f59e0b'] },
 ];
 
-// Per-theme rendering: glowing chrome on ink, satin ribbons on paper.
+// Per-theme rendering: softly lit ribbons on ink, satin ribbons on paper.
+// Dark is kept dim on purpose: bloom adds light on top of the metal's own
+// highlights, so a strong bloom or strong lights burn the knot to white.
 const LOOK = {
-  dark: { metalness: 1, roughness: 0.25, intensity: 240, bloom: true },
+  dark: { metalness: 0.85, roughness: 0.45, intensity: 65, bloom: true },
   light: { metalness: 0.3, roughness: 0.35, intensity: 380, bloom: false },
 };
+
+// Bloom (dark theme only): a faint halo, not a flare (library default 1.5).
+const BLOOM = { strength: 0.25, radius: 0.5, threshold: 0.05 };
 
 // Follow tuning: the head lerps this far toward the pointer each frame
 // (library default 0.5). Higher = tighter to the cursor, less trailing lag.
@@ -221,7 +227,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
     const conn = navigator.connection;
     const lowEnd = Boolean(conn?.saveData) || (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 2);
     const useStaticBackground = lowEnd || window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 768px), (pointer: coarse)').matches;
-    if (useStaticBackground) return;
+    if (useStaticBackground) { markSceneReady(); return; }
 
     let isCancelled = false;
 
@@ -237,6 +243,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
           const activePalette = currentPalettes[colorIndexRef.current % currentPalettes.length];
 
           tubesInstance.current = initTubes(canvasRef.current, {
+            bloom: BLOOM,
             tubes: {
               colors: activePalette.tubes,
               lerp: FOLLOW_LERP,
@@ -254,9 +261,11 @@ export default function CosmicBackground({ theme = 'dark' }) {
           applyLook(inst, themeRef.current);
           setIsWebGLReady(true);
         }
+        markSceneReady();
       } catch (err) {
         console.warn('CosmicBackground WebGL fallback active:', err);
         setIsWebGLReady(false);
+        markSceneReady();
       }
     };
 
