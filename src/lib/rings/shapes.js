@@ -133,29 +133,17 @@ export function sheet(b, f, nu = 8, nv = 5) {
   for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { tri(b, at(i, j), at(i + 1, j), at(i, j + 1)); tri(b, at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)); }
 }
 
-// A toothed wheel: teeth point out from `r` (the pitch radius), hollow inside `hole`
-export function gear(b, teeth, r, hole, z0, z1, depth = 0.018) {
-  const out = [];
-  for (let i = 0; i < teeth; i++) {
-    for (const [f, d] of [[-0.3, -1], [-0.16, 1], [0.16, 1], [0.3, -1]]) {
-      const a = ((i + f) / teeth) * TAU; const R = r + d * depth;
-      out.push([Math.cos(a) * R, Math.sin(a) * R, a]);
-    }
-  }
-  const n = out.length;
-  for (const [z, d] of [[z0, -1], [z1, 1]]) {
-    const o = out.map(([x, y]) => vert(b, [x, y, z], [0, 0, d]));
-    const h = out.map(([, , a]) => vert(b, [Math.cos(a) * hole, Math.sin(a) * hole, z], [0, 0, d]));
-    for (let k = 0; k < n; k++) { const m = (k + 1) % n; tri(b, o[k], o[m], h[k]); tri(b, o[m], h[m], h[k]); }
-  }
-  for (let k = 0; k < n; k++) {
-    const [x0, y0] = out[k]; const [x1, y1] = out[(k + 1) % n];
-    const l = Math.hypot(x1 - x0, y1 - y0) || 1; const nn = [(y1 - y0) / l, -(x1 - x0) / l, 0];
-    const q = [vert(b, [x0, y0, z0], nn), vert(b, [x1, y1, z0], nn), vert(b, [x0, y0, z1], nn), vert(b, [x1, y1, z1], nn)];
-    tri(b, q[0], q[1], q[2]); tri(b, q[1], q[3], q[2]);
-    const a0 = out[k][2]; const a1 = out[(k + 1) % n][2];
-    const hn = [-Math.cos(a0), -Math.sin(a0), 0];
-    const w = [[a0, z0], [a1, z0], [a0, z1], [a1, z1]].map(([a, z]) => vert(b, [Math.cos(a) * hole, Math.sin(a) * hole, z], hn));
-    tri(b, w[0], w[1], w[2]); tri(b, w[1], w[3], w[2]);
+// A block lying on a flat face: the face looks out at angle `a`, the block's
+// middle is `d` from the axis and `o` along the face
+export function brick(b, a, d, o, long, deep, z0, z1) {
+  const c = Math.cos(a); const s = Math.sin(a);
+  const at = (x, y, z) => [c * x - s * y, s * x + c * y, z];
+  const X = [d - deep / 2, d + deep / 2]; const Y = [o - long / 2, o + long / 2]; const Z = [z0, z1];
+  const side = (corners, n) => { const v = corners.map((q) => vert(b, at(...q), n)); tri(b, v[0], v[1], v[2]); tri(b, v[0], v[2], v[3]); };
+  for (const k of [0, 1]) {
+    const f = k ? 1 : -1;
+    side([[X[0], Y[0], Z[k]], [X[1], Y[0], Z[k]], [X[1], Y[1], Z[k]], [X[0], Y[1], Z[k]]], [0, 0, f]);
+    side([[X[k], Y[0], Z[0]], [X[k], Y[1], Z[0]], [X[k], Y[1], Z[1]], [X[k], Y[0], Z[1]]], [c * f, s * f, 0]);
+    side([[X[0], Y[k], Z[0]], [X[1], Y[k], Z[0]], [X[1], Y[k], Z[1]], [X[0], Y[k], Z[1]]], [-s * f, c * f, 0]);
   }
 }

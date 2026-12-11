@@ -257,6 +257,9 @@ export default function CosmicBackground({ theme = 'dark' }) {
           });
           const inst = tubesInstance.current;
           inst.bloomRender = inst.three.render;
+          // Smooth edges: the bundle turns antialiasing off, which is fine for
+          // blurred tubes but leaves the ring's fine detail jagged.
+          inst.three.renderer.samples = 4;
           installAwayMode(inst);
           hasSignal = attachSignal(inst, themeRef.current, activePalette.tubes);
           applyLook(inst, themeRef.current);

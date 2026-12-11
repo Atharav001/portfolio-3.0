@@ -4,7 +4,6 @@ export const RINGS = {
   reactor: { name: 'Reactor', load: () => import('./reactor') },
   iris: { name: 'Iris', load: () => import('./iris') },
   turbine: { name: 'Turbine', load: () => import('./turbine') },
-  clockwork: { name: 'Clockwork', load: () => import('./clockwork') },
   swarm: { name: 'Swarm', load: () => import('./swarm') },
   collider: { name: 'Collider', load: () => import('./collider') },
 };
