@@ -1,4 +1,4 @@
-import { TAU, around, bag, bolt, box, cast, round, turn, vert } from './shapes';
+import { TAU, around, bag, bolt, box, cast, round, turn, vert } from '../engine/shapes';
 
 // Iris: a shutter that closes down around the strands.
 export default function iris({ group, set, solid, M }) {

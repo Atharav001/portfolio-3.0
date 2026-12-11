@@ -1,4 +1,4 @@
-import { TAU, around, bag, bolt, box, brick, rod, round, turn } from './shapes';
+import { TAU, around, bag, bolt, box, brick, rod, round, turn } from '../engine/shapes';
 
 // Collider: a particle detector, the measuring machine to end all measuring
 // machines. Twelve-sided layers step down from the beam outward, with readout

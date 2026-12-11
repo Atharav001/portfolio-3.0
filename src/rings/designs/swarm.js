@@ -1,4 +1,4 @@
-import { TAU, around, bag, box, round, turn } from './shapes';
+import { TAU, around, bag, box, round, turn } from '../engine/shapes';
 
 // Swarm: the headline again, in metal. Loose fins ripple around a line of
 // light, each on its own hinge; bring the pointer in and they lock into a

@@ -1,4 +1,4 @@
-import { TAU, around, bag, bolt, box, cast, rod, round, sheet, turn } from './shapes';
+import { TAU, around, bag, bolt, box, cast, rod, round, sheet, turn } from '../engine/shapes';
 
 // Turbine: a jet-engine intake. A deep polished lip on a satin nacelle; wide
 // swept blades with metal leading edges, driven from the rim so the middle

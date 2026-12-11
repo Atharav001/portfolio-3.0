@@ -1,7 +1,7 @@
-import { RING } from '../ring.config';
+import { RING as CHOSEN } from '../rings/config';
 import { introShown } from './intro';
-import { RINGS } from './rings';
-import { forge } from './rings/forge';
+import { forge } from '../rings/engine/forge';
+import { RINGS, ringNamed } from '../rings/engine/list';
 import { makeStrands, strandPoint, smooth, REST, RING as RING_SIZE, TILT } from './signal';
 
 /*
@@ -10,7 +10,7 @@ import { makeStrands, strandPoint, smooth, REST, RING as RING_SIZE, TILT } from 
  * material, one palette and one set of lights.
  *
  * The ring follows the pointer sideways; strands give way as it passes. Which
- * ring it is comes from ring.config.js; the designs are in rings/.
+ * ring it is comes from src/rings/config.js.
  *
  * While the loading screen is up the ring sits under its gauge, facing out and
  * the same size; when the screen clears it swings into place.
@@ -99,6 +99,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   let hardware = null;
   let design = null; // the loaded design function
   let themeNow = initialTheme;
+  const RING = ringNamed(CHOSEN);
   let wanted = null;
   let gone = false;
   const rebuild = () => {
@@ -109,7 +110,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   };
   const choose = async (name) => {
     wanted = name;
-    const module = await (RINGS[name] ?? RINGS.reactor).load();
+    const module = await RINGS[name].load();
     if (gone || wanted !== name) return;
     design = module.default;
     rebuild();
@@ -119,7 +120,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   // local comparison tool
   let closeSwitcher = null;
   if (['localhost', '127.0.0.1'].includes(window.location.hostname) && new URLSearchParams(window.location.search).has('rings')) {
-    import('./rings/switcher').then(({ ringSwitcher }) => { if (!gone) closeSwitcher = ringSwitcher(RING, choose); });
+    import('../rings/engine/switcher').then(({ ringSwitcher }) => { if (!gone) closeSwitcher = ringSwitcher(RING, choose); });
   }
   let lastX = null;
   let speed = 0; // how fast the ring is being moved
