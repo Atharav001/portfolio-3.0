@@ -1,6 +1,5 @@
 /* Loading screen (markup in index.html, run by loader.js). --p is 0 → 1.
-   The gauge becomes the hero's ring and the name is the hero's own, so the
-   hand-off is a match rather than a cut. */
+   The gauge becomes the hero's ring, so the hand-off is a match, not a cut. */
 .loader { display: none; }
 html.is-loading .loader,
 .loader.is-leaving { display: block; }
@@ -90,25 +89,9 @@ html.is-loading body { overflow: hidden; }
 }
 .loader.is-full .loader-num { opacity: 0; transform: translateY(-0.6em); }
 
-/* ---------- Name: same frame as the hero, so it is already in place ---------- */
-.loader-frame {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 100svh;
-  max-width: var(--frame-max);
-  margin-inline: auto;
-  padding: 0 var(--gutter) clamp(1.5rem, 4vh, 2.75rem);
-  display: flex;
-  align-items: flex-end;
-}
-.loader-name {
-  display: grid;
-  opacity: 0;
-  transition: opacity 0.4s var(--ease-out);
-}
-.loader.has-font .loader-name { opacity: 1; }
-.loader-name > * { grid-area: 1 / 1; }
-.loader-name-base { opacity: 0.16; }
-.loader-name-fill { clip-path: inset(-20% calc((1 - var(--p)) * 100%) -20% 0); }
+/* ---------- Into the 3D ring ----------
+   The WebGL ring waits under the loading screen, facing out and the same
+   size as the gauge: the backdrop clears, and the drawn ring gives way to
+   the metal one. */
+.loader.is-morph .loader-bg { transition: opacity 0.6s var(--ease-out); }
+.loader.is-morph .loader-dial { transition: opacity 0.55s var(--ease-out) 0.3s; }

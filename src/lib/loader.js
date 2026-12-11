@@ -6,9 +6,10 @@ import './loader.css';
  * Loading screen. The markup is plain HTML in index.html, so it is visible
  * from the first paint; this runs it.
  *
- * It is built from the hero's own parts (the ring, the name), so it ends by
- * becoming the hero: the ring glides onto the hero's ring, turning side-on as
- * the hero's is, the name stays where it is, and the backdrop dissolves.
+ * It ends by becoming the hero's ring. With WebGL, the 3D ring is waiting
+ * underneath, facing out and the same size: the drawn ring gives way to it,
+ * and it swings into place (heroSignal.js). Without, the drawn ring glides to
+ * where the hero's is.
  *
  * Progress runs for at least MIN_MS, waits near the end for the fonts and the
  * WebGL scene, and never goes past MAX_MS.
@@ -38,27 +39,29 @@ function gaugeTarget() {
 
 async function leave(el) {
   const gauge = el.querySelector('.loader-gauge');
-  const name = el.querySelector('.loader-name');
   el.classList.add('is-full');
   await after(220);
 
   const to = gaugeTarget();
+  if (to && sceneKind() === 'webgl') {
+    el.classList.add('is-leaving', 'is-morph');
+    await after(560);
+    markIntroDone(); // the ring swings away, and the hero comes in
+    await after(800);
+    el.remove();
+    return;
+  }
+
   let glide;
-  const g = gauge.getBoundingClientRect();
   if (to) {
+    const g = gauge.getBoundingClientRect();
     const dx = to.x - (g.left + g.width / 2);
     const dy = to.y - (g.top + g.height / 2);
     glide = gauge.animate({ transform: ['translate(0px, 0px) scale(1) rotateY(0rad)', `translate(${dx}px, ${dy}px) scale(${to.side / g.width}) rotateY(${TILT}rad)`] }, GLIDE);
-
-    const a = name.querySelector('.hero-name-mask').getBoundingClientRect();
-    const b = document.querySelector('.hero .hero-name-mask').getBoundingClientRect();
-    name.animate({ transform: ['none', `translate(${b.left - a.left}px, ${b.top - a.top}px)`] }, GLIDE);
   } else {
     // reloaded further down the page: nothing to land on, so just fade
     glide = gauge.animate({ opacity: [1, 0] }, { ...GLIDE, duration: 500 });
-    name.animate({ opacity: [1, 0] }, { ...GLIDE, duration: 500 });
   }
-
   el.classList.add('is-leaving');
   await after(480);
   markIntroDone(); // the hero's own entrance overlaps the dissolve
@@ -79,11 +82,6 @@ export function startLoader() {
   const start = performance.now();
   let fontsReady = !document.fonts;
   document.fonts?.ready.then(() => { fontsReady = true; });
-  // the name appears in its own typeface rather than swapping mid-way
-  const showName = () => el.classList.add('has-font');
-  document.fonts?.load('560 80px "Geist Variable"').then(showName, showName);
-  setTimeout(showName, 700);
-
   let shown = 0;
   let last = start;
   let raf = 0;
@@ -97,7 +95,6 @@ export function startLoader() {
     if (finished) return;
     finished = true;
     cancelAnimationFrame(raf);
-    showName();
     draw(100);
     leave(el);
   };
