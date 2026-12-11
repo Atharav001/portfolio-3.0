@@ -13,7 +13,7 @@ export default function iris({ group, set, solid, M }) {
       for (let i = 0; i < 9; i++) bolt(b, 1.188, (i / 9) * TAU, 0.05, 0.02, 0.014);
       turn(b, box(1.165, 1.185, -0.145, -0.12, 0.006));
     },
-    black: (b) => around(b, 54, 0.16, [[1.07, 0.143], [1.11, 0.138], [1.11, 0.143], [1.07, 0.148]], { steps: 1 }),
+    mark: (b) => around(b, 54, 0.12, [[1.07, 0.143], [1.11, 0.138], [1.11, 0.143], [1.07, 0.148]], { steps: 1 }),
     ember: (b) => turn(b, round(1.005, 0.0075, 0.148, 8)),
   });
   set(cog, {
@@ -55,3 +55,5 @@ export default function iris({ group, set, solid, M }) {
     draw();
   };
 }
+
+iris.finish = 'stealth';

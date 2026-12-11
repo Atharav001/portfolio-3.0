@@ -1,15 +1,14 @@
-import { TAU, around, bolt, box, round, turn } from '../engine/shapes';
+import { TAU, around, bag, bolt, box, round, turn } from '../engine/shapes';
 
 // Reactor: a powered core. Copper windings over a lit ring, held by armoured
 // clamps and fed by conduits; a vaned rotor inside, vented split plates
 // outside, and a finned heat sink behind.
 const N = 10; // clamps
 
-export default function reactor({ group, set, glow }) {
+export default function reactor({ group, set, solid, glow, lamp, halo, shine, dark }) {
   const body = group(); const rotor = group(); const plates = group();
   set(body, {
     ice: (b) => {
-      turn(b, round(1, 0.05, 0, 16));
       around(b, N, 0.07, box(1.105, 1.12, 0.142, 0.147, 0.001), { steps: 2 }); // a status light on every clamp
     },
     copper: (b) => {
@@ -66,9 +65,35 @@ export default function reactor({ group, set, glow }) {
     },
     ember: (b) => around(b, 5, 0.1, box(1.366, 1.376, -0.03, 0.02, 0.002), { steps: 4 }),
   });
-  return (t, dt, { speed }) => {
+  // The core: ten lengths of lit tube, so a surge can run round them, with the
+  // light it throws into the air and onto the metal.
+  const core = Array.from({ length: N }, (_, i) => {
+    const b = bag();
+    turn(b, round(1, 0.056, 0, 16), ((i + 0.16) / N) * TAU, ((i + 0.84) / N) * TAU, 14);
+    const m = lamp('ice');
+    solid(body, b, m);
+    return m;
+  });
+  const BLUE = dark ? 0x6cc6ff : 0x2aa9ff;
+  const air = halo(body, BLUE, 0.8, 1.2, 0.07);
+  const inner = halo(rotor, BLUE, 0.7, 0.88, 0.03);
+  const cast = shine(body, BLUE, -0.85, 0.42);
+
+  let charge = 0;
+  return (t, dt, { speed, near }) => {
+    charge += (near * 0.5 + Math.min(1, speed) - charge) * Math.min(1, dt * 2);
+    const breath = 0.85 + 0.15 * Math.sin(t * 2.1);
+    core.forEach((m, i) => {
+      const surge = Math.max(0, Math.cos(t * (1.6 + charge) - (i / N) * TAU)) ** 6; // one bright spot, going round
+      m.emissiveIntensity = (0.72 + 0.6 * surge + 0.3 * charge) * breath;
+    });
+    air.opacity = (dark ? 0.3 : 0.62) * breath * (1 + 0.5 * charge);
+    inner.opacity = (dark ? 0.22 : 0.5) * breath * (1 + 0.5 * charge);
+    cast.intensity = (dark ? 0.45 : 4) * breath * (1 + 0.8 * charge);
     rotor.rotation.z -= dt * (0.5 + speed * 2.5);
     plates.rotation.z += dt * (0.12 + speed * 0.5);
     glow('ice', 0.82 + 0.12 * Math.sin(t * 2.1) + Math.min(0.5, speed * 0.6));
   };
 }
+
+reactor.finish = 'charged';

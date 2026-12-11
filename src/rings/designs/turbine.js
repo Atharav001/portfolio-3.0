@@ -6,9 +6,9 @@ import { TAU, around, bag, bolt, box, cast, rod, round, sheet, turn } from '../e
 // up hard when the page opens, then settles.
 const BLADES = 22;
 
-export default function turbine({ group, set, solid, glow, M }) {
+export default function turbine({ group, set, solid, glow, halo, shine, M, dark }) {
   const cowl = group(); const fan = group(); const stage = group();
-  [M.blade, M.carbon, M.copper, M.steel, M.graphite].forEach((m) => { m.side = 2; });
+  [M.blade, M.carbon, M.copper, M.steel, M.graphite, M.bright].forEach((m) => { m.side = 2; });
 
   set(cowl, {
     steel: (b) => cast(b, [ // the lip
@@ -75,7 +75,7 @@ export default function turbine({ group, set, solid, glow, M }) {
   }
   solid(fan, front, M.graphite);
   solid(fan, back, M.carbon);
-  solid(fan, edge, M.steel);
+  solid(fan, edge, M.bright);
   set(fan, {
     blade: (b) => cast(b, [ // the ring the tips are fixed to
       [0.715, -0.2], [0.708, -0.12], [0.71, -0.03], [0.718, 0.015], [0.732, 0.034], [0.747, 0.028], [0.759, 0.004], [0.766, -0.05], [0.766, -0.15], [0.758, -0.2],
@@ -105,6 +105,10 @@ export default function turbine({ group, set, solid, glow, M }) {
     ember: (b) => { turn(b, round(1.045, 0.017, -0.43, 10)); turn(b, round(0.815, 0.007, -0.395, 8)); },
   });
 
+  // the heat behind it, on the vanes and the backs of the blades
+  const heat = shine(stage, 0xff7a3d, 0, -0.55);
+  const bloom = halo(stage, 0xff6b3d, 0.86, 1.1, -0.36);
+
   let rate = 0; // radians a second
   return (t, dt, { speed, near, age }) => {
     // a hard spool-up as it is revealed, then a steady cruise. Capped below
@@ -115,6 +119,11 @@ export default function turbine({ group, set, solid, glow, M }) {
     fan.rotation.z -= dt * rate;
     stage.rotation.z += dt * rate * 0.08;
     glow('ember', 0.45 + Math.min(1.1, rate * 0.12));
+    const hot = Math.min(1.4, 0.35 + rate * 0.12);
+    heat.intensity = hot * (dark ? 0.6 : 4);
+    bloom.opacity = hot * (dark ? 0.22 : 0.4);
     M.haze.opacity = 0.34 * Math.min(1, Math.max(0, (rate - 3.4) / 4.6));
   };
 }
+
+turbine.finish = 'stealth';

@@ -92,6 +92,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     Mesh, Object3D, BufferGeometry, Attribute, Material,
     // not exported either: borrowed from one of the bloom pass's buffers
     Texture: inst.bloomPass?._renderTargetBright?.texture?.constructor,
+    Light: tubes.lights?.[0]?.constructor,
   };
   const ring = new Object3D();
   ring.visible = false;
