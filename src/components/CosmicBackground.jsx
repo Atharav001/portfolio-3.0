@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { installHeroCore } from '../lib/heroCore';
-import { markSceneReady } from '../lib/intro';
+import { installHeroSignal } from '../lib/heroSignal';
+import { markScene } from '../lib/intro';
 import './CosmicBackground.css';
 
 // Palettes for the tubes (cycled by clicking empty space). Dark palettes are
@@ -57,20 +57,20 @@ function applyLook(inst, theme) {
     tube.material.roughness = look.roughness;
   });
   inst.tubes?.setLightsIntensity?.(look.intensity);
-  inst.core?.setTheme(theme);
+  inst.signal?.setTheme(theme);
 }
 
-// The hero's liquid core lives in the same scene; it updates after the tubes.
-function attachCore(inst, theme) {
-  const core = installHeroCore(inst, theme);
-  if (!core) return;
-  inst.core = core;
+// The hero's signal lives in the same scene; it updates after the tubes.
+function attachSignal(inst, theme, colors) {
+  const signal = installHeroSignal(inst, theme, colors);
+  if (!signal) return false;
+  inst.signal = signal;
   const tubesStep = inst.three.onBeforeRender;
   inst.three.onBeforeRender = (frame) => {
     tubesStep(frame);
-    core.update(frame);
+    signal.update(frame);
   };
-  document.documentElement.classList.add('has-core');
+  return true;
 }
 
 export default function CosmicBackground({ theme = 'dark' }) {
@@ -227,12 +227,13 @@ export default function CosmicBackground({ theme = 'dark' }) {
     const conn = navigator.connection;
     const lowEnd = Boolean(conn?.saveData) || (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 2);
     const useStaticBackground = lowEnd || window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 768px), (pointer: coarse)').matches;
-    if (useStaticBackground) { markSceneReady(); return; }
+    if (useStaticBackground) { markScene('static'); return; }
 
     let isCancelled = false;
 
     const initTubesEffect = async () => {
       if (!canvasRef.current) return;
+      let hasSignal = false;
 
       try {
         const module = await import('../vendor/tubes/tubes1.js');
@@ -257,15 +258,15 @@ export default function CosmicBackground({ theme = 'dark' }) {
           const inst = tubesInstance.current;
           inst.bloomRender = inst.three.render;
           installAwayMode(inst);
-          attachCore(inst, themeRef.current);
+          hasSignal = attachSignal(inst, themeRef.current, activePalette.tubes);
           applyLook(inst, themeRef.current);
           setIsWebGLReady(true);
+          markScene(hasSignal ? 'webgl' : 'static');
         }
-        markSceneReady();
       } catch (err) {
         console.warn('CosmicBackground WebGL fallback active:', err);
         setIsWebGLReady(false);
-        markSceneReady();
+        markScene('static');
       }
     };
 
@@ -274,10 +275,9 @@ export default function CosmicBackground({ theme = 'dark' }) {
     return () => {
       isCancelled = true;
       clearTimeout(timer);
-      document.documentElement.classList.remove('has-core');
       if (tubesInstance.current && typeof tubesInstance.current.dispose === 'function') {
         try {
-          tubesInstance.current.core?.dispose();
+          tubesInstance.current.signal?.dispose();
           tubesInstance.current.dispose();
         } catch {
           // ignore
@@ -297,6 +297,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
 
     if (typeof tubesInstance.current.tubes.setColors === 'function') {
       tubesInstance.current.tubes.setColors(activePalette.tubes);
+      tubesInstance.current.signal?.setColors(activePalette.tubes);
     }
     if (typeof tubesInstance.current.tubes.setLightsColors === 'function') {
       tubesInstance.current.tubes.setLightsColors(activePalette.lights);
@@ -313,6 +314,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
     if (tubesInstance.current && tubesInstance.current.tubes) {
       if (typeof tubesInstance.current.tubes.setColors === 'function') {
         tubesInstance.current.tubes.setColors(nextPalette.tubes);
+        tubesInstance.current.signal?.setColors(nextPalette.tubes);
       }
       if (typeof tubesInstance.current.tubes.setLightsColors === 'function') {
         tubesInstance.current.tubes.setLightsColors(nextPalette.lights);

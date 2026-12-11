@@ -1,6 +1,6 @@
 /* Loading screen (markup in index.html, run by loader.js). --p is 0 → 1.
-   The gauge, blob and name reuse the hero's own classes, so the hand-off to
-   the hero is a match rather than a cut. */
+   The gauge becomes the hero's ring and the name is the hero's own, so the
+   hand-off is a match rather than a cut. */
 .loader { display: none; }
 html.is-loading .loader,
 .loader.is-leaving { display: block; }
@@ -42,6 +42,23 @@ html.is-loading body { overflow: hidden; }
 }
 @keyframes loader-in { from { opacity: 0; scale: 0.94; } }
 
+.loader-dial {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--text-primary);
+  transition: opacity 0.35s var(--ease-out) 0.85s;
+}
+.loader.is-leaving .loader-dial { opacity: 0; }
+/* turns into the hero's ring on the way out */
+.loader-ring {
+  stroke: color-mix(in srgb, var(--text-primary) 14%, transparent);
+  stroke-width: 1;
+  transition: stroke 0.5s var(--ease-out);
+}
+.loader.is-full .loader-ring { stroke: var(--accent); }
+
 .loader-ticks {
   stroke-width: 2.4;
   stroke-dasharray: 0.35 4.62;
@@ -62,16 +79,6 @@ html.is-loading body { overflow: hidden; }
   stroke-dasharray: 1 1;
   stroke-dashoffset: calc(1 - var(--p));
 }
-
-.loader .loader-blob,
-html.has-core .loader .loader-blob {
-  display: block;
-  width: 60%;
-  scale: calc(0.42 + 0.58 * var(--p));
-  animation-duration: 5s;
-  transition: opacity 0.6s var(--ease-out) 0.5s;
-}
-.loader.is-leaving .loader-blob { opacity: 0; }
 
 .loader-num {
   position: absolute;

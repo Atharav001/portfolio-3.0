@@ -83,12 +83,11 @@
     <div id="loader" class="loader" aria-hidden="true">
       <div class="loader-bg"></div>
       <div class="loader-gauge">
-        <div class="hero-blob loader-blob"></div>
-        <svg class="hero-rings" viewBox="-100 -100 200 200">
+        <svg class="loader-dial" viewBox="-100 -100 200 200">
           <mask id="loader-fill" maskUnits="userSpaceOnUse" x="-100" y="-100" width="200" height="200">
             <circle class="loader-sweep" r="95" pathLength="1" transform="rotate(-90)" />
           </mask>
-          <circle r="80" class="hero-ring" />
+          <circle r="80" class="loader-ring" />
           <g class="loader-ticks"><circle r="95" /></g>
           <g class="loader-ticks is-lit" mask="url(#loader-fill)"><circle r="95" /></g>
         </svg>
