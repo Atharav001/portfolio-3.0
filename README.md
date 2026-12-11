@@ -12,7 +12,7 @@ The personal portfolio of Atharav Narang, a computer science student at Manipal 
 
 - **Loading screen**: plain HTML in `index.html`, so it shows from the first paint. A ring gauge lights up around a live count while the name fills in; then the ring turns side-on into the hero's ring and the name stays in place. It plays on a fresh visit or reload (not when returning from a case study, and not with reduced motion) and never lasts past 3.4 s plus its exit.
 - **Hero**: a frame layout. The statement *"I build AI systems and measure whether they actually work"* sits on top (its full stop lands last and sends out a slow ping); the name, availability and the three actions run along the bottom edge; the middle holds the signal.
-- **Signal**: the hero's centrepiece draws the headline. Tangled strands come in from the left, pass through an orange ring (*measure*) and leave as clean, even lines. The ring follows the pointer. It is drawn in the tubes' own WebGL scene (`src/lib/heroSignal.js`), so it shares the cursor's material, lights and palette; where the tubes are off (phones, reduced motion) a 2D canvas draws the same geometry.
+- **Signal**: the hero's centrepiece draws the headline. Tangled strands come in from the left, pass through a ring (*measure*) and leave as clean, even lines. The ring follows the pointer. There are seven ring designs: **to switch, change one word in [`src/ring.config.js`](src/ring.config.js)**; to compare them, run `npm run dev` and open `http://localhost:5173/?rings`. It is drawn in the tubes' own WebGL scene (`src/lib/heroSignal.js`), so it shares the cursor's material, lights and palette; where the tubes are off (phones, reduced motion) a 2D canvas draws the same geometry.
 - **Selected work**: a sticky section title on the left and three glass project cards on the right, each with its own accent colour and an animated pipeline diagram. A "More projects" grid follows later. Every card links to a full case study.
 - **Case studies** (`/projects/*.html`): static, crawlable pages generated at build time from `src/data/projects.js`. Each covers the problem, the decision, how it works, key details and measured results, with limitations stated plainly. All content is checked against each project's own README.
 - **Experience**: a scroll-drawn timeline whose tip burns like a fuse (canvas particle fire in ember colours, tuned separately for each theme). Each milestone catches fire, flares and smoulders as you scroll. Skills each link to the project that proves them.
@@ -53,6 +53,8 @@ src/
   lib/intro.js              Shared loading screen → hero hand-off
   lib/signal.js             Geometry of the hero's signal
   lib/heroSignal.js         Draws it in the tubes scene (WebGL)
+  lib/rings/                The ring designs, one file each
+  ring.config.js            Which ring the hero shows
   tokens.css, fonts.css     Palette, type scale and typeface
   data/projects.js          Single source of project and case-study content
   vendor/tubes/             Vendored tubes effect (see NOTICE.md)

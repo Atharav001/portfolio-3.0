@@ -1,11 +1,15 @@
-import { makeStrands, strandPoint, smooth, REST, RING, TILT } from './signal';
+import { RING } from '../ring.config';
+import { RINGS } from './rings';
+import { forge } from './rings/forge';
+import { makeStrands, strandPoint, smooth, REST, RING as RING_SIZE, TILT } from './signal';
 
 /*
  * The hero's signal (see signal.js for the idea), drawn inside the tubes
  * cursor's own scene, so cursor and centrepiece share one renderer, one
  * material, one palette and one set of lights.
  *
- * The ring follows the pointer sideways; strands give way as it passes.
+ * The ring follows the pointer sideways; strands give way as it passes. Which
+ * ring it is comes from ring.config.js; the designs are in rings/.
  *
  * The tubes bundle only exports its setup function, so the three.js classes
  * are taken from objects it already made (a tube mesh, its geometry and
@@ -18,8 +22,8 @@ const RANGE = [0.28, 0.76]; // how far the ring may travel, as shares of the wid
 
 const LOOK = {
   // gain lifts the strands' colours to match the cursor, which is lit up close
-  dark: { metalness: 0.3, roughness: 0.42, gain: 1.05, ring: 0xff6b3d, ringGlow: 0x7a2c12, tick: 0x4a4845 },
-  light: { metalness: 0.1, roughness: 0.45, gain: 1, ring: 0xd9480f, ringGlow: 0x8f2f0a, tick: 0x8d867b },
+  dark: { metalness: 0.3, roughness: 0.42, gain: 1.05 },
+  light: { metalness: 0.1, roughness: 0.45, gain: 1 },
 };
 
 // Walk up a class chain to the first class whose prototype has `method`
@@ -32,41 +36,6 @@ function baseClass(Ctor, method) {
     C = parent;
   }
   return null;
-}
-
-// Ring of radius 1 in the xy plane, plus short radial ticks around it
-function ringShape() {
-  const pos = []; const nor = []; const idx = [];
-  const U = 96; const V = 8; const tube = 0.0085;
-  for (let i = 0; i <= U; i++) {
-    const a = (i / U) * Math.PI * 2;
-    for (let j = 0; j <= V; j++) {
-      const b = (j / V) * Math.PI * 2;
-      const r = 1 + tube * Math.cos(b);
-      pos.push(Math.cos(a) * r, Math.sin(a) * r, tube * Math.sin(b));
-      nor.push(Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b));
-      if (i < U && j < V) {
-        const p = i * (V + 1) + j; const q = p + V + 1;
-        idx.push(p, q, p + 1, q, q + 1, p + 1);
-      }
-    }
-  }
-  return { pos, nor, idx };
-}
-function tickShape() {
-  const pos = []; const nor = []; const idx = [];
-  const N = 72;
-  for (let i = 0; i < N; i++) {
-    const a = (i / N) * Math.PI * 2;
-    const cx = Math.cos(a); const sy = Math.sin(a);
-    const w = 0.006; const base = pos.length / 3;
-    for (const [r, side] of [[1.1, -w], [1.1, w], [1.16, w], [1.16, -w]]) {
-      pos.push(cx * r - sy * side, sy * r + cx * side, 0);
-      nor.push(0, 0, 1);
-    }
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  }
-  return { pos, nor, idx };
 }
 
 export function installHeroSignal(inst, initialTheme, initialColors) {
@@ -113,32 +82,49 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   tubes.add(mesh);
 
   // ---------- ring ----------
-  const build = ({ pos, nor, idx }, mat) => {
-    const g = new BufferGeometry();
-    g.setAttribute('position', new Attribute(new Float32Array(pos), 3));
-    g.setAttribute('normal', new Attribute(new Float32Array(nor), 3));
-    g.setIndex(idx);
-    const m = new Mesh(g, mat);
-    m.frustumCulled = false;
-    return m;
+  const Object3D = Object.getPrototypeOf(Mesh);
+  const kit = {
+    Mesh, Object3D, BufferGeometry, Attribute, Material,
+    // not exported either: borrowed from one of the bloom pass's buffers
+    Texture: inst.bloomPass?._renderTargetBright?.texture?.constructor,
   };
-  const ringMaterial = new Material({ metalness: 0.2, roughness: 0.45 });
-  const tickMaterial = new Material({ color: 0x000000, metalness: 0, roughness: 1, side: 2 });
-  const ring = build(ringShape(), ringMaterial);
-  const ticks = build(tickShape(), tickMaterial);
-  ring.add(ticks);
+  const ring = new Object3D();
   ring.visible = false;
   tubes.add(ring);
+  let hardware = null;
+  let design = null; // the loaded design function
+  let themeNow = initialTheme;
+  let wanted = null;
+  let gone = false;
+  const rebuild = () => {
+    if (hardware) { ring.remove(hardware.root); hardware.dispose(); hardware = null; }
+    if (!design) return;
+    hardware = forge(design, kit, themeNow);
+    ring.add(hardware.root);
+  };
+  const choose = async (name) => {
+    wanted = name;
+    const module = await (RINGS[name] ?? RINGS.reactor).load();
+    if (gone || wanted !== name) return;
+    design = module.default;
+    rebuild();
+  };
+  choose(RING);
+  // local comparison tool
+  let closeSwitcher = null;
+  if (['localhost', '127.0.0.1'].includes(window.location.hostname) && new URLSearchParams(window.location.search).has('rings')) {
+    import('./rings/switcher').then(({ ringSwitcher }) => { if (!gone) closeSwitcher = ringSwitcher(RING, choose); });
+  }
+  let lastX = null;
+  let speed = 0; // how fast the ring is being moved
 
   let look = LOOK.dark;
   let colors = initialColors;
   const setTheme = (theme) => {
     look = LOOK[theme === 'light' ? 'light' : 'dark'];
+    if (theme !== themeNow) { themeNow = theme; rebuild(); }
     material.metalness = look.metalness;
     material.roughness = look.roughness;
-    ringMaterial.color.set(look.ring);
-    ringMaterial.emissive.set(look.ringGlow);
-    tickMaterial.emissive.set(look.tick);
     paint();
   };
 
@@ -180,7 +166,6 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   let drawn = 0; // entrance: how far along the strands have run (0..1)
   let ringX = null; // px
   let touch = 0; // 0..1, how much the strands give way to the pointer
-  let spin = 0;
 
   const hide = () => { mesh.visible = false; ring.visible = false; };
 
@@ -262,11 +247,19 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     const open = smooth(0.2, 0.75, drawn); // the ring opens as the strands reach it
     const lean = inside ? Math.max(-1, Math.min(1, py)) * 0.12 * touch : 0;
     ring.position.set((gx * half) / gs, cy / gs, 0);
-    ring.scale.setScalar(Math.max(0.0001, (RING * half * (0.86 + 0.14 * open)) / gs));
+    ring.scale.setScalar(Math.max(0.0001, (RING_SIZE * half * (0.86 + 0.14 * open)) / gs));
     ring.rotation.x = lean + 0.03 * Math.sin(clock * 0.5);
     ring.rotation.y = -(TILT + 0.04 * Math.sin(clock * 0.37));
-    spin += dt * 0.08;
-    ticks.rotation.z = spin;
+    if (lastX === null) lastX = gx;
+    speed += (Math.min(1.5, Math.abs(gx - lastX) / Math.max(dt, 0.001)) - speed) * Math.min(1, dt * 4);
+    lastX = gx;
+    const limit = (v) => Math.max(-1, Math.min(1, v));
+    hardware?.step(clock, dt, {
+      x: (inside ? limit(px - gx) * touch : 0) + gx * 0.5,
+      y: inside ? limit(py) * touch : 0,
+      near: touch,
+      speed,
+    });
     ring.visible = open > 0.01;
   };
 
@@ -279,7 +272,11 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
       document.documentElement.removeEventListener('mouseleave', onLeave);
       tubes.remove(mesh);
       tubes.remove(ring);
-      [geometry, ring.geometry, ticks.geometry, material, ringMaterial, tickMaterial].forEach((x) => x.dispose());
+      gone = true;
+      closeSwitcher?.();
+      hardware?.dispose();
+      geometry.dispose();
+      material.dispose();
     },
   };
 }
