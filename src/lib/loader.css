@@ -1,0 +1,107 @@
+/* Loading screen (markup in index.html, run by loader.js). --p is 0 → 1.
+   The gauge, blob and name reuse the hero's own classes, so the hand-off to
+   the hero is a match rather than a cut. */
+.loader { display: none; }
+html.is-loading .loader,
+.loader.is-leaving { display: block; }
+
+.loader {
+  --p: 0;
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-max);
+  color: var(--text-primary);
+}
+.loader.is-leaving { pointer-events: none; }
+
+/* no scrolling while it is up */
+html.is-loading,
+html.is-loading body { overflow: hidden; }
+
+/* the page's own backdrop colours, so dissolving it changes nothing */
+.loader-bg {
+  position: absolute;
+  inset: 0;
+  background-color: var(--bg-canvas);
+  background-image:
+    radial-gradient(ellipse 60% 50% at 92% -8%, color-mix(in srgb, var(--c-orange) 12%, transparent), transparent 70%),
+    radial-gradient(ellipse 55% 55% at -6% 108%, color-mix(in srgb, var(--c-blue) 12%, transparent), transparent 70%);
+  transition: opacity 0.8s var(--ease-out) 0.2s;
+}
+.loader.is-leaving .loader-bg { opacity: 0; }
+
+/* ---------- Gauge ---------- */
+.loader-gauge {
+  --side: min(50svh, 78vw, 460px);
+  position: absolute;
+  top: calc(50svh - var(--side) / 2);
+  left: calc(50% - var(--side) / 2);
+  width: var(--side);
+  height: var(--side);
+  animation: loader-in 0.7s var(--ease-out) both;
+}
+@keyframes loader-in { from { opacity: 0; scale: 0.94; } }
+
+.loader-ticks {
+  stroke-width: 2.4;
+  stroke-dasharray: 0.35 4.62;
+  opacity: 0.22;
+  transition: opacity 0.5s var(--ease-out) 0.5s;
+}
+.loader-ticks.is-lit {
+  stroke: var(--accent);
+  stroke-dasharray: 0.7 4.27;
+  stroke-width: 4;
+  opacity: 1;
+}
+.loader.is-leaving .loader-ticks.is-lit { opacity: 0; }
+/* the mask arc that uncovers the lit ticks, clockwise from the top */
+.loader-sweep {
+  stroke: #fff;
+  stroke-width: 10;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: calc(1 - var(--p));
+}
+
+.loader .loader-blob,
+html.has-core .loader .loader-blob {
+  display: block;
+  width: 60%;
+  scale: calc(0.42 + 0.58 * var(--p));
+  animation-duration: 5s;
+  transition: opacity 0.6s var(--ease-out) 0.5s;
+}
+.loader.is-leaving .loader-blob { opacity: 0; }
+
+.loader-num {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-variant-numeric: tabular-nums;
+  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.7, 0, 0.84, 0);
+}
+.loader.is-full .loader-num { opacity: 0; transform: translateY(-0.6em); }
+
+/* ---------- Name: same frame as the hero, so it is already in place ---------- */
+.loader-frame {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 100svh;
+  max-width: var(--frame-max);
+  margin-inline: auto;
+  padding: 0 var(--gutter) clamp(1.5rem, 4vh, 2.75rem);
+  display: flex;
+  align-items: flex-end;
+}
+.loader-name {
+  display: grid;
+  opacity: 0;
+  transition: opacity 0.4s var(--ease-out);
+}
+.loader.has-font .loader-name { opacity: 1; }
+.loader-name > * { grid-area: 1 / 1; }
+.loader-name-base { opacity: 0.16; }
+.loader-name-fill { clip-path: inset(-20% calc((1 - var(--p)) * 100%) -20% 0); }

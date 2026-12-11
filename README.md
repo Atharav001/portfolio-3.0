@@ -10,7 +10,7 @@ The personal portfolio of Atharav Narang, a computer science student at Manipal 
 
 ## What's on the site
 
-- **Preloader**: a short, once-per-session intro (name, counter, hairline) that hands off to the hero's masked text reveal.
+- **Loading screen**: plain HTML in `index.html`, so it shows from the first paint. A ring gauge lights up around the liquid blob while the name fills in, then both settle into place as the hero. It plays on a fresh visit or reload (not when returning from a case study, and not with reduced motion) and never lasts past 3.4 s plus its exit.
 - **Hero**: a frame layout. The statement *"I build AI systems and measure whether they actually work"* sits on top (its full stop lands last and sends out a slow ping); the name, availability and the three actions run along the bottom edge; the middle holds the liquid core.
 - **Liquid core**: a slowly morphing sphere drawn inside the tubes' own WebGL scene (`src/lib/heroCore.js`), so the two share one renderer, its lights and its bloom. It swells toward the pointer, a light on the pointer's side slides its highlight around the surface, and it recolours with the tube palette. Two faint measurement rings sit around it. Where the tubes are off (phones, tablets, reduced motion) a CSS blob stands in.
 - **Selected work**: a sticky section title on the left and three glass project cards on the right, each with its own accent colour and an animated pipeline diagram. A "More projects" grid follows later. Every card links to a full case study.
@@ -22,7 +22,7 @@ The personal portfolio of Atharav Narang, a computer science student at Manipal 
 
 ## Interaction details
 
-- **Tubes cursor**: `tubes1` from *threejs-components* (vendored). It follows the pointer more tightly than the library default. On the dark theme it renders with bloom as glowing chrome; on the light theme it renders without bloom as satin ribbons in deeper colours. Click empty space to cycle palettes.
+- **Tubes cursor**: `tubes1` from *threejs-components* (vendored). It follows the pointer more tightly than the library default. On the dark theme it renders as softly lit ribbons with a faint bloom; on the light theme it renders without bloom as satin ribbons in deeper colours. Click empty space to cycle palettes.
 - **Away mode**: when the pointer leaves the window, the tubes glide to the nearest of the four screen corners. The inset is measured from the tube geometry so the whole knot stays on screen. There they keep their still-cursor wobble, enlarged and faster with breathing light, while the page dims slightly. They return to the pointer when it comes back.
 - **Motion layer**: Lenis smooth scrolling, masked line and word reveals, a progressive blur-up reveal on project images, and a circular View Transitions theme switch. Hovers stay calm: colour changes and a short arrow nudge, nothing that jumps.
 - **Themes**: *Ink* (blue-black, warm white type) and *Paper* (warm oat, near-black type), both with faint warm and cool colour fields and film grain. Four accents (orange, periwinkle, amber, teal) are spread across the projects and sections, so no single tint dominates.
@@ -47,9 +47,10 @@ api/chat.js                 Serverless endpoint for the assistant (validation, r
 public/                     Static assets, case-study CSS/JS, theme bootstrap, OG image, fonts, resume
 src/
   App.jsx                   Page composition
-  components/               Preloader, Navbar, Hero, Projects, Experience, Contact,
+  components/               Navbar, Hero, Projects, Experience, Contact,
                             CosmicBackground (tubes + away mode), TimelineFire, ChatWidget, …
-  lib/intro.js              Shared preloader → hero hand-off
+  lib/loader.js             Runs the loading screen (markup in index.html)
+  lib/intro.js              Shared loading screen → hero hand-off
   lib/heroCore.js           The hero's liquid core, drawn in the tubes scene
   tokens.css, fonts.css     Palette, type scale and typeface
   data/projects.js          Single source of project and case-study content
