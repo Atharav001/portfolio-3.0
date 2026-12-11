@@ -86,7 +86,7 @@ const chip = (x, y, w, value, label, accent = ACC) => `
     ${chip(70, 372, 330, 'At limit', 'goals appear over the feed', '#f4f4f5')}
     ${chip(W - 400, 230, 330, '100%', 'stored on the device')}
     ${chip(W - 400, 372, 330, 'Kotlin', 'AccessibilityService · Room', '#f4f4f5')}`), left: 0, top: 0 });
-  await save('scrollers_banner', base.composite(layers));
+  await save('scrollers_banner_v2', base.composite(layers));
 }
 
 // ---- PreciCast: the real app in a browser frame, stats either side --------
@@ -106,7 +106,7 @@ const chip = (x, y, w, value, label, accent = ACC) => `
   const framed = await sharp(frame).composite([{ input: shotR, left: 0, top: bar }]).png().toBuffer();
   const round = overlay(fw, fh, `<rect width="${fw}" height="${fh}" rx="18" fill="#fff"/>`);
   const framedR = await sharp(framed).composite([{ input: round, blend: 'dest-in' }]).png().toBuffer();
-  await save('precicast_banner', base.composite([
+  await save('precicast_banner_v2', base.composite([
     { input: shadowLayer(W, H, [[fx, fy, fw, fh, 0.75]]), left: 0, top: 0 },
     { input: framedR, left: fx, top: fy },
     { input: overlay(W, H, `
@@ -142,7 +142,7 @@ const chip = (x, y, w, value, label, accent = ACC) => `
       <text x="62" y="43" font-family="${SANS}" font-size="22" fill="#e4e4e7">${esc(t)}</text>
       <text x="${pw - 150}" y="43" text-anchor="end" font-family="${SANS}" font-size="17" fill="#706f78">${d}</text>
       <text x="${pw - 110}" y="45" text-anchor="middle" font-family="${SANS}" font-size="26" fill="${i === 0 ? ACC : '#706f78'}">↻</text></g>`).join('')}`;
-  await save('tabvault_banner', sharp(Buffer.from(stage(W, H, '#5b6cff', '#ff7ba6'))).composite([
+  await save('tabvault_banner_v2', sharp(Buffer.from(stage(W, H, '#5b6cff', '#ff7ba6'))).composite([
     { input: shadowLayer(W, H, [[px, py, pw, ph]]), left: 0, top: 0 },
     { input: overlay(W, H, `${panel}
       ${chip(110, 222, 380, '2 h idle', 'tab archives itself', '#f4f4f5')}
@@ -187,5 +187,5 @@ const chip = (x, y, w, value, label, accent = ACC) => `
       <text x="${nx + nw + 66}" y="${760 + i * 0}" dx="${i * 125}" font-family="${SANS}" font-size="52" font-weight="700" letter-spacing="-2" fill="${i === 0 ? ACC : '#f4f4f5'}">${v}</text>
       <text x="${nx + nw + 66}" y="796" dx="${i * 125}" font-family="${SANS}" font-size="17" fill="#8f8e96">${l}</text>`).join('')}
     <text x="80" y="${H - 60}" font-family="${SANS}" font-size="22" fill="#706f78">HackerRank · Claude · Visa support corpora</text>`;
-  await save('ai_support_triage_card', sharp(Buffer.from(stage(W, H, '#4fd1c0', '#5b6cff'))).composite([{ input: overlay(W, H, body), left: 0, top: 0 }]));
+  await save('ai_support_triage_card_v2', sharp(Buffer.from(stage(W, H, '#4fd1c0', '#5b6cff'))).composite([{ input: overlay(W, H, body), left: 0, top: 0 }]));
 }

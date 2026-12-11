@@ -142,8 +142,8 @@ ${label(800, 800, 'MASS ARCHIVE → 10-SECOND UNDO', '#8f8e96')}
 ${label(80, 900, 'ILLUSTRATION OF THE SIDE PANEL · REACT · TYPESCRIPT · ZUSTAND · @DND-KIT', '#5a5a63')}
 `);
 
-// ai_support_triage_card is built by make-build-cards.mjs (shaped for its card slot)
-const cards = { deep_research_card: research, tabvault_card: tabvault };
+// ai_support_triage_card_v2 is built by make-build-cards.mjs (shaped for its card slot)
+const cards = { deep_research_card_v2: research, tabvault_card_v2: tabvault };
 for (const [name, svg] of Object.entries(cards)) {
   const buf = Buffer.from(svg);
   await sharp(buf).jpeg({ quality: 86, mozjpeg: true }).toFile(`${OUT}/${name}.jpg`);
