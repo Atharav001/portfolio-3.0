@@ -2,24 +2,8 @@ import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { installCursor } from '../lib/cursor';
 import { installHeroSignal } from '../lib/heroSignal';
 import { markScene } from '../lib/intro';
+import { palette } from '../lib/palettes';
 import './CosmicBackground.css';
-
-// Palettes for the tubes (cycled by clicking empty space). Dark palettes are
-// drawn with bloom on ink, so they glow; light palettes are drawn without
-// bloom on paper as satin ribbons, so they need deeper, saturated colours.
-const DARK_PALETTES = [
-  { tubes: ['#ff6b3d', '#5b6cff', '#f4b74e'], lights: ['#ff6b3d', '#7c8cff', '#ffb347', '#ff3d81'] }, // ember & indigo
-  { tubes: ['#4fd1c0', '#3d7bff', '#8d9bff'], lights: ['#4fd1c0', '#3d7bff', '#a78bfa', '#22d3ee'] }, // ocean
-  { tubes: ['#ff7ba6', '#ff6b3d', '#f4b74e'], lights: ['#ff3d81', '#ff8a3d', '#ffd166', '#c026d3'] }, // sunset
-  { tubes: ['#8d9bff', '#ff7ba6', '#4fd1c0'], lights: ['#7c8cff', '#ff7ba6', '#4fd1c0', '#f4b74e'] }, // aurora
-];
-
-const LIGHT_PALETTES = [
-  { tubes: ['#ff5a1f', '#3d4fd6', '#f2a516'], lights: ['#ff6b3d', '#5b6cff', '#ffb020', '#ff3d81'] },
-  { tubes: ['#0fb5a2', '#2f6bff', '#7a5cff'], lights: ['#14b8a6', '#3b82f6', '#8b5cf6', '#06b6d4'] },
-  { tubes: ['#ff3d81', '#ff6a1f', '#f5a700'], lights: ['#ff3d81', '#ff7a1f', '#ffc21a', '#d946ef'] },
-  { tubes: ['#5b6cff', '#ff5c8a', '#12b5a0'], lights: ['#6366f1', '#f43f5e', '#14b8a6', '#f59e0b'] },
-];
 
 // Per-theme rendering: softly lit ribbons on ink, satin ribbons on paper.
 // Dark is kept dim on purpose: bloom adds light on top of the metal's own
@@ -95,8 +79,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
         const initTubes = module.default || module.initTubes;
 
         if (typeof initTubes === 'function' && canvasRef.current && !isCancelled) {
-          const currentPalettes = themeRef.current === 'light' ? LIGHT_PALETTES : DARK_PALETTES;
-          const activePalette = currentPalettes[colorIndexRef.current % currentPalettes.length];
+          const activePalette = palette(colorIndexRef.current, themeRef.current);
 
           tubesInstance.current = initTubes(canvasRef.current, {
             bloom: BLOOM,
@@ -152,8 +135,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
     themeRef.current = theme;
     if (!tubesInstance.current?.tubes) return;
 
-    const currentPalettes = theme === 'light' ? LIGHT_PALETTES : DARK_PALETTES;
-    const activePalette = currentPalettes[colorIndexRef.current % currentPalettes.length];
+    const activePalette = palette(colorIndexRef.current, theme);
 
     if (typeof tubesInstance.current.tubes.setColors === 'function') {
       tubesInstance.current.tubes.setColors(activePalette.tubes);
@@ -167,9 +149,8 @@ export default function CosmicBackground({ theme = 'dark' }) {
 
   // Cycle palette function with in-place color update at current cursor position
   const cycleNextPalette = useCallback(() => {
-    const currentPalettes = themeRef.current === 'light' ? LIGHT_PALETTES : DARK_PALETTES;
-    colorIndexRef.current = (colorIndexRef.current + 1) % currentPalettes.length;
-    const nextPalette = currentPalettes[colorIndexRef.current];
+    colorIndexRef.current += 1;
+    const nextPalette = palette(colorIndexRef.current, themeRef.current);
 
     if (tubesInstance.current && tubesInstance.current.tubes) {
       if (typeof tubesInstance.current.tubes.setColors === 'function') {

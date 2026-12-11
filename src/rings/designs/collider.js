@@ -93,3 +93,5 @@ export default function collider({ group, set, solid, lamp }) {
     body.rotation.z = x * 0.25;
   };
 }
+
+collider.finish = 'stealth';

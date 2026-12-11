@@ -22,7 +22,7 @@ The personal portfolio of Atharav Narang, a computer science student at Manipal 
 
 ## Interaction details
 
-- **Tubes cursor**: `tubes1` from *threejs-components* (vendored). It follows the pointer more tightly than the library default. On the dark theme it renders as softly lit ribbons with a faint bloom; on the light theme it renders without bloom as satin ribbons in deeper colours. Click empty space to cycle palettes.
+- **Tubes cursor**: `tubes1` from *threejs-components* (vendored). It follows the pointer more tightly than the library default. On the dark theme it renders as softly lit ribbons with a faint bloom; on the light theme it renders without bloom as satin ribbons in deeper colours. It starts blue; click empty space to go through ten colour sets (`src/lib/palettes.js`).
 - **When the pointer leaves**: with the hero on screen, the tubes slip in behind the tangled strands and drift there quietly; elsewhere on the page they draw a slow infinity; when the pointer returns they run back to it (`src/lib/cursor.js`). Near the ring they pass behind it rather than through it.
 - **Motion layer**: Lenis smooth scrolling, masked line and word reveals, a progressive blur-up reveal on project images, and a circular View Transitions theme switch. Hovers stay calm: colour changes and a short arrow nudge, nothing that jumps.
 - **Themes**: *Ink* (blue-black, warm white type) and *Paper* (warm oat, near-black type), both with faint warm and cool colour fields and film grain. Four accents (orange, periwinkle, amber, teal) are spread across the projects and sections, so no single tint dominates.
@@ -52,6 +52,7 @@ src/
   lib/loader.js             Runs the loading screen (markup in index.html)
   lib/intro.js              Shared loading screen → hero hand-off
   lib/cursor.js             Where the tubes cursor goes
+  lib/palettes.js           The cursor's colour sets; the first is the default
   lib/signal.js             Geometry of the hero's signal
   lib/heroSignal.js         Draws it in the tubes scene (WebGL)
   rings/                    The hero's rings: config.js picks one, designs/ holds them
