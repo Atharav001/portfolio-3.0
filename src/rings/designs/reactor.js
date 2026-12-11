@@ -1,4 +1,4 @@
-import { TAU, around, bolt, box, round, turn } from './shapes';
+import { TAU, around, bolt, box, round, turn } from '../engine/shapes';
 
 // Reactor: a powered core. Copper windings over a lit ring, held by armoured
 // clamps and fed by conduits; a vaned rotor inside, vented split plates

@@ -1,4 +1,4 @@
-import { RINGS } from './index';
+import { RINGS } from './list';
 
 // Buttons to compare the rings: local only, at /?rings (see heroSignal.js).
 export function ringSwitcher(current, choose) {

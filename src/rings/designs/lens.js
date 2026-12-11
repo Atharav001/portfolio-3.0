@@ -1,4 +1,4 @@
-import { TAU, around, bolt, box, cast, round, turn } from './shapes';
+import { TAU, around, bolt, box, cast, round, turn } from '../engine/shapes';
 
 // Precision lens: a measuring instrument. A deep barrel with a ribbed grip and
 // a scale window, stepped baffles inside, and an engraved bezel that
