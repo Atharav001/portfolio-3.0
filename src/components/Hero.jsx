@@ -2,6 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowDown, ArrowUpRight, MessageSquareText } from 'lucide-react';
 import ChatWidget from './ChatWidget';
+import HeroSignal from './HeroSignal';
 import { introShown, useIntroDone } from '../lib/intro';
 import './Hero.css';
 
@@ -13,7 +14,8 @@ const NAME = 'Atharav Narang';
  * Hero. The edges carry the words, the middle carries one object:
  *   top           the statement; its full stop lands last and keeps pinging,
  *                 a small "measurement" pulse
- *   middle        the liquid core inside two faint measurement rings
+ *   middle        the signal: tangled strands pass through a ring and come
+ *                 out in order, which is the statement, drawn (lib/signal.js)
  *   bottom-left   the name, on one line
  *   bottom-middle availability and location
  *   bottom-right  the three actions
@@ -51,16 +53,9 @@ const Hero = () => {
           </span>
         </div>
 
-        {/* Middle: the liquid core is drawn here by the background's WebGL
-            scene (see lib/heroCore.js); the rings and the CSS blob are the
-            parts that live in the page. */}
-        <motion.div className="hero-stage" aria-hidden="true" variants={fade(introShown ? 0.1 : 0.9)}>
-          <svg className="hero-rings" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid meet">
-            <circle r="80" className="hero-ring" />
-            <g className="hero-ticks"><circle r="95" /></g>
-          </svg>
-          <div className="hero-blob" />
-        </motion.div>
+        {/* Middle: the signal. The background's WebGL scene draws it over this
+            box (lib/heroSignal.js); without WebGL, the canvas does. */}
+        <div className="hero-stage" aria-hidden="true"><HeroSignal /></div>
 
         <div className="hero-bottom">
           <h1 className="hero-name t-display" aria-label={NAME}>

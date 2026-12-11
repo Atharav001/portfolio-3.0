@@ -10,9 +10,9 @@ The personal portfolio of Atharav Narang, a computer science student at Manipal 
 
 ## What's on the site
 
-- **Loading screen**: plain HTML in `index.html`, so it shows from the first paint. A ring gauge lights up around the liquid blob while the name fills in, then both settle into place as the hero. It plays on a fresh visit or reload (not when returning from a case study, and not with reduced motion) and never lasts past 3.4 s plus its exit.
-- **Hero**: a frame layout. The statement *"I build AI systems and measure whether they actually work"* sits on top (its full stop lands last and sends out a slow ping); the name, availability and the three actions run along the bottom edge; the middle holds the liquid core.
-- **Liquid core**: a slowly morphing sphere drawn inside the tubes' own WebGL scene (`src/lib/heroCore.js`), so the two share one renderer, its lights and its bloom. It swells toward the pointer, a light on the pointer's side slides its highlight around the surface, and it recolours with the tube palette. Two faint measurement rings sit around it. Where the tubes are off (phones, tablets, reduced motion) a CSS blob stands in.
+- **Loading screen**: plain HTML in `index.html`, so it shows from the first paint. A ring gauge lights up around a live count while the name fills in; then the ring turns side-on into the hero's ring and the name stays in place. It plays on a fresh visit or reload (not when returning from a case study, and not with reduced motion) and never lasts past 3.4 s plus its exit.
+- **Hero**: a frame layout. The statement *"I build AI systems and measure whether they actually work"* sits on top (its full stop lands last and sends out a slow ping); the name, availability and the three actions run along the bottom edge; the middle holds the signal.
+- **Signal**: the hero's centrepiece draws the headline. Tangled strands come in from the left, pass through an orange ring (*measure*) and leave as clean, even lines. The ring follows the pointer. It is drawn in the tubes' own WebGL scene (`src/lib/heroSignal.js`), so it shares the cursor's material, lights and palette; where the tubes are off (phones, reduced motion) a 2D canvas draws the same geometry.
 - **Selected work**: a sticky section title on the left and three glass project cards on the right, each with its own accent colour and an animated pipeline diagram. A "More projects" grid follows later. Every card links to a full case study.
 - **Case studies** (`/projects/*.html`): static, crawlable pages generated at build time from `src/data/projects.js`. Each covers the problem, the decision, how it works, key details and measured results, with limitations stated plainly. All content is checked against each project's own README.
 - **Experience**: a scroll-drawn timeline whose tip burns like a fuse (canvas particle fire in ember colours, tuned separately for each theme). Each milestone catches fire, flares and smoulders as you scroll. Skills each link to the project that proves them.
@@ -51,7 +51,8 @@ src/
                             CosmicBackground (tubes + away mode), TimelineFire, ChatWidget, …
   lib/loader.js             Runs the loading screen (markup in index.html)
   lib/intro.js              Shared loading screen → hero hand-off
-  lib/heroCore.js           The hero's liquid core, drawn in the tubes scene
+  lib/signal.js             Geometry of the hero's signal
+  lib/heroSignal.js         Draws it in the tubes scene (WebGL)
   tokens.css, fonts.css     Palette, type scale and typeface
   data/projects.js          Single source of project and case-study content
   vendor/tubes/             Vendored tubes effect (see NOTICE.md)
