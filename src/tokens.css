@@ -1,57 +1,88 @@
-/* 
+/*
   =============================================================================
-  UNIFIED DESIGN TOKENS & COLOR SYSTEM
-  Dual Themes:
-  - Dark Theme: Obsidian (#0a0a0a) + Neon Lime (#c5ff41) + Coral (#f46c38)
-  - Light Theme: Pristine Pure White (#ffffff) Canvas + High-Contrast Typography
+  DESIGN TOKENS
+
+  Palette
+  - Dark  "Ink":   blue-black ink, warm white type, four accents
+                   (signal orange, periwinkle, amber, sea-teal).
+  - Light "Paper": warm oat paper, near-black ink, the same four accents
+                   deepened so they hold contrast on paper.
+  The background stays neutral; colour comes from the content (each project
+  and section owns one accent), so the page never reads as one tint.
+
+  Type: exactly four sizes, each step at least 1.2x the one below it.
+    --fs-small   14px          meta, labels, nav
+    --fs-body    17-18px       reading text
+    --fs-title   30-48px       section and project titles, statements
+    --fs-display 44-120px      the name (one line, beside status and actions), the closing line
   =============================================================================
 */
 
 :root {
-  /* --- 8pt Grid Spacing System --- */
-  --space-1: 0.25rem;  /* 4px */
-  --space-2: 0.5rem;   /* 8px */
-  --space-3: 0.75rem;  /* 12px */
-  --space-4: 1rem;     /* 16px */
-  --space-5: 1.25rem;  /* 20px */
-  --space-6: 1.5rem;   /* 24px */
-  --space-8: 2rem;     /* 32px */
-  --space-10: 2.5rem;  /* 40px */
-  --space-12: 3rem;    /* 48px */
-  --space-16: 4rem;    /* 64px */
-  --space-20: 5rem;    /* 80px */
-  --space-24: 6rem;    /* 96px */
-  --space-32: 8rem;    /* 128px */
-  --max-width: 1200px;
+  /* Spacing (8pt) */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --space-20: 5rem;
+  --space-24: 6rem;
+  --space-32: 8rem;
 
-  /* --- Transitions & Timing --- */
-  --delay-stagger: 100ms;
-  --delay-short: 150ms;
-  --delay-medium: 300ms;
-  --delay-long: 500ms;
+  /* Layout */
+  --max-width: 1440px;
+  --frame-max: 1920px; /* header and hero run nearly edge to edge */
+  --gutter: clamp(1.25rem, 4vw, 4rem);
+  --col-gap: clamp(1rem, 2vw, 2rem);
+  --header-h: 68px;
+  --section-pad: clamp(5rem, 11vw, 10rem);
 
-  --transition-smooth: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-fast: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-  --transition-color-swap: 0.35s ease;
+  /* Type scale: four steps */
+  --fs-small: 0.875rem;
+  --fs-body: clamp(1.0625rem, 1rem + 0.2vw, 1.125rem);
+  --fs-title: clamp(1.875rem, 1.2rem + 2.2vw, 3rem);
+  --fs-display: clamp(2.75rem, 0.4rem + 5.2vw, 7.5rem);
 
-  /* --- Motion tokens (Phase 3): use these for all new motion --- */
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);     /* entrances, hovers */
-  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1); /* sweeps, loops */
+  --lh-display: 0.92;
+  --lh-title: 1.1;
+  --lh-body: 1.6;
+  --lh-small: 1.45;
+
+  /* Fonts: Geist throughout (src/fonts.css) */
+  --font-display: 'Geist Variable', system-ui, sans-serif;
+  --font-body: 'Geist Variable', system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, 'SF Mono', Menlo, monospace;
+  --display-weight: 560;
+  --display-tracking: -0.05em;
+  --title-weight: 520;
+  --title-tracking: -0.035em;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 150ms;
   --dur-fast: 300ms;
   --dur-base: 600ms;
   --dur-slow: 900ms;
+  --transition-fast: 0.2s var(--ease-out);
+  --transition-smooth: 0.5s var(--ease-out);
+  --transition-color-swap: 0.35s ease;
 
-  /* --- Border Radius --- */
+  /* Radius */
   --radius-xs: 4px;
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-lg: 18px;
+  --radius-xl: 26px;
   --radius-pill: 9999px;
   --radius-full: 9999px;
 
-  /* --- Z-Index Layer Stack --- */
+  /* Layers */
   --z-background: -10;
   --z-canvas: -1;
   --z-base: 1;
@@ -64,64 +95,71 @@
 }
 
 /* =============================================================================
-   DARK THEME (Default: Obsidian + Neon Lime + Coral + Emerald)
+   DARK  "Ink"
    ============================================================================= */
 :root,
 :root[data-theme="dark"],
 .dark {
   color-scheme: dark;
 
-  /* Surface & Canvas Colors */
-  --bg-primary: #0b0d0c;         /* Graphite with a green cast */
-  --bg-canvas: #0b0d0c;          /* Graphite WebGL base */
-  --bg-secondary: #121513;       /* Card surface */
-  --bg-tertiary: #191c1a;        /* Elevated elements & headers */
-  --bg-card: rgba(18, 18, 20, 0.85);
-  --bg-card-hover: rgba(26, 26, 30, 0.95);
-  --bg-nav: rgba(14, 14, 16, 0.85);
-  --bg-input: rgba(255, 255, 255, 0.05);
-  --bg-pill: rgba(255, 255, 255, 0.08);
+  --bg-primary: #0d0e12;
+  --bg-canvas: #0d0e12;
+  --bg-secondary: #15161c;
+  --bg-tertiary: #1c1e26;
+
+  --text-primary: #f2eee7;
+  --text-secondary: #aeaaa3;
+  --text-muted: #85827c;
+  --text-contrast: #0d0e12;
+
+  --border-light: rgba(242, 238, 231, 0.09);
+  --border-subtle: rgba(242, 238, 231, 0.16);
+  --border-card: rgba(242, 238, 231, 0.11);
+
+  /* Glass */
+  --glass: rgba(24, 25, 32, 0.52);
+  --glass-strong: rgba(18, 19, 25, 0.72);
+  --glass-border: rgba(242, 238, 231, 0.12);
+  --glass-highlight: rgba(255, 255, 255, 0.07);
+  --glass-blur: blur(22px) saturate(1.5);
+
+  /* Accents */
+  --accent: #ff6b3d;        /* signal orange */
+  --accent-ink: #1a0b05;    /* text on the accent */
+  --c-orange: #ff6b3d;
+  --c-blue: #8d9bff;
+  --c-amber: #f4b74e;
+  --c-teal: #4fd1c0;
+  --c-rose: #ff7ba6;
+
+  --shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.35);
+  --shadow-md: 0 18px 50px rgba(0, 0, 0, 0.45);
+  --shadow-card: 0 1px 0 var(--glass-highlight) inset, 0 24px 60px -30px rgba(0, 0, 0, 0.7);
+
+  /* Legacy aliases still used by a few stylesheets */
+  --bg-card: var(--glass);
+  --bg-card-hover: var(--glass-strong);
+  --bg-nav: var(--glass-strong);
+  --bg-input: rgba(242, 238, 231, 0.05);
+  --bg-pill: rgba(242, 238, 231, 0.07);
   --bg-code: rgba(0, 0, 0, 0.45);
-
-  /* Text & Typography */
-  --text-primary: #ffffff;
-  --text-secondary: #9ea3ae;     /* Warm muted gray */
-  --text-muted: #656a76;         /* Subtle slate */
-  --text-contrast: #000000;
-
-  /* Borders & Dividers */
-  --border-light: rgba(255, 255, 255, 0.08);
-  --border-subtle: rgba(255, 255, 255, 0.14);
-  --border-card: rgba(255, 255, 255, 0.1);
-  --border-active: #c5ff41;      /* Neon lime */
-
-  /* Shadows & Glows */
-  --shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.4);
-  --shadow-md: 0 10px 40px rgba(0, 0, 0, 0.6);
-  --shadow-glow: 0 0 35px rgba(197, 255, 65, 0.22);
-  --shadow-emerald-glow: 0 0 30px rgba(16, 185, 129, 0.25);
-  --inset-card-glow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
-
-  /* Accents & Signatures */
-  --accent-lime: #c5ff41;        /* Signal accent */
-  --accent-coral: #f46c38;       /* Coral Flame */
-  --accent-emerald: #10b981;     /* Emerald */
-  --accent-teal: #34d399;
-  --accent-cyan: #06b6d4;
-  --accent-purple: #a855f7;
-  --accent-blue: #3b82f6;
-
-  /* Gradients */
-  --hero-gradient: linear-gradient(135deg, #c5ff41 0%, #34d399 60%, #10b981 100%); /* lime → emerald (orange tail removed) */
-  --accent-gradient: linear-gradient(135deg, #c5ff41 0%, #10b981 100%);
-  --card-border-glow: linear-gradient(135deg, rgba(197, 255, 65, 0.35), rgba(16, 185, 129, 0.2));
-  --aurora-1: rgba(197, 255, 65, 0.10);
-  --aurora-2: rgba(16, 185, 129, 0.15);
-  --aurora-3: rgba(52, 211, 153, 0.06);
+  --border-active: var(--accent);
+  --shadow-glow: 0 0 30px rgba(255, 107, 61, 0.22);
+  --shadow-emerald-glow: var(--shadow-glow);
+  --inset-card-glow: inset 0 1px 0 var(--glass-highlight);
+  --accent-lime: var(--accent);
+  --accent-coral: var(--c-orange);
+  --accent-emerald: var(--c-teal);
+  --accent-teal: var(--c-teal);
+  --accent-cyan: var(--c-teal);
+  --accent-purple: var(--c-blue);
+  --accent-blue: var(--c-blue);
+  --hero-gradient: linear-gradient(120deg, var(--c-orange), var(--c-amber));
+  --accent-gradient: linear-gradient(120deg, var(--c-orange), var(--c-rose));
 }
 
 /* =============================================================================
-   LIGHT THEME (Warm Ivory + Deep Evergreen + Restrained Emerald)
+   LIGHT  "Paper"
    ============================================================================= */
 :root[data-theme="light"],
 html.light-theme,
@@ -129,51 +167,55 @@ body.light-theme,
 .light-theme {
   color-scheme: light;
 
-  /* Surface & Canvas Colors - Warm Ivory */
-  --bg-primary: #f5f4ec;
-  --bg-canvas: #f5f4ec;
-  --bg-secondary: #fbfaf5;
-  --bg-tertiary: #eeeee4;
-  --bg-card: rgba(251, 250, 245, 0.96);
-  --bg-card-hover: #fffef9;
-  --bg-nav: rgba(245, 244, 236, 0.92);
-  --bg-input: #eeeee4;
-  --bg-pill: rgba(0, 0, 0, 0.04);
-  --bg-code: rgba(0, 0, 0, 0.05);
+  --bg-primary: #efeae0;
+  --bg-canvas: #efeae0;
+  --bg-secondary: #f7f3ec;
+  --bg-tertiary: #e5dfd3;
 
-  /* Text & Typography - Deep High Contrast */
-  --text-primary: #173b2d;
-  --text-secondary: #40594d;
-  --text-muted: #718176;
-  --text-contrast: #ffffff;
+  --text-primary: #17161b;
+  --text-secondary: #4f4b45;
+  --text-muted: #6c675f;
+  --text-contrast: #f7f3ec;
 
-  /* Borders & Dividers */
-  --border-light: rgba(23, 59, 45, 0.08);
-  --border-subtle: rgba(23, 59, 45, 0.14);
-  --border-card: rgba(23, 59, 45, 0.1);
-  --border-active: #087a50;
+  --border-light: rgba(23, 22, 27, 0.09);
+  --border-subtle: rgba(23, 22, 27, 0.16);
+  --border-card: rgba(23, 22, 27, 0.1);
 
-  /* Shadows & Glows */
-  --shadow-sm: 0 4px 20px rgba(0, 0, 0, 0.04), 0 1px 3px rgba(0, 0, 0, 0.02);
-  --shadow-md: 0 14px 44px rgba(0, 0, 0, 0.06), 0 4px 12px rgba(0, 0, 0, 0.03);
-  --shadow-glow: 0 0 25px rgba(8, 122, 80, 0.12);
-  --shadow-emerald-glow: 0 0 25px rgba(8, 122, 80, 0.16);
-  --inset-card-glow: inset 0 1px 0 rgba(255, 255, 255, 1);
+  --glass: rgba(250, 247, 241, 0.55);
+  --glass-strong: rgba(247, 243, 236, 0.78);
+  --glass-border: rgba(23, 22, 27, 0.1);
+  --glass-highlight: rgba(255, 255, 255, 0.85);
+  --glass-blur: blur(22px) saturate(1.6);
 
-  /* Accents & Signatures (Saturated & High Contrast) */
-  --accent-lime: #087a50;
-  --accent-coral: #087a50;
-  --accent-emerald: #087a50;
-  --accent-teal: #176b56;
-  --accent-cyan: #176b56;
-  --accent-purple: #176b56;
-  --accent-blue: #176b56;
+  --accent: #d9480f;
+  --accent-ink: #fff7f2;
+  --c-orange: #d9480f;
+  --c-blue: #3d4fd6;
+  --c-amber: #a86800;
+  --c-teal: #0d7d70;
+  --c-rose: #c2255c;
 
-  /* Gradients (Vibrant, Saturated, Non-bleaching) */
-  --hero-gradient: linear-gradient(135deg, #173b2d 0%, #087a50 100%);
-  --accent-gradient: linear-gradient(135deg, #176b56 0%, #087a50 100%);
-  --card-border-glow: linear-gradient(135deg, rgba(8, 122, 80, 0.2), rgba(23, 59, 45, 0.12));
-  --aurora-1: rgba(8, 122, 80, 0.045);
-  --aurora-2: rgba(23, 59, 45, 0.04);
-  --aurora-3: rgba(8, 122, 80, 0.025);
+  --shadow-sm: 0 4px 18px rgba(40, 30, 15, 0.06);
+  --shadow-md: 0 18px 50px rgba(40, 30, 15, 0.1);
+  --shadow-card: 0 1px 0 var(--glass-highlight) inset, 0 24px 60px -32px rgba(60, 40, 15, 0.28);
+
+  --bg-card: var(--glass);
+  --bg-card-hover: var(--glass-strong);
+  --bg-nav: var(--glass-strong);
+  --bg-input: rgba(23, 22, 27, 0.05);
+  --bg-pill: rgba(23, 22, 27, 0.05);
+  --bg-code: rgba(23, 22, 27, 0.05);
+  --border-active: var(--accent);
+  --shadow-glow: 0 0 24px rgba(217, 72, 15, 0.16);
+  --shadow-emerald-glow: var(--shadow-glow);
+  --inset-card-glow: inset 0 1px 0 var(--glass-highlight);
+  --accent-lime: var(--accent);
+  --accent-coral: var(--c-orange);
+  --accent-emerald: var(--c-teal);
+  --accent-teal: var(--c-teal);
+  --accent-cyan: var(--c-teal);
+  --accent-purple: var(--c-blue);
+  --accent-blue: var(--c-blue);
+  --hero-gradient: linear-gradient(120deg, var(--c-orange), var(--c-amber));
+  --accent-gradient: linear-gradient(120deg, var(--c-orange), var(--c-rose));
 }

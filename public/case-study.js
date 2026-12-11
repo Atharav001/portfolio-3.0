@@ -112,10 +112,9 @@
   // ---- Reveal blocks as they enter --------------------------------------------
   doc.classList.add('cs-motion');
   var selectors = [
-    '.case-kicker', '.hero-intro', '.hero-outcome', '.hero-facts', '.hero-actions',
-    '.case-visual', '.chapter-head', '.problem-stage', '.problem-point',
-    '.decision-grid > div', '.decision-note', '.step', '.build-detail',
-    '.flow-item', '.metric', '.impact-note', '.next-work a'
+    '.cs-lede', '.cs-facts', '.cs-actions', '.case-visual', '.cs-outcome',
+    '.cs-chapter-title', '.cs-h3', '.cs-p', '.cs-list li', '.cs-steps li',
+    '.cs-quote', '.cs-detail', '.metric', '.next-work li'
   ];
   var targets = Array.prototype.slice.call(document.querySelectorAll(selectors.join(',')));
   var reveal = new IntersectionObserver(function (entries) {

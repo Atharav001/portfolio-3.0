@@ -31,12 +31,11 @@ export default function MomentsStrip() {
 
       <div className="moments-scrapbook-viewport" ref={viewportRef} aria-label="Moments photo gallery">
         <div className="moments-scrapbook-track">
-          {moments.map((item, index) => (
+          {moments.map((item) => (
             <button
               key={item.id}
               type="button"
               className="moments-polaroid-card"
-              style={{ '--tilt-deg': `${Math.max(-3, Math.min(3, item.rotation || (index % 2 ? 2 : -2)))}deg` }}
               onClick={() => setActiveMoment(item)}
               aria-label={`View photo: ${item.label} (${item.date})`}
             >
