@@ -39,11 +39,15 @@ export default function Preloader() {
     document.fonts?.ready.then(() => { fontsReady = true; });
     let raf = 0;
     let shown = 0;
+    let last = start;
     const tick = (now) => {
       const t = now - start;
+      const dt = Math.max(0, now - last);
+      last = now;
       // run toward 100 over MIN_MS; hold at 90 until fonts are in (or MAX_MS)
       const goal = (fontsReady || t > MAX_MS) ? 100 : Math.min(90, (t / MIN_MS) * 90);
-      shown += (Math.max(goal, shown) - shown) * 0.14;
+      // eased by elapsed time, not per frame, so slow devices finish on time too
+      shown += (Math.max(goal, shown) - shown) * (1 - Math.exp(-dt / 110));
       if (goal === 100 && 100 - shown < 0.6) shown = 100;
       if (countRef.current) countRef.current.textContent = String(Math.round(shown)).padStart(3, '0');
       if (lineRef.current) lineRef.current.style.transform = `scaleX(${shown / 100})`;
@@ -51,7 +55,13 @@ export default function Preloader() {
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    // Hard stop: the page is never held back longer than this, however few
+    // frames the device manages to draw.
+    const cap = setTimeout(() => {
+      cancelAnimationFrame(raf);
+      setPhase((p) => (p === 'count' ? 'exit' : p));
+    }, MAX_MS);
+    return () => { cancelAnimationFrame(raf); clearTimeout(cap); };
   }, [show]);
 
   useEffect(() => {
