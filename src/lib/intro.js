@@ -15,9 +15,19 @@ export const introShown = typeof document !== 'undefined'
 
 // The loading screen also waits for the WebGL scene, so its start-up cost is
 // paid behind the curtain. Called once it draws, fails, or is not used.
-let sceneReady = false;
-export const markSceneReady = () => { sceneReady = true; };
-export const isSceneReady = () => sceneReady;
+// 'webgl' when it is drawing, 'static' when the page goes without it.
+let scene = null;
+const sceneListeners = new Set();
+export const markScene = (kind) => {
+  scene = kind;
+  sceneListeners.forEach((fn) => fn(kind));
+};
+export const sceneKind = () => scene;
+export function onScene(fn) {
+  sceneListeners.add(fn);
+  if (scene) fn(scene);
+  return () => sceneListeners.delete(fn);
+}
 
 export function markIntroDone() {
   if (done) return;

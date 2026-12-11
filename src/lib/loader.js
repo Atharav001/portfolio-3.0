@@ -1,13 +1,14 @@
-import { introShown, isSceneReady, markIntroDone } from './intro';
+import { introShown, markIntroDone, sceneKind } from './intro';
+import { REST, RING, TILT } from './signal';
 import './loader.css';
 
 /*
  * Loading screen. The markup is plain HTML in index.html, so it is visible
  * from the first paint; this runs it.
  *
- * It is built from the hero's own parts (the ring gauge, the blob, the name),
- * so it ends by becoming the hero: the gauge glides onto the hero's rings,
- * the name stays where it is, and the backdrop dissolves around them.
+ * It is built from the hero's own parts (the ring, the name), so it ends by
+ * becoming the hero: the ring glides onto the hero's ring, turning side-on as
+ * the hero's is, the name stays where it is, and the backdrop dissolves.
  *
  * Progress runs for at least MIN_MS, waits near the end for the fonts and the
  * WebGL scene, and never goes past MAX_MS.
@@ -21,18 +22,17 @@ const after = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
 
 const GLIDE = { duration: 1000, easing: 'cubic-bezier(0.76, 0, 0.24, 1)', fill: 'forwards' };
 
-// Where the gauge has to go to land on the hero's rings (null: hero off screen)
+// Where the gauge has to go to land on the hero's ring (null: hero off screen)
 function gaugeTarget() {
   const hero = document.querySelector('.hero');
   const stage = document.querySelector('.hero-stage');
   if (!hero || !stage || window.scrollY > window.innerHeight * 0.4) return null;
   // offsets, not the stage's own rect, which still carries its entrance shift
   const top = hero.getBoundingClientRect().top + stage.offsetTop;
-  const left = hero.getBoundingClientRect().left + stage.offsetLeft;
   return {
-    x: left + stage.offsetWidth / 2,
+    x: document.documentElement.clientWidth * REST,
     y: top + stage.offsetHeight / 2,
-    side: Math.min(stage.offsetWidth, stage.offsetHeight),
+    side: (stage.offsetHeight * RING) / 0.8, // the ring is 0.8 of the gauge
   };
 }
 
@@ -48,7 +48,7 @@ async function leave(el) {
   if (to) {
     const dx = to.x - (g.left + g.width / 2);
     const dy = to.y - (g.top + g.height / 2);
-    glide = gauge.animate({ transform: ['none', `translate(${dx}px, ${dy}px) scale(${to.side / g.width})`] }, GLIDE);
+    glide = gauge.animate({ transform: ['translate(0px, 0px) scale(1) rotateY(0rad)', `translate(${dx}px, ${dy}px) scale(${to.side / g.width}) rotateY(${TILT}rad)`] }, GLIDE);
 
     const a = name.querySelector('.hero-name-mask').getBoundingClientRect();
     const b = document.querySelector('.hero .hero-name-mask').getBoundingClientRect();
@@ -106,7 +106,7 @@ export function startLoader() {
     const dt = Math.max(0, now - last);
     last = now;
     const run = easeInOut(Math.min(1, Math.max(0, t) / MIN_MS)) * 100;
-    const goal = fontsReady && isSceneReady() ? run : Math.min(run, HOLD_AT);
+    const goal = fontsReady && sceneKind() ? run : Math.min(run, HOLD_AT);
     // eased by elapsed time, not per frame, so slow devices finish on time too
     shown += (Math.max(goal, shown) - shown) * (1 - Math.exp(-dt / 90));
     if (goal >= 100 && shown > 99.4) { finish(); return; }
