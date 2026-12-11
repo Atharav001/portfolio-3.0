@@ -1,20 +1,22 @@
 import { TAU, around, bolt, box, round, turn } from './shapes';
 
 // Reactor: a powered core. Copper windings over a lit ring, held by armoured
-// clamps; a vaned rotor inside and split plates outside.
+// clamps and fed by conduits; a vaned rotor inside, vented split plates
+// outside, and a finned heat sink behind.
+const N = 10; // clamps
+
 export default function reactor({ group, set, glow }) {
   const body = group(); const rotor = group(); const plates = group();
-  const N = 10;
   set(body, {
     ice: (b) => {
       turn(b, round(1, 0.05, 0, 16));
-      around(b, N, 0.09, box(1.09, 1.135, 0.128, 0.146, 0.004), { steps: 2 });
+      around(b, N, 0.07, box(1.105, 1.12, 0.142, 0.147, 0.001), { steps: 2 }); // a status light on every clamp
     },
     copper: (b) => {
       for (let i = 0; i < N; i++) {
-        for (let k = -2; k <= 2; k++) {
-          const a = ((i + 0.5) / N) * TAU + k * 0.056;
-          turn(b, round(1, 0.1, 0, 10), a - 0.021, a + 0.021, 2);
+        for (let k = -3; k <= 3; k++) {
+          const a = ((i + 0.5) / N) * TAU + k * 0.04;
+          turn(b, round(1, 0.1, 0, 12), a - 0.0155, a + 0.0155, 2);
         }
       }
     },
@@ -22,24 +24,46 @@ export default function reactor({ group, set, glow }) {
       around(b, N, 0.33, box(0.86, 1.2, -0.13, 0.11, 0.035), { steps: 5 });
       turn(b, box(1.17, 1.24, -0.08, 0.06, 0.016));
       turn(b, box(0.84, 0.885, -0.1, 0.08, 0.01));
+      turn(b, box(0.9, 1.16, -0.2, -0.17, 0.008)); // heat sink
+      around(b, 96, 0.36, box(1.12, 1.22, -0.26, -0.17, 0.006), { steps: 1 });
     },
     steel: (b) => {
-      around(b, N, 0.19, box(0.93, 1.15, 0.1, 0.13, 0.016), { steps: 4 });
+      around(b, N, 0.2, box(0.925, 1.155, 0.1, 0.126, 0.014), { steps: 4 });
+      around(b, N, 0.12, box(1.05, 1.145, 0.124, 0.142, 0.008), { steps: 3 }); // raised boss
       turn(b, box(1.235, 1.262, -0.03, 0.03, 0.008));
+      around(b, 120, 0.3, box(1.2, 1.232, 0.058, 0.066, 0.002), { steps: 1 }); // fine cooling fins
       for (let i = 0; i < N; i++) {
-        bolt(b, 0.965, (i / N) * TAU, 0.13, 0.02, 0.014);
-        for (const o of [-0.07, 0.07]) bolt(b, 1.205, (i / N) * TAU + o, 0.06, 0.015, 0.012);
+        const a = (i / N) * TAU;
+        for (const s of [-0.038, 0.038]) bolt(b, 0.948, a + s, 0.126, 0.0125, 0.012);
+        for (const s of [-0.12, 0.12]) bolt(b, 1.178, a + s * 0.62, 0.11, 0.011, 0.01);
       }
     },
-    black: (b) => around(b, N, 0.22, box(1.03, 1.085, 0.127, 0.134, 0.003), { steps: 4 }),
+    black: (b) => {
+      around(b, N, 0.12, box(0.975, 1.035, 0.125, 0.13, 0.002), { steps: 4 }); // recess in each clamp
+      for (const r of [0.992, 1.018]) around(b, N, 0.1, box(r, r + 0.006, 0.13, 0.133, 0.001), { steps: 3 });
+      turn(b, round(1.135, 0.0085, 0.07, 8)); // conduits, looping clamp to clamp
+      turn(b, round(0.895, 0.0085, 0.085, 8));
+      around(b, N * 2, 0.06, box(1.12, 1.152, 0.055, 0.086, 0.004), { steps: 2, offset: 0.5 }); // and their clips
+    },
   });
   set(rotor, {
-    steel: (b) => { turn(b, box(0.735, 0.758, -0.035, 0.035, 0.008)); turn(b, box(0.818, 0.832, -0.03, 0.03, 0.005)); },
-    ice: (b) => around(b, 36, 0.34, box(0.764, 0.812, -0.012, 0.02, 0.004), { steps: 1 }),
+    steel: (b) => {
+      turn(b, box(0.735, 0.756, -0.035, 0.035, 0.008));
+      turn(b, box(0.82, 0.832, -0.03, 0.03, 0.005));
+      around(b, 108, 0.35, box(0.738, 0.753, 0.034, 0.038, 0.001), { steps: 1 });
+    },
+    graphite: (b) => around(b, 36, 0.14, box(0.754, 0.822, -0.02, 0.026, 0.003), { steps: 1, offset: 0.5 }), // vanes
+    ice: (b) => around(b, 36, 0.36, box(0.766, 0.81, -0.012, 0.016, 0.004), { steps: 1 }),
   });
   set(plates, {
     graphite: (b) => around(b, 5, 0.72, box(1.3, 1.37, -0.06, 0.045, 0.02), { steps: 18 }),
-    steel: (b) => around(b, 5, 0.5, box(1.315, 1.35, 0.044, 0.056, 0.004), { steps: 14 }),
+    steel: (b) => {
+      around(b, 5, 0.5, box(1.315, 1.35, 0.044, 0.054, 0.004), { steps: 14 });
+      for (let i = 0; i < 5; i++) for (const s of [-0.39, 0.39]) bolt(b, 1.335, (i / 5) * TAU + s, 0.045, 0.012, 0.009);
+    },
+    black: (b) => { // vents
+      for (let i = 0; i < 5; i++) for (let k = -2; k <= 2; k++) { const a = (i / 5) * TAU + k * 0.07; turn(b, box(1.322, 1.343, 0.053, 0.057, 0.001), a - 0.022, a + 0.022, 2); }
+    },
     ember: (b) => around(b, 5, 0.1, box(1.366, 1.376, -0.03, 0.02, 0.002), { steps: 4 }),
   });
   return (t, dt, { speed }) => {

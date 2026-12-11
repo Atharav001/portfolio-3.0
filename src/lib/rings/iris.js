@@ -1,4 +1,4 @@
-import { TAU, around, bag, bolt, box, round, turn, vert } from './shapes';
+import { TAU, around, bag, bolt, box, cast, round, turn, vert } from './shapes';
 
 // Iris: a shutter that closes down around the strands.
 export default function iris({ group, set, solid, M }) {
@@ -9,7 +9,7 @@ export default function iris({ group, set, solid, M }) {
       around(b, 9, 0.2, box(1.15, 1.225, -0.11, 0.05, 0.018), { steps: 5 });
     },
     steel: (b) => {
-      turn(b, [[1.0, 0.09], [1.16, 0.09], [1.16, 0.11], [1.13, 0.135], [1.03, 0.15], [1.0, 0.14]]);
+      cast(b, [[1.0, 0.09], [1.16, 0.09], [1.163, 0.11], [1.145, 0.129], [1.1, 0.141], [1.05, 0.148], [1.015, 0.15], [1.0, 0.142]]);
       for (let i = 0; i < 9; i++) bolt(b, 1.188, (i / 9) * TAU, 0.05, 0.02, 0.014);
       turn(b, box(1.165, 1.185, -0.145, -0.12, 0.006));
     },

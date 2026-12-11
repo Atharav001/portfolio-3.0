@@ -5,7 +5,6 @@
  *   'reactor'    Reactor: copper coils, armoured clamps, ice-blue lights
  *   'iris'       Iris: a nine-blade shutter that closes around the strands
  *   'turbine'    Turbine: a jet-engine intake that spools up
- *   'clockwork'  Clockwork: an open watch movement with meshing gears
  *   'swarm'      Swarm: floating pieces that snap into a perfect ring
  *   'collider'   Collider: a particle detector
  *
