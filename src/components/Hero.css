@@ -1,238 +1,211 @@
-/* =============================================================================
-   HERO SECTION STYLES
-   Multi-layered Parallax, Cybernetic Typography & Clean Canvas Representation
-   ============================================================================= */
-
-.hero-section {
-  display: flex;
-  align-items: center;
-  justify-content: flex-start;
-  min-height: 100vh;
-  min-height: 100dvh;
-  padding-top: clamp(7rem, 14vh, 9.5rem);
-  padding-bottom: 6vh;
+.hero {
   position: relative;
-}
-
-.hero-3d-scene {
+  z-index: var(--z-base);
   width: 100%;
-  perspective: 1200px;
-  perspective-origin: 50% 40%;
+  max-width: var(--frame-max);
+  margin-inline: auto;
+  padding: calc(var(--header-h) + clamp(1.5rem, 6vh, 4rem)) var(--gutter) clamp(1.5rem, 4vh, 2.75rem);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
 }
 
-.hero-grid {
+/* Three bands: statement, the stage, the bottom bar */
+.hero-inner {
+  flex: 1;
   display: grid;
-  grid-template-columns: 1fr;
-  align-items: center;
-  width: 100%;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  row-gap: clamp(1rem, 3vh, 2rem);
 }
 
-@media (min-width: 960px) {
-  .hero-grid { grid-template-columns: 1fr; }
+/* ---------- Top: the statement ---------- */
+.hero-line {
+  display: block;
+  overflow: hidden;
+  /* room under the last line for the full stop's ping */
+  padding-bottom: 0.45em;
+  margin-bottom: -0.45em;
 }
-
-.hero-lower { display: flex; align-items: end; justify-content: space-between; gap: 3rem; border-top: 1px solid var(--border-subtle); padding-top: 1.8rem; }
-.hero-lower .hero-description-container { margin-bottom: 0; }
-.hero-lower .hero-actions { flex-shrink: 0; }
-
-.hero-content {
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  position: relative;
-}
-
-.hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.65rem;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 0.45rem 1rem;
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-pill);
-  width: fit-content;
-  margin-bottom: 1.75rem;
+.hero-statement {
+  max-width: 24ch;
   color: var(--text-secondary);
-  background: var(--bg-card);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  box-shadow: var(--shadow-sm);
-}
-
-.status-dot {
-  width: 7px;
-  height: 7px;
-  background-color: var(--accent-lime);
-  border-radius: 50%;
-  box-shadow: 0 0 10px var(--accent-lime);
-  animation: pulse-badge-dot 2s infinite;
-}
-
-html.light-theme .status-dot,
-:root[data-theme="light"] .status-dot {
-  background-color: var(--accent-emerald);
-  box-shadow: 0 0 8px var(--accent-emerald);
-}
-
-@keyframes pulse-badge-dot {
-  0% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(197, 255, 65, 0.7);
-  }
-  70% {
-    transform: scale(1);
-    box-shadow: 0 0 0 7px rgba(197, 255, 65, 0);
-  }
-  100% {
-    transform: scale(0.95);
-    box-shadow: 0 0 0 0 rgba(197, 255, 65, 0);
-  }
-}
-
-.hero-title {
-  display: flex;
-  flex-direction: column;
-  font-size: clamp(4rem, 8.8vw, 9.5rem);
-  font-weight: 800;
-  letter-spacing: -0.04em;
-  line-height: 0.95;
-  margin-bottom: 1.4rem;
-  color: var(--text-primary);
-  user-select: none;
-}
-
-.hero-title-line {
-  display: inline-block;
   will-change: transform;
 }
 
-.hero-role-title {
+/* The full stop: lands last, then sends out a slow ping, like a reading being taken */
+.hero-stop {
   position: relative;
-  display: block;
-  text-shadow: none !important;
-}
-
-/* Name letters lift toward the cursor (--p set per letter in Hero.jsx) */
-.hero-letter {
   display: inline-block;
-  transform: translateY(calc(var(--p, 0) * -14px)) scale(calc(1 + var(--p, 0) * 0.05));
-  transform-origin: 50% 85%;
-  transition: transform 0.35s var(--ease-out);
+  width: 0.19em;
+  height: 0.19em;
+  margin-left: 0.07em;
+  border-radius: 50%;
+  background: var(--accent);
+  vertical-align: baseline;
+}
+.hero-stop::before,
+.hero-stop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px solid var(--accent);
+  opacity: 0;
+  pointer-events: none;
+}
+.hero.is-ready .hero-stop::before { animation: hero-ping 4.2s var(--ease-out) 2s infinite; }
+.hero.is-ready .hero-stop::after { animation: hero-ping 4.2s var(--ease-out) 2.45s infinite; }
+@keyframes hero-ping {
+  0% { transform: scale(1); opacity: 0.75; }
+  55%, 100% { transform: scale(4.2); opacity: 0; }
 }
 
-/* Surname gradient, sliced per letter so it stays continuous across the
-   word: each letter paints the full-width gradient (--lw) shifted by its
-   own offset (--lx). */
-.hero-role-title .hero-letter {
-  background: var(--hero-gradient);
-  background-size: var(--lw, 6em) 100%;
-  background-position: calc(var(--lx, 0px) * -1) 0;
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* ---------- Middle: the stage ---------- */
+.hero-stage {
+  position: relative;
+  min-height: clamp(220px, 34vh, 520px);
+  pointer-events: none;
+}
+.hero-rings {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--text-primary);
+}
+.hero-ring { stroke-width: 0.35; opacity: 0.14; }
+.hero-ticks {
+  stroke-width: 2.4;
+  stroke-dasharray: 0.35 4.62;
+  opacity: 0.22;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: hero-ticks 140s linear infinite;
+}
+@keyframes hero-ticks { to { transform: rotate(360deg); } }
+
+/* Stand-in for the WebGL core (phones, reduced motion, no WebGL): a slow CSS
+   blob in the same place and size. Hidden once the real core is drawing. */
+.hero-blob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(60cqh, 48cqw);
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%;
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.28), transparent 26%),
+    radial-gradient(circle at 78% 70%, color-mix(in srgb, var(--c-blue) 70%, transparent), transparent 52%),
+    radial-gradient(circle at 22% 78%, color-mix(in srgb, var(--c-orange) 75%, transparent), transparent 50%),
+    radial-gradient(circle at 70% 18%, color-mix(in srgb, var(--c-amber) 55%, transparent), transparent 42%),
+    #0d0e12;
+  box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.55), 0 30px 80px -30px color-mix(in srgb, var(--c-orange) 45%, transparent);
+  animation: hero-blob 16s ease-in-out infinite alternate;
+}
+.hero-stage { container-type: size; }
+html.light-theme .hero-blob {
+  background:
+    radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.9), transparent 30%),
+    radial-gradient(circle at 78% 70%, color-mix(in srgb, var(--c-blue) 45%, transparent), transparent 55%),
+    radial-gradient(circle at 22% 78%, color-mix(in srgb, var(--c-orange) 50%, transparent), transparent 52%),
+    radial-gradient(circle at 70% 18%, color-mix(in srgb, var(--c-amber) 40%, transparent), transparent 45%),
+    #f4efe6;
+  box-shadow: inset 0 0 30px rgba(120, 95, 60, 0.12), 0 30px 70px -35px rgba(120, 95, 60, 0.45);
+}
+html.has-core .hero-blob { display: none; }
+@keyframes hero-blob {
+  0% { border-radius: 46% 54% 52% 48% / 52% 46% 54% 48%; rotate: 0deg; }
+  50% { border-radius: 54% 46% 44% 56% / 46% 56% 44% 54%; }
+  100% { border-radius: 48% 52% 56% 44% / 56% 48% 52% 44%; rotate: 40deg; }
+}
+
+/* ---------- Bottom: name | status | actions ---------- */
+.hero-bottom {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  column-gap: var(--col-gap);
+}
+
+/* The name, on one line at every width */
+.hero-name {
+  display: flex;
+  white-space: nowrap;
+  color: var(--text-primary);
+  /* sit the letters, not the line box, on the bottom edge */
+  margin-bottom: -0.12em;
+}
+.hero-name-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding: 0.04em 0 0.1em;
+  margin: -0.04em 0 -0.1em;
+}
+.hero-name-char { display: inline-block; will-change: transform; }
+
+.hero-meta {
+  justify-self: center;
+  display: grid;
+  gap: 0.3rem;
+  list-style: none;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.hero-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-primary);
+  font-weight: 520;
+}
+.hero-where { padding-left: calc(7px + 0.55rem); }
+.hero-status {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-teal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-teal) 22%, transparent);
+}
+
+.hero-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
+
+/* Laptops and tablets: the name keeps the floor, status and actions sit on the row above */
+@media (max-width: 1319px) {
+  .hero-bottom {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: 'meta actions' 'name name';
+    row-gap: clamp(1.5rem, 4vh, 2.5rem);
+  }
+  .hero-name { grid-area: name; }
+  .hero-meta { grid-area: meta; justify-self: start; }
+  .hero-actions { grid-area: actions; }
+}
+
+/* Phones: one column, the name still last */
+@media (max-width: 760px) {
+  .hero-bottom {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'meta' 'actions' 'name';
+    row-gap: 1.25rem;
+  }
+  .hero-actions { flex-wrap: wrap; justify-content: flex-start; }
+  .hero-actions .btn { flex: 1 1 auto; }
+  .hero-name { margin-top: 0.75rem; }
+}
+
+/* Very wide screens: the status sits on the centre line, under the core */
+@media (min-width: 1800px) {
+  .hero-bottom { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); }
+  .hero-actions { justify-self: end; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hero-letter { transition: none; transform: none; }
-}
-
-.hero-role-line {
-  max-width: 22ch;
-  margin-bottom: 2rem;
-  font-size: clamp(1.6rem, 2.9vw, 2.6rem);
-  font-weight: 650;
-  line-height: 1.15;
-  letter-spacing: -0.025em;
-  color: var(--text-primary);
-  text-wrap: balance;
-}
-
-.hero-badge-short { display: none; }
-
-@media (max-width: 959px) {
-  .hero-lower { flex-direction: column; align-items: flex-start; gap: 1.5rem; }
-}
-
-.hero-description-container {
-  margin-bottom: 2.25rem;
-  max-width: 580px;
-  position: relative;
-}
-
-.hero-description {
-  font-size: clamp(1rem, 1.3vw, 1.15rem);
-  color: var(--text-secondary);
-  line-height: 1.65;
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem;
-}
-
-.hero-visual {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-}
-
-
-
-/* Mobile Ambient Shield & Readability */
-@media (max-width: 768px) {
-  .hero-section {
-    min-height: 0;
-    padding-top: clamp(120px, 18vh, 168px);
-    padding-bottom: 2.5rem;
-  }
-
-  .hero-badge {
-    margin-bottom: 1.25rem;
-    background: var(--bg-card);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border-color: var(--border-subtle);
-  }
-
-  .hero-title {
-    font-size: clamp(2.6rem, 13vw, 3.6rem);
-    margin-bottom: 1rem;
-  }
-
-  .hero-role-line { font-size: clamp(1.3rem, 6vw, 1.6rem); margin-bottom: 1.25rem; }
-
-  .hero-badge-full { display: none; }
-  .hero-badge-short { display: inline; }
-
-
-  .hero-description-container {
-    background: var(--bg-card);
-    backdrop-filter: blur(24px);
-    -webkit-backdrop-filter: blur(24px);
-    border: 1px solid var(--border-light);
-    border-radius: var(--radius-lg);
-    padding: 1.15rem 1.25rem;
-    margin-bottom: 1.75rem;
-    box-shadow: var(--shadow-sm);
-  }
-
-  .hero-description {
-    color: var(--text-primary);
-    font-size: 0.95rem;
-    line-height: 1.6;
-  }
-
-  .hero-actions {
-    width: 100%;
-  }
-
-  .hero-actions .magnetic,
-  .hero-actions .btn {
-    width: 100%;
-  }
+  .hero.is-ready .hero-stop::before,
+  .hero.is-ready .hero-stop::after,
+  .hero-ticks,
+  .hero-blob { animation: none; }
 }

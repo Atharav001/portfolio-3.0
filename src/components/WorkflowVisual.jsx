@@ -72,7 +72,7 @@ export default function WorkflowVisual({ slug }) {
   if (slug === 'debiased-multimodal-pipeline') {
     return (
       <div ref={ref} className={`workflow-art workflow-claims${liveClass}`}>
-        <div className="workflow-art-header"><span>01 / CLAIM REVIEW PIPELINE</span><span>Illustrative data flow</span></div>
+        <div className="workflow-art-header"><span>Claim review pipeline</span><span>Illustrative</span></div>
         <div className="workflow-art-main">
           <CsvSheet label="claims.csv" columns={['claim_id', 'image_paths', 'claim_text']} rows={[["C-042", "4 photos", "Damage reported"], ["C-043", "2 photos", "Review needed"]]} />
           <Arrow step={1} />
@@ -91,7 +91,7 @@ export default function WorkflowVisual({ slug }) {
   if (slug === 'hybrid-multimodal-whatsapp-router') {
     return (
       <div ref={ref} className={`workflow-art workflow-router${liveClass}`}>
-        <div className="workflow-art-header"><span>02 / MESSAGE ROUTING PIPELINE</span><span>Illustrative data flow</span></div>
+        <div className="workflow-art-header"><span>Message routing pipeline</span><span>Illustrative</span></div>
         <div className="workflow-art-main">
           <div className="workflow-input-stack"><CsvSheet label="messages.csv" columns={['type', 'sender', 'content']} rows={[["text", "team", "Project update"], ["image", "business", "Weekly offer"], ["voice", "unknown", "Suspicious link"]]} /><span className="workflow-media-tags"><i>TEXT</i><i>OCR</i><i>ASR</i></span></div>
           <Arrow step={1} />
@@ -110,7 +110,7 @@ export default function WorkflowVisual({ slug }) {
 
   return (
     <div ref={ref} className={`workflow-art workflow-research${liveClass}`}>
-      <div className="workflow-art-header"><span>03 / AGENTIC DEEP RESEARCH</span><span>Illustrative process</span></div>
+      <div className="workflow-art-header"><span>Agentic deep research</span><span>Illustrative</span></div>
       <div className="workflow-art-main">
         <div className="workflow-paper-stack"><span className="workflow-paper-back" /><span className="workflow-paper-mid" /><div className="workflow-paper-front"><span>RESEARCH CORPUS</span><strong>374 papers</strong><i /><i /><i /><small>Collected from online sources</small></div></div>
         <Arrow step={1} />

@@ -1,173 +1,102 @@
-import React, { useCallback, useRef, useEffect } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
-import { ArrowDown, FileText } from 'lucide-react';
-import { useTextScramble } from '../hooks/useTextScramble';
+import React from 'react';
+import { motion } from 'framer-motion';
+import { ArrowDown, ArrowUpRight, MessageSquareText } from 'lucide-react';
 import ChatWidget from './ChatWidget';
-import Magnetic from './Magnetic';
-import RollText from './RollText';
+import { useIntroDone } from '../lib/intro';
 import './Hero.css';
 
 const RESUME_URL = '/Atharav Narang.pdf';
+const EASE = [0.16, 1, 0.3, 1];
+const NAME = 'Atharav Narang';
+
+/*
+ * Hero. The edges carry the words, the middle carries one object:
+ *   top           the statement; its full stop lands last and keeps pinging,
+ *                 a small "measurement" pulse
+ *   middle        the liquid core inside two faint measurement rings
+ *   bottom-left   the name, on one line
+ *   bottom-middle availability and location
+ *   bottom-right  the three actions
+ * Everything waits for the preloader, then rises out of line masks.
+ */
+const fade = (delay) => ({
+  hidden: { opacity: 0, y: 14 },
+  shown: { opacity: 1, y: 0, transition: { duration: 0.9, ease: EASE, delay } },
+});
 
 const Hero = () => {
-  const mouseX = useMotionValue(0);
-  const mouseY = useMotionValue(0);
-  const idleTimeoutRef = useRef(null);
-
-  const springX = useSpring(mouseX, { stiffness: 50, damping: 18, restDelta: 0.001 });
-  const springY = useSpring(mouseY, { stiffness: 50, damping: 18, restDelta: 0.001 });
-
-  // Only the status pill drifts with the pointer. Text the visitor is
-  // reading (name, role line, description) stays still.
-  const badgeX = useTransform(springX, [-0.5, 0.5], [-6, 6]);
-  const badgeY = useTransform(springY, [-0.5, 0.5], [-3, 3]);
-
-  const handleMouseMove = useCallback(
-    (e) => {
-      if (idleTimeoutRef.current) clearTimeout(idleTimeoutRef.current);
-      mouseX.set(e.clientX / window.innerWidth - 0.5);
-      mouseY.set(e.clientY / window.innerHeight - 0.5);
-      idleTimeoutRef.current = setTimeout(() => {
-        mouseX.set(0);
-        mouseY.set(0);
-      }, 1000);
-    },
-    [mouseX, mouseY]
-  );
-
-  useEffect(() => () => {
-    if (idleTimeoutRef.current) clearTimeout(idleTimeoutRef.current);
-  }, []);
-
-  // Name letters lift toward the cursor: each letter's lift falls off with
-  // its distance from the pointer. Letter centres are measured when the
-  // pointer enters the name area (letters are at rest then), so the effect
-  // never feeds back on itself. Desktop fine pointer only; off with reduced
-  // motion. The gradient on the surname is sliced per letter (--lx/--lw) so
-  // it stays continuous across the word.
-  const titleRef = useRef(null);
-  const centresRef = useRef([]);
-  const proximityFrame = useRef(0);
-  const measureLetters = useCallback(() => {
-    const title = titleRef.current;
-    if (!title) return;
-    const letters = [...title.querySelectorAll('.hero-letter')];
-    letters.forEach((l) => l.style.setProperty('--p', '0'));
-    centresRef.current = letters.map((l) => {
-      const r = l.getBoundingClientRect();
-      return { el: l, x: r.left + r.width / 2, y: r.top + r.height / 2 };
-    });
-    title.querySelectorAll('.hero-role-title').forEach((line) => {
-      const lw = line.getBoundingClientRect().width;
-      line.querySelectorAll('.hero-letter').forEach((l) => {
-        l.style.setProperty('--lw', `${lw}px`);
-        l.style.setProperty('--lx', `${l.offsetLeft}px`);
-      });
-    });
-  }, []);
-  const canProximity = useCallback(() => (
-    typeof window !== 'undefined'
-    && window.matchMedia('(hover: hover) and (pointer: fine)').matches
-    && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  ), []);
-  const onTitleEnter = useCallback(() => { if (canProximity()) measureLetters(); }, [canProximity, measureLetters]);
-  const onTitleMove = useCallback((e) => {
-    if (!canProximity()) return;
-    const { clientX, clientY } = e;
-    if (proximityFrame.current) return;
-    proximityFrame.current = requestAnimationFrame(() => {
-      proximityFrame.current = 0;
-      centresRef.current.forEach(({ el, x, y }) => {
-        const d = Math.hypot(clientX - x, clientY - y);
-        const p = Math.max(0, 1 - d / 190);
-        el.style.setProperty('--p', (p * p).toFixed(3));
-      });
-    });
-  }, [canProximity]);
-  const onTitleLeave = useCallback(() => {
-    centresRef.current.forEach(({ el }) => el.style.setProperty('--p', '0'));
-  }, []);
-  useEffect(() => {
-    const onResize = () => measureLetters();
-    // Measure once the scramble has resolved and fonts are ready, so the
-    // surname gradient is continuous from the start (not only after hover).
-    const settle = setTimeout(measureLetters, 1800);
-    document.fonts?.ready.then(() => setTimeout(measureLetters, 50));
-    window.addEventListener('resize', onResize);
-    return () => { clearTimeout(settle); window.removeEventListener('resize', onResize); cancelAnimationFrame(proximityFrame.current); };
-  }, [measureLetters]);
-
-  const scramble1 = useTextScramble('ATHARAV', { delay: 350, speed: 35, framesPerChar: 8 });
-  const scramble2 = useTextScramble('NARANG', { delay: 650, speed: 35, framesPerChar: 8 });
-
-  const containerVariants = {
-    hidden: { opacity: 0 },
-    visible: { opacity: 1, transition: { staggerChildren: 0.08, delayChildren: 0.15 } },
-  };
-
-  const itemVariants = {
-    hidden: { y: 24, opacity: 0 },
-    visible: { y: 0, opacity: 1, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } },
-  };
+  const ready = useIntroDone();
+  const openAssistant = () => window.dispatchEvent(new Event('assistant:open'));
 
   return (
-    <section className="hero-section" id="home" onMouseMove={handleMouseMove}>
-      <div className="hero-3d-scene">
-        <motion.div className="hero-grid" variants={containerVariants} initial="hidden" animate="visible">
-          <div className="hero-content">
-            <motion.div variants={itemVariants} style={{ x: badgeX, y: badgeY }} className="hero-badge">
-              <span className="status-dot" aria-hidden="true"></span>
-              <span className="hero-badge-full">Open to work · SWE / AI internships · remote or relocate</span>
-              <span className="hero-badge-short">Open to work · remote or relocate</span>
-            </motion.div>
-
-            <motion.h1
-              ref={titleRef}
-              variants={itemVariants}
-              className="hero-title"
-              aria-label="Atharav Narang"
-              onPointerEnter={onTitleEnter}
-              onPointerMove={onTitleMove}
-              onPointerLeave={onTitleLeave}
+    <section className={`hero${ready ? ' is-ready' : ''}`} id="home" aria-label="Introduction">
+      <motion.div className="hero-inner" initial="hidden" animate={ready ? 'shown' : 'hidden'}>
+        <div className="hero-top">
+          <span className="hero-line">
+            <motion.p
+              className="hero-statement t-title"
+              variants={{ hidden: { y: '110%' }, shown: { y: '0%', transition: { duration: 1.1, ease: EASE, delay: 0.35 } } }}
             >
-              <span className="hero-title-line" aria-hidden="true">
-                {[...scramble1].map((c, i) => <span key={i} className="hero-letter">{c}</span>)}
-              </span>
-              <span className="hero-title-line hero-role-title" aria-hidden="true">
-                {[...scramble2].map((c, i) => <span key={i} className="hero-letter">{c}</span>)}
-              </span>
-            </motion.h1>
-
-            <motion.p variants={itemVariants} className="hero-role-line">
-              I build AI systems — and measure whether they actually work.
+              I build AI systems and <span className="accent-word">measure</span> whether they actually work
+              <motion.span
+                className="hero-stop"
+                aria-hidden="true"
+                variants={{
+                  hidden: { y: '-1.1em', opacity: 0 },
+                  shown: { y: '0em', opacity: 1, transition: { type: 'spring', stiffness: 520, damping: 17, mass: 0.7, delay: 1.25 } },
+                }}
+              />
+              <span className="visually-hidden">.</span>
             </motion.p>
+          </span>
+        </div>
 
-            <div className="hero-lower">
-              <motion.div variants={itemVariants} className="hero-description-container">
-                <p className="hero-description">
-                  CS undergrad at Manipal Institute of Technology, Bengaluru. Retrieval pipelines,
-                  multimodal evaluation, Android and web apps — each shipped with its results and its limits.
-                </p>
-              </motion.div>
-
-              <motion.div variants={itemVariants} className="hero-actions">
-                <Magnetic>
-                  <a href="#projects" className="btn btn-primary">
-                    <RollText>See my work</RollText> <ArrowDown size={18} style={{ marginLeft: '8px' }} aria-hidden="true" />
-                  </a>
-                </Magnetic>
-                <Magnetic>
-                  <a href={RESUME_URL} className="btn btn-secondary" target="_blank" rel="noopener noreferrer">
-                    <FileText size={17} style={{ marginRight: '8px' }} aria-hidden="true" />
-                    <RollText>Resume (PDF)</RollText>
-                  </a>
-                </Magnetic>
-              </motion.div>
-            </div>
-
-          </div>
+        {/* Middle: the liquid core is drawn here by the background's WebGL
+            scene (see lib/heroCore.js); the rings and the CSS blob are the
+            parts that live in the page. */}
+        <motion.div className="hero-stage" aria-hidden="true" variants={fade(0.9)}>
+          <svg className="hero-rings" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid meet">
+            <circle r="80" className="hero-ring" />
+            <g className="hero-ticks"><circle r="95" /></g>
+          </svg>
+          <div className="hero-blob" />
         </motion.div>
-      </div>
+
+        <div className="hero-bottom">
+          <h1 className="hero-name t-display" aria-label={NAME}>
+            {[...NAME].map((ch, i) => (
+              <span className="hero-name-mask" key={i} aria-hidden="true">
+                <motion.span
+                  className="hero-name-char"
+                  variants={{
+                    hidden: { y: '105%' },
+                    shown: { y: '0%', transition: { duration: 1.2, ease: EASE, delay: 0.1 + i * 0.03 } },
+                  }}
+                >
+                  {ch === ' ' ? ' ' : ch}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
+
+          <motion.ul className="hero-meta t-small" aria-label="Status" variants={fade(0.6)}>
+            <li className="hero-tag"><i className="hero-status" aria-hidden="true" /> Open to SWE and AI internships</li>
+            <li className="hero-where">Bengaluru · remote or relocation</li>
+          </motion.ul>
+
+          <motion.div className="hero-actions" variants={fade(0.72)}>
+            <a href="#projects" className="btn btn-primary">
+              See my work <ArrowDown size={16} aria-hidden="true" />
+            </a>
+            <a href={RESUME_URL} className="btn btn-secondary" target="_blank" rel="noopener noreferrer">
+              Resume <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+            <button type="button" className="btn btn-secondary" onClick={openAssistant}>
+              <MessageSquareText size={16} aria-hidden="true" /> Ask AI
+            </button>
+          </motion.div>
+        </div>
+      </motion.div>
       <ChatWidget />
     </section>
   );
