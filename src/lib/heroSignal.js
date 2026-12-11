@@ -1,11 +1,19 @@
-import { makeStrands, strandPoint, smooth, REST, RING, TILT } from './signal';
+import { RING as CHOSEN } from '../rings/config';
+import { introShown } from './intro';
+import { forge } from '../rings/engine/forge';
+import { RINGS, ringNamed } from '../rings/engine/list';
+import { makeStrands, strandPoint, smooth, REST, RING as RING_SIZE, TILT } from './signal';
 
 /*
  * The hero's signal (see signal.js for the idea), drawn inside the tubes
  * cursor's own scene, so cursor and centrepiece share one renderer, one
  * material, one palette and one set of lights.
  *
- * The ring follows the pointer sideways; strands give way as it passes.
+ * The ring follows the pointer sideways; strands give way as it passes. Which
+ * ring it is comes from src/rings/config.js.
+ *
+ * While the loading screen is up the ring sits under its gauge, facing out and
+ * the same size; when the screen clears it swings into place.
  *
  * The tubes bundle only exports its setup function, so the three.js classes
  * are taken from objects it already made (a tube mesh, its geometry and
@@ -14,12 +22,13 @@ import { makeStrands, strandPoint, smooth, REST, RING, TILT } from './signal';
 const STRANDS = 20;
 const SEGMENTS = 120; // points along a strand
 const SIDES = 4; // points across it: only the half facing the camera is built
+const CAMERA_Z = 5; // the bundle puts the camera at z = 5
 const RANGE = [0.28, 0.76]; // how far the ring may travel, as shares of the width
 
 const LOOK = {
   // gain lifts the strands' colours to match the cursor, which is lit up close
-  dark: { metalness: 0.3, roughness: 0.42, gain: 1.05, ring: 0xff6b3d, ringGlow: 0x7a2c12, tick: 0x4a4845 },
-  light: { metalness: 0.1, roughness: 0.45, gain: 1, ring: 0xd9480f, ringGlow: 0x8f2f0a, tick: 0x8d867b },
+  dark: { metalness: 0.3, roughness: 0.42, gain: 1.05 },
+  light: { metalness: 0.1, roughness: 0.45, gain: 1 },
 };
 
 // Walk up a class chain to the first class whose prototype has `method`
@@ -32,41 +41,6 @@ function baseClass(Ctor, method) {
     C = parent;
   }
   return null;
-}
-
-// Ring of radius 1 in the xy plane, plus short radial ticks around it
-function ringShape() {
-  const pos = []; const nor = []; const idx = [];
-  const U = 96; const V = 8; const tube = 0.0085;
-  for (let i = 0; i <= U; i++) {
-    const a = (i / U) * Math.PI * 2;
-    for (let j = 0; j <= V; j++) {
-      const b = (j / V) * Math.PI * 2;
-      const r = 1 + tube * Math.cos(b);
-      pos.push(Math.cos(a) * r, Math.sin(a) * r, tube * Math.sin(b));
-      nor.push(Math.cos(a) * Math.cos(b), Math.sin(a) * Math.cos(b), Math.sin(b));
-      if (i < U && j < V) {
-        const p = i * (V + 1) + j; const q = p + V + 1;
-        idx.push(p, q, p + 1, q, q + 1, p + 1);
-      }
-    }
-  }
-  return { pos, nor, idx };
-}
-function tickShape() {
-  const pos = []; const nor = []; const idx = [];
-  const N = 72;
-  for (let i = 0; i < N; i++) {
-    const a = (i / N) * Math.PI * 2;
-    const cx = Math.cos(a); const sy = Math.sin(a);
-    const w = 0.006; const base = pos.length / 3;
-    for (const [r, side] of [[1.1, -w], [1.1, w], [1.16, w], [1.16, -w]]) {
-      pos.push(cx * r - sy * side, sy * r + cx * side, 0);
-      nor.push(0, 0, 1);
-    }
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  }
-  return { pos, nor, idx };
 }
 
 export function installHeroSignal(inst, initialTheme, initialColors) {
@@ -113,32 +87,51 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   tubes.add(mesh);
 
   // ---------- ring ----------
-  const build = ({ pos, nor, idx }, mat) => {
-    const g = new BufferGeometry();
-    g.setAttribute('position', new Attribute(new Float32Array(pos), 3));
-    g.setAttribute('normal', new Attribute(new Float32Array(nor), 3));
-    g.setIndex(idx);
-    const m = new Mesh(g, mat);
-    m.frustumCulled = false;
-    return m;
+  const Object3D = Object.getPrototypeOf(Mesh);
+  const kit = {
+    Mesh, Object3D, BufferGeometry, Attribute, Material,
+    // not exported either: borrowed from one of the bloom pass's buffers
+    Texture: inst.bloomPass?._renderTargetBright?.texture?.constructor,
   };
-  const ringMaterial = new Material({ metalness: 0.2, roughness: 0.45 });
-  const tickMaterial = new Material({ color: 0x000000, metalness: 0, roughness: 1, side: 2 });
-  const ring = build(ringShape(), ringMaterial);
-  const ticks = build(tickShape(), tickMaterial);
-  ring.add(ticks);
+  const ring = new Object3D();
   ring.visible = false;
   tubes.add(ring);
+  let hardware = null;
+  let design = null; // the loaded design function
+  let themeNow = initialTheme;
+  const RING = ringNamed(CHOSEN);
+  let wanted = null;
+  let gone = false;
+  const rebuild = () => {
+    if (hardware) { ring.remove(hardware.root); hardware.dispose(); hardware = null; }
+    if (!design) return;
+    hardware = forge(design, kit, themeNow);
+    ring.add(hardware.root);
+  };
+  const choose = async (name) => {
+    wanted = name;
+    const module = await RINGS[name].load();
+    if (gone || wanted !== name) return;
+    design = module.default;
+    rebuild();
+  };
+  let settled = false; // loaded, or failed, in which case it is simply not there
+  const ready = choose(RING).catch(() => {}).then(() => { settled = true; });
+  // local comparison tool
+  let closeSwitcher = null;
+  if (['localhost', '127.0.0.1'].includes(window.location.hostname) && new URLSearchParams(window.location.search).has('rings')) {
+    import('../rings/engine/switcher').then(({ ringSwitcher }) => { if (!gone) closeSwitcher = ringSwitcher(RING, choose); });
+  }
+  let lastX = null;
+  let speed = 0; // how fast the ring is being moved
 
   let look = LOOK.dark;
   let colors = initialColors;
   const setTheme = (theme) => {
     look = LOOK[theme === 'light' ? 'light' : 'dark'];
+    if (theme !== themeNow) { themeNow = theme; rebuild(); }
     material.metalness = look.metalness;
     material.roughness = look.roughness;
-    ringMaterial.color.set(look.ring);
-    ringMaterial.emissive.set(look.ringGlow);
-    tickMaterial.emissive.set(look.tick);
     paint();
   };
 
@@ -165,6 +158,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   const pointer = { x: 0, y: 0, on: false };
   const onMove = (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.on = true; };
   const onLeave = () => { pointer.on = false; };
+  window.addEventListener('blur', onLeave);
   window.addEventListener('pointermove', onMove, { passive: true });
   document.documentElement.addEventListener('mouseleave', onLeave);
 
@@ -180,9 +174,46 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   let drawn = 0; // entrance: how far along the strands have run (0..1)
   let ringX = null; // px
   let touch = 0; // 0..1, how much the strands give way to the pointer
-  let spin = 0;
 
-  const hide = () => { mesh.visible = false; ring.visible = false; };
+  // ---------- where the cursor rests when the pointer is away ----------
+  const lair = { x: 0, y: 0, w: 1, h: 1 }; // the tangle, in world units
+  const swimmer = { x: 0, y: 0, z: 0 };
+  let swum = 0;
+  // a slow, wide loop just behind the strands, which it leaves alone
+  const swim = (dt) => {
+    swum += dt * 0.85;
+    swimmer.x = lair.x + lair.w * 0.7 * Math.sin(swum);
+    swimmer.y = lair.y + lair.h * (0.5 * Math.cos(swum) + 0.14 * Math.sin(swum * 0.37));
+    swimmer.z = -0.3;
+    return swimmer;
+  };
+
+  // ---------- the ring's outline on screen ----------
+  // Found by projecting the two rims of a drum that encloses it
+  const cover = { x: 0, y: 0, a: 1, b: 1, depth: 0 };
+  const outline = () => {
+    const { x: X, y: Y } = ring.position; const S = ring.scale.x;
+    const c = Math.cos(ring.rotation.y); const d = Math.sin(ring.rotation.y);
+    let x0 = 1e9; let x1 = -1e9; let y0 = 1e9; let y1 = -1e9; let back = 0;
+    for (const lz of [0.26, -0.56]) {
+      for (let i = 0; i < 20; i++) {
+        const a = (i / 20) * Math.PI * 2; const lx = Math.cos(a) * 1.34; const ly = Math.sin(a) * 1.34;
+        const z = (lz * c - lx * d) * S; const k = CAMERA_Z / (CAMERA_Z - z);
+        const x = (X + (lx * c + lz * d) * S) * k; const y = (Y + ly * S) * k;
+        x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); back = Math.min(back, z);
+      }
+    }
+    cover.x = (x0 + x1) / 2; cover.y = (y0 + y1) / 2; cover.a = (x1 - x0) / 2; cover.b = (y1 - y0) / 2;
+    cover.depth = 0.12 - back;
+  };
+
+  // the entrance
+  let age = -1; // seconds since the page was revealed
+  let docked = false; // waited under the loading screen
+  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
+
+  const state = { visible: false, cover: null };
+  const hide = () => { mesh.visible = false; ring.visible = false; state.visible = false; state.cover = null; };
 
   const update = (frame) => {
     const dt = Math.min(frame?.delta || 0.016, 0.05);
@@ -195,7 +226,11 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     ring.visible = true;
 
     clock += dt;
-    if (document.documentElement.classList.contains('intro-done')) drawn = Math.min(1, drawn + dt / 1.9);
+    const revealed = document.documentElement.classList.contains('intro-done');
+    if (!revealed) docked = docked || (introShown && Boolean(hardware));
+    else if (settled) age = Math.max(0, age) + dt;
+    if (age > 0.5) drawn = Math.min(1, drawn + dt / 1.9);
+    state.visible = true;
 
     // px -> world, and band units -> world
     const perPx = wHeight / height;
@@ -213,6 +248,9 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     const px = toX(pointer.x) / half;
     const py = (-((pointer.y / height) - 0.5) * wHeight - cy) / half;
     const left = (-wWidth / 2) / half - 0.4;
+    // the tangle: from the window's edge to just short of the ring
+    const l = left + 0.75; const e = Math.max(l + 0.8, gx - 1.1);
+    lair.x = ((l + e) / 2) * half; lair.w = ((e - l) / 2) * half; lair.y = cy; lair.h = 0.62 * half;
     const right = (wWidth / 2) / half + 0.4;
     // the strands run in from the left
     const run = 1 - (1 - drawn) ** 2;
@@ -259,27 +297,52 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     const gs = tubes.scale.x || 1;
     mesh.scale.setScalar(1 / gs);
 
-    const open = smooth(0.2, 0.75, drawn); // the ring opens as the strands reach it
+    // The ring. Docked, it lies under the loading screen's gauge (see
+    // .loader-gauge), face on, the gauge's ticks on its lip; then it swings
+    // round into place.
+    const swing = age < 0 ? 0 : easeInOut(Math.min(1, age / (docked ? 1.7 : 1.3)));
     const lean = inside ? Math.max(-1, Math.min(1, py)) * 0.12 * touch : 0;
-    ring.position.set((gx * half) / gs, cy / gs, 0);
-    ring.scale.setScalar(Math.max(0.0001, (RING * half * (0.86 + 0.14 * open)) / gs));
-    ring.rotation.x = lean + 0.03 * Math.sin(clock * 0.5);
-    ring.rotation.y = -(TILT + 0.04 * Math.sin(clock * 0.37));
-    spin += dt * 0.08;
-    ticks.rotation.z = spin;
-    ring.visible = open > 0.01;
+    const size = RING_SIZE * half;
+    const gauge = Math.min(height * 0.5, width * 0.78, 460) * perPx;
+    const at = (a, b) => a + (b - a) * swing;
+    ring.position.set(at(docked ? 0 : gx * half, gx * half) / gs, at(docked ? 0 : cy, cy) / gs, 0);
+    ring.scale.setScalar(at(docked ? (gauge * 0.475) / 1.17 : size * 0.84, size) / gs);
+    ring.rotation.x = at(0, lean + 0.03 * Math.sin(clock * 0.5));
+    ring.rotation.y = at(docked ? 0 : -0.15, -(TILT + 0.04 * Math.sin(clock * 0.37)));
+    ring.visible = docked || age >= 0;
+    if (ring.visible) { outline(); state.cover = cover; } else state.cover = null;
+    if (lastX === null) lastX = gx;
+    speed += (Math.min(1.5, Math.abs(gx - lastX) / Math.max(dt, 0.001)) - speed) * Math.min(1, dt * 4);
+    lastX = gx;
+    const limit = (v) => Math.max(-1, Math.min(1, v));
+    hardware?.step(clock, dt, {
+      x: (inside ? limit(px - gx) * touch : 0) + gx * 0.5,
+      y: inside ? limit(py) * touch : 0,
+      near: touch,
+      speed,
+      age,
+    });
   };
 
   return {
     update,
+    ready,
+    swim,
+    get visible() { return state.visible; },
+    get cover() { return state.cover; },
     setTheme,
     setColors,
     dispose() {
       window.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('mouseleave', onLeave);
+      window.removeEventListener('blur', onLeave);
       tubes.remove(mesh);
       tubes.remove(ring);
-      [geometry, ring.geometry, ticks.geometry, material, ringMaterial, tickMaterial].forEach((x) => x.dispose());
+      gone = true;
+      closeSwitcher?.();
+      hardware?.dispose();
+      geometry.dispose();
+      material.dispose();
     },
   };
 }

@@ -67,27 +67,6 @@ html.light-theme .cosmic-background-wrapper::after { mix-blend-mode: multiply; o
 html:not(.light-theme) .cosmic-canvas { mix-blend-mode: screen; }
 html.light-theme .cosmic-canvas.ready { opacity: 1; }
 
-/* Away veil: dims the page while the pointer is outside the window and pools
-   light around the idling tubes (positions set from CosmicBackground.jsx). */
-.away-veil {
-  position: fixed;
-  inset: 0;
-  z-index: 9998;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.45s ease;
-  background:
-    radial-gradient(circle 340px at var(--gx, 50%) var(--gy, 50%), rgba(255, 140, 90, 0.08), rgba(91, 108, 255, 0.04) 45%, transparent 70%),
-    radial-gradient(circle 520px at var(--gx, 50%) var(--gy, 50%), transparent 25%, rgba(6, 7, 10, 0.42) 100%);
-}
-.away-veil.is-on { opacity: 1; transition: opacity 1.1s var(--ease-out) 0.15s; }
-html.light-theme .away-veil {
-  background:
-    radial-gradient(circle 340px at var(--gx, 50%) var(--gy, 50%), rgba(255, 150, 100, 0.1), transparent 70%),
-    radial-gradient(circle 520px at var(--gx, 50%) var(--gy, 50%), transparent 25%, rgba(60, 45, 25, 0.14) 100%);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .cosmic-background-wrapper::after { animation: none; }
-  .away-veil { display: none; }
 }
