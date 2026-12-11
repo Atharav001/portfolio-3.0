@@ -174,21 +174,17 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   let drawn = 0; // entrance: how far along the strands have run (0..1)
   let ringX = null; // px
   let touch = 0; // 0..1, how much the strands give way to the pointer
-  let stir = 0; // 0..1, how much they answer the cursor living among them
 
-  // ---------- the cursor, when it comes to live in the strands ----------
-  const guest = { x: 0, y: 0, power: 0 }; // world; power 0..1
-  const visit = (head, power) => { guest.x = head.x; guest.y = head.y; guest.power = power; };
+  // ---------- where the cursor rests when the pointer is away ----------
   const lair = { x: 0, y: 0, w: 1, h: 1 }; // the tangle, in world units
   const swimmer = { x: 0, y: 0, z: 0 };
   let swum = 0;
-  // where it is now: a wandering path with darts and lulls, over and under
-  // the strands
+  // a slow, wide loop just behind the strands, which it leaves alone
   const swim = (dt) => {
-    swum += dt * (1.35 + 2.1 * Math.max(0, Math.sin(clock * 0.9) * Math.sin(clock * 2.3 + 1)) + 0.35 * Math.sin(clock * 1.7));
-    swimmer.x = lair.x + lair.w * (0.6 * Math.sin(swum * 0.83) + 0.4 * Math.sin(swum * 1.97 + 1.3));
-    swimmer.y = lair.y + lair.h * (0.58 * Math.sin(swum * 1.41 + 0.5) + 0.42 * Math.sin(swum * 3.1));
-    swimmer.z = 0.24 * Math.sin(swum * 2.4);
+    swum += dt * 0.85;
+    swimmer.x = lair.x + lair.w * 0.7 * Math.sin(swum);
+    swimmer.y = lair.y + lair.h * (0.5 * Math.cos(swum) + 0.14 * Math.sin(swum * 0.37));
+    swimmer.z = -0.3;
     return swimmer;
   };
 
@@ -251,8 +247,6 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     const gx = toX(ringX) / half;
     const px = toX(pointer.x) / half;
     const py = (-((pointer.y / height) - 0.5) * wHeight - cy) / half;
-    const hx = guest.x / half; const hy = (guest.y - cy) / half;
-    stir += (guest.power - stir) * Math.min(1, dt * 3);
     const left = (-wWidth / 2) / half - 0.4;
     // the tangle: from the window's edge to just short of the ring
     const l = left + 0.75; const e = Math.max(l + 0.8, gx - 1.1);
@@ -274,14 +268,6 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
         const ox = p[0] - px; const oy = p[1] - py;
         const d2 = ox * ox + oy * oy;
         if (touch > 0.01 && d2 < 0.5) p[1] += (oy / (Math.abs(oy) + 0.1)) * 0.2 * touch * Math.exp(-d2 * 11);
-        // and stir around the cursor when it is in among them
-        if (stir > 0.01) {
-          const ax = p[0] - hx; const ay = p[1] - hy; const a2 = ax * ax + ay * ay;
-          if (a2 < 2) {
-            p[1] += stir * ((ay / (Math.abs(ay) + 0.08)) * 0.13 * Math.exp(-a2 * 14)
-              + 0.07 * Math.sin(Math.sqrt(a2) * 12 - clock * 11) * Math.exp(-a2 * 2.6));
-          }
-        }
         spine[i * 3] = p[0] * half;
         spine[i * 3 + 1] = cy + p[1] * half;
         spine[i * 3 + 2] = p[2] * half;
@@ -342,7 +328,6 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     update,
     ready,
     swim,
-    visit,
     get visible() { return state.visible; },
     get cover() { return state.cover; },
     setTheme,
