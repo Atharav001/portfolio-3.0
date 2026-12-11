@@ -12,4 +12,4 @@
  * (npm run dev). Only the chosen ring is downloaded by visitors.
  * Each design is one file in src/lib/rings/.
  */
-export const RING = 'reactor';
+export const RING = 'turbine';

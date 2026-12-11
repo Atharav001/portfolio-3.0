@@ -7,34 +7,57 @@ import { bag } from './shapes';
  *   x, y   the pointer from the ring's centre, about -1..1
  *   near   0..1, whether the pointer is in the hero
  *   speed  how fast the ring is being moved
+ *   age    seconds since the ring was revealed; negative until then
  *
  * The kit supplies the three.js classes (see heroSignal.js).
  */
 
 // A small photo studio, drawn once per theme. Reflections of it are what make
-// the metal read as metal.
+// the metal read as metal: big soft boxes for the sweep of light across a
+// curve, thin strips for the crisp line along an edge.
 function studio(dark) {
   const c = document.createElement('canvas');
-  c.width = 512; c.height = 256;
+  c.width = 1024; c.height = 512;
   const g = c.getContext('2d');
-  const base = g.createLinearGradient(0, 0, 0, 256);
+  const base = g.createLinearGradient(0, 0, 0, 512);
   // dark: a black room with bright lamps. light: a bright room with soft greys
-  (dark ? ['#3a3d48', '#15161b', '#08080a'] : ['#f3f0ea', '#b9b5ae', '#6f6a64'])
-    .forEach((col, i) => base.addColorStop(i / 2, col));
-  g.fillStyle = base; g.fillRect(0, 0, 512, 256);
+  (dark ? ['#34373f', '#121317', '#060607'] : ['#f3f0ea', '#b9b5ae', '#6f6a64'])
+    .forEach((col, k) => base.addColorStop(k / 2, col));
+  g.fillStyle = base; g.fillRect(0, 0, 1024, 512);
   const lamp = (x, y, w, h, col, blur) => { g.filter = `blur(${blur}px)`; g.fillStyle = col; g.fillRect(x, y, w, h); };
   if (!dark) { // flags: something dark to reflect, or bright metal has no edges
-    lamp(300, 104, 150, 44, '#2a2826', 18);
-    lamp(20, 150, 130, 30, '#4a4642', 18);
+    lamp(600, 208, 300, 88, '#2a2826', 30);
+    lamp(40, 300, 260, 60, '#4a4642', 30);
   }
-  lamp(40, 24, 120, 46, '#ffffff', 10); // key
-  lamp(230, 10, 170, 22, '#f4f1ff', 8); // overhead strip
-  lamp(420, 70, 26, 120, dark ? '#ffb58a' : '#ffe2cf', 12); // warm side
-  lamp(0, 110, 22, 110, dark ? '#b4bfe6' : '#e6e9f5', 12); // cool side
-  lamp(180, 118, 150, 10, '#ffffff', 6); // horizon line
-  lamp(260, 205, 150, 22, dark ? '#ff8a52' : '#e8b79a', 16); // warm bounce from below
+  lamp(70, 44, 250, 96, '#ffffff', 14); // key soft box
+  lamp(96, 160, 200, 10, dark ? '#9aa0ad' : '#ffffff', 5); // and its lower edge
+  lamp(450, 18, 350, 44, '#f6f4ff', 10); // overhead strip
+  lamp(560, 92, 190, 5, '#ffffff', 2); // a thin tube below it, for sharp edges
+  lamp(846, 140, 44, 240, dark ? '#ffb58a' : '#ffe2cf', 16); // warm side
+  lamp(918, 120, 7, 260, '#ffffff', 2); // with a hard strip beside it
+  lamp(0, 220, 40, 220, dark ? '#b4bfe6' : '#e6e9f5', 18); // cool side
+  lamp(350, 236, 310, 16, '#ffffff', 8); // horizon line
+  lamp(520, 410, 300, 44, dark ? '#ff8a52' : '#e8b79a', 26); // warm bounce from below
   return c;
 }
+
+// The finish a lathe leaves: fine rings of slightly rougher and smoother metal
+function turned() {
+  const c = document.createElement('canvas');
+  c.width = 4; c.height = 256;
+  const g = c.getContext('2d');
+  let seed = 5; let y = 0;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  while (y < 256) {
+    const h = 1 + Math.floor(rnd() * 3);
+    const v = 168 + Math.floor(rnd() * 87);
+    g.fillStyle = `rgb(${v},${v},${v})`;
+    g.fillRect(0, y, 4, h);
+    y += h;
+  }
+  return c;
+}
+const TURNED = new Set(['steel', 'graphite', 'blade', 'copper', 'brass']);
 
 // Each metal, per theme: [colour, metalness, roughness, reflection].
 // Colours are kept dark and reflections strong, so metal takes its shine from
@@ -77,13 +100,23 @@ export function forge(design, kit, theme) {
     env.colorSpace = 'srgb';
     env.needsUpdate = true;
   }
+  let finish = null;
+  if (Texture) {
+    finish = keep(new Texture(turned()));
+    finish.wrapS = 1000; finish.wrapT = 1000; // RepeatWrapping
+    finish.anisotropy = 8;
+    finish.needsUpdate = true;
+  }
   const M = {};
   Object.entries(METALS[dark ? 'dark' : 'light']).forEach(([name, [color, metalness, roughness, reflect]]) => {
-    M[name] = keep(new Material({ color, metalness, roughness, ...(env ? { envMap: env, envMapIntensity: reflect } : {}) }));
+    M[name] = keep(new Material({ color, metalness, roughness, ...(env ? { envMap: env, envMapIntensity: reflect } : {}), ...(finish && TURNED.has(name) ? { roughnessMap: finish } : {}) }));
   });
   Object.entries(LIGHTS).forEach(([name, colors]) => {
     M[name] = keep(new Material({ color: 0x000000, emissive: colors[dark ? 0 : 1], roughness: 1, metalness: 0 }));
   });
+
+  // the smear of something spinning too fast to see; designs set its opacity
+  M.haze = keep(new Material({ color: dark ? 0x6a6c72 : 0xb9babd, metalness: 0.6, roughness: 0.5, transparent: true, opacity: 0, depthWrite: false, side: 2, ...(env ? { envMap: env, envMapIntensity: dark ? 3 : 1.6 } : {}) }));
 
   const root = new Object3D();
   const group = (parent = root) => { const o = new Object3D(); parent.add(o); return o; };
@@ -91,6 +124,13 @@ export function forge(design, kit, theme) {
     const g = keep(new BufferGeometry());
     g.setAttribute('position', new Attribute(new Float32Array(b.pos), 3));
     g.setAttribute('normal', new Attribute(new Float32Array(b.nor), 3));
+    // texture runs along the radius and the depth, so it turns into rings
+    const n = b.pos.length / 3; const uv = new Float32Array(n * 2);
+    for (let k = 0; k < n; k++) {
+      const x = b.pos[k * 3]; const y = b.pos[k * 3 + 1]; const z = b.pos[k * 3 + 2];
+      uv[k * 2] = Math.atan2(y, x); uv[k * 2 + 1] = Math.hypot(x, y) + z;
+    }
+    g.setAttribute('uv', new Attribute(uv, 2));
     g.setIndex(b.idx);
     return g;
   };
