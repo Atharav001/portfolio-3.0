@@ -4,10 +4,10 @@ import { smooth } from './signal';
  * The tubes cursor: where its head goes, frame by frame.
  *
  *  - Pointer on the page: the tubes follow it.
- *  - Pointer gone, hero's signal on screen: they slip in among the tangled
- *    strands and live there, darting about (signal.swim), and the strands
- *    answer.
+ *  - Pointer gone, hero's signal on screen: they slip in behind the tangled
+ *    strands and drift there quietly (signal.swim).
  *  - Pointer gone, anywhere else on the page: they draw a slow infinity.
+ *  - Pointer back: they run to it.
  *
  * Near the hero's ring the tubes drop back and pass behind it, so they never
  * cut through solid metal. They stay exactly under the pointer as seen on
@@ -15,7 +15,7 @@ import { smooth } from './signal';
  */
 const CAMERA_Z = 5; // the bundle puts the camera at z = 5
 const LOOP_SECONDS = 2.6; // one infinity
-const LEAVE_SECONDS = 1.1; // from where the pointer left to the new path
+const LEAVE_SECONDS = 1.5; // from where the pointer left to the new path
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
 
@@ -49,7 +49,6 @@ function passBehind(tubes, cover) {
 export function installCursor(inst) {
   const { three, tubes } = inst;
   const baseLerp = tubes.options.lerp;
-  const baseNoise = tubes.options.noise;
 
   const pointer = { x: 0, y: 0, on: false };
   let leftAt = performance.now(); // when the pointer left (or the page opened)
@@ -65,6 +64,7 @@ export function installCursor(inst) {
   const from = { x: 0, y: 0, z: 0 };
   const path = { x: 0, y: 0, z: 0 };
   let was = true; // pointer on, last frame
+  let chase = 0; // seconds spent running back to the pointer
   let angle = Math.PI / 2;
   let swimming = 0; // 0 = infinity, 1 = in the strands
   let loose = 0; // 0 = following the pointer, 1 = on its own
@@ -78,12 +78,14 @@ export function installCursor(inst) {
     if (pointer.on) {
       const x = (pointer.x / width - 0.5) * wWidth;
       const y = -(pointer.y / height - 0.5) * wHeight;
-      // sweep back to the pointer rather than jump, then stay locked to it
+      // Coming back, run to the pointer rather than jump: a soft start that
+      // only gets quicker, so even a moving pointer is soon caught.
       const gap = Math.hypot(x - head.x, y - head.y, head.z);
-      const catching = loose > 0.02 && gap > 0.04;
-      const k = catching ? Math.min(1, dt * 14) : 1;
+      const running = loose > 0 && gap > 0.04;
+      chase = running ? chase + dt : 0;
+      const k = running ? Math.min(1, dt * (3 + 26 * chase)) : 1;
       head.x += (x - head.x) * k; head.y += (y - head.y) * k; head.z += (0 - head.z) * k;
-      if (!catching) loose = 0;
+      loose = running ? Math.max(0.001, loose - dt * 1.6) : 0;
       was = true;
     } else {
       if (was) { Object.assign(from, head); was = false; }
@@ -109,11 +111,9 @@ export function installCursor(inst) {
       head.y = from.y + (path.y - from.y) * e;
       head.z = from.z + (path.z - from.z) * e;
     }
-    signal?.visit(head, pointer.on ? 0 : loose * swimming);
 
     // on its own the tail trails longer, long enough to draw the figure
     tubes.options.lerp = baseLerp + (0.5 - baseLerp) * loose;
-    tubes.options.noise = baseNoise + 0.02 * loose;
     tubes.target.set(head.x, head.y, head.z);
     tubes.update(frame);
   };

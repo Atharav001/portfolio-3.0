@@ -23,7 +23,7 @@ The personal portfolio of Atharav Narang, a computer science student at Manipal 
 ## Interaction details
 
 - **Tubes cursor**: `tubes1` from *threejs-components* (vendored). It follows the pointer more tightly than the library default. On the dark theme it renders as softly lit ribbons with a faint bloom; on the light theme it renders without bloom as satin ribbons in deeper colours. Click empty space to cycle palettes.
-- **When the pointer leaves**: with the hero on screen, the tubes slip in among the tangled strands and dart about, and the strands stir around them; elsewhere on the page they draw a slow infinity (`src/lib/cursor.js`). Near the ring they pass behind it rather than through it.
+- **When the pointer leaves**: with the hero on screen, the tubes slip in behind the tangled strands and drift there quietly; elsewhere on the page they draw a slow infinity; when the pointer returns they run back to it (`src/lib/cursor.js`). Near the ring they pass behind it rather than through it.
 - **Motion layer**: Lenis smooth scrolling, masked line and word reveals, a progressive blur-up reveal on project images, and a circular View Transitions theme switch. Hovers stay calm: colour changes and a short arrow nudge, nothing that jumps.
 - **Themes**: *Ink* (blue-black, warm white type) and *Paper* (warm oat, near-black type), both with faint warm and cool colour fields and film grain. Four accents (orange, periwinkle, amber, teal) are spread across the projects and sections, so no single tint dominates.
 - **Type**: exactly four sizes (small, body, title, display), each step at least 1.2× the one below. Set in Geist, with Geist Mono for figures.
