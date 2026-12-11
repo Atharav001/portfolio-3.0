@@ -33,6 +33,8 @@ export default function lens({ group, set }) {
       for (let i = 0; i < 6; i++) bolt(b, 1.006, (i / 6) * TAU + 0.26, 0.1, 0.015, 0.01);
       // window frame, and the engraving along the smooth band
       for (const z of [-0.214, -0.126]) turn(b, box(1.114, 1.132, z, z + 0.006, 0.002), WINDOW[0] - 0.02, WINDOW[1] + 0.02, 14);
+    },
+    mark: (b) => {
       for (let k = 0; k < 13; k++) turn(b, box(1.126, 1.13, -0.2, k % 3 ? -0.175 : -0.15, 0.001), WINDOW[0] + 0.03 + k * 0.034, WINDOW[0] + 0.036 + k * 0.034, 1);
       around(b, 90, 0.07, box(1.116, 1.12, -0.208, -0.19, 0.001), { steps: 1 });
     },
@@ -46,23 +48,25 @@ export default function lens({ group, set }) {
   });
   set(bezel, {
     steel: (b) => cast(b, [[0.945, 0.1], [1.135, 0.1], [1.15, 0.112], [1.15, 0.15], [1.143, 0.161], [1.11, 0.171], [1.05, 0.1825], [0.99, 0.193], [0.962, 0.197], [0.945, 0.188]]),
-    black: (b) => {
+    mark: (b) => {
       around(b, 180, 0.12, mark(1.09, 1.112), { steps: 1 });
       around(b, 36, 0.045, mark(1.062, 1.112), { steps: 1 });
       around(b, 12, 0.024, mark(1.012, 1.112), { steps: 1 });
       around(b, 36, 0.06, mark(0.978, 0.988), { steps: 1 }); // inner scale, dots
       turn(b, mark(1.118, 1.1215));
       turn(b, mark(1.0, 1.0025));
-      around(b, 72, 0.5, box(1.146, 1.158, 0.114, 0.151, 0.003), { steps: 1 });
     },
+    black: (b) => around(b, 72, 0.5, box(1.146, 1.158, 0.114, 0.151, 0.003), { steps: 1 }),
     ember: (b) => around(b, 4, 0.012, mark(1.0, 1.112, 0.005), { steps: 1 }),
   });
   set(aperture, {
     graphite: (b) => turn(b, box(0.917, 0.942, 0.12, 0.185, 0.006)),
-    steel: (b) => around(b, 96, 0.4, box(0.921, 0.938, 0.184, 0.189, 0.001), { steps: 1 }),
+    bright: (b) => around(b, 96, 0.4, box(0.921, 0.938, 0.184, 0.189, 0.001), { steps: 1 }),
   });
   return (t, dt, { x }) => {
     bezel.rotation.z = x * 2.4 + Math.sin(t * 0.25) * 0.12;
     aperture.rotation.z = -bezel.rotation.z * 1.6;
   };
 }
+
+lens.finish = 'stealth';
