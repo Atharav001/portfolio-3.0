@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { makeStrands, strandPoint, smooth, REST, RING, TILT } from '../lib/signal';
 import { isIntroDone, sceneKind, onScene } from '../lib/intro';
+import { palette as colorsOf } from '../lib/palettes';
 
 /*
  * The hero's signal on a 2D canvas, for where the WebGL scene is off (phones,
@@ -32,7 +33,7 @@ export default function HeroSignal() {
 
     const palette = () => {
       const css = getComputedStyle(document.documentElement);
-      const stops = ['--c-orange', '--c-blue', '--c-amber'].map((v) => hex(css.getPropertyValue(v)));
+      const stops = colorsOf(0, document.documentElement.dataset.theme).tubes.map(hex);
       accent = css.getPropertyValue('--accent').trim();
       colors = strands.map((s) => {
         const at = s.mix * 2; const i = Math.min(1, Math.floor(at)); const f = at - i;
