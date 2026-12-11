@@ -23,7 +23,7 @@ const SIZE = 0.3; // core radius as a share of the stage height
 const DETAIL = 4; // icosphere subdivisions (2 562 vertices: smooth at this size, cheap to move)
 
 const LOOK = {
-  dark: { color: 0x3a3a46, metalness: 0.7, roughness: 0.28, rim: 0x35314a, light: 0xfff2e8, lightIntensity: 14 },
+  dark: { color: 0x3a3a46, metalness: 0.7, roughness: 0.28, rim: 0x35314a, light: 0xfff2e8, lightIntensity: 9 },
   light: { color: 0xe2dbcf, metalness: 0.12, roughness: 0.36, rim: 0xcbc2b3, light: 0xffffff, lightIntensity: 6 },
 };
 

@@ -4,7 +4,6 @@ import { MotionConfig, useReducedMotion } from 'framer-motion';
 import { Analytics } from '@vercel/analytics/react';
 import './index.css';
 
-import Preloader from './components/Preloader';
 import Navbar from './components/Navbar';
 import Hero from './components/Hero';
 import About from './components/About';
@@ -35,7 +34,7 @@ function App() {
       anchors: true,
     });
     window.__lenis = lenis;
-    // hold the page still under the preloader
+    // hold the page still under the loading screen
     if (!isIntroDone()) lenis.stop();
     const offIntro = onIntroDone(() => lenis.start());
 
@@ -66,7 +65,6 @@ function App() {
   return (
     <MotionConfig reducedMotion="user">
       <a href="#main-content" className="skip-link">Skip to main content</a>
-      <Preloader />
       <CosmicBackground theme={theme} />
       <Navbar onThemeChange={setTheme} />
 

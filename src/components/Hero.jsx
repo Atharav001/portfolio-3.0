@@ -2,7 +2,7 @@ import React from 'react';
 import { motion } from 'framer-motion';
 import { ArrowDown, ArrowUpRight, MessageSquareText } from 'lucide-react';
 import ChatWidget from './ChatWidget';
-import { useIntroDone } from '../lib/intro';
+import { introShown, useIntroDone } from '../lib/intro';
 import './Hero.css';
 
 const RESUME_URL = '/Atharav Narang.pdf';
@@ -17,7 +17,7 @@ const NAME = 'Atharav Narang';
  *   bottom-left   the name, on one line
  *   bottom-middle availability and location
  *   bottom-right  the three actions
- * Everything waits for the preloader, then rises out of line masks.
+ * Everything waits for the loading screen, then rises out of line masks.
  */
 const fade = (delay) => ({
   hidden: { opacity: 0, y: 14 },
@@ -54,7 +54,7 @@ const Hero = () => {
         {/* Middle: the liquid core is drawn here by the background's WebGL
             scene (see lib/heroCore.js); the rings and the CSS blob are the
             parts that live in the page. */}
-        <motion.div className="hero-stage" aria-hidden="true" variants={fade(0.9)}>
+        <motion.div className="hero-stage" aria-hidden="true" variants={fade(introShown ? 0.1 : 0.9)}>
           <svg className="hero-rings" viewBox="-100 -100 200 200" preserveAspectRatio="xMidYMid meet">
             <circle r="80" className="hero-ring" />
             <g className="hero-ticks"><circle r="95" /></g>
@@ -69,7 +69,8 @@ const Hero = () => {
                 <motion.span
                   className="hero-name-char"
                   variants={{
-                    hidden: { y: '105%' },
+                    // after the loading screen the name is already in place
+                    hidden: { y: introShown ? '0%' : '105%' },
                     shown: { y: '0%', transition: { duration: 1.2, ease: EASE, delay: 0.1 + i * 0.03 } },
                   }}
                 >
