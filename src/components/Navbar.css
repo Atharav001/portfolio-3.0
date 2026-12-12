@@ -175,27 +175,56 @@ html.has-liquid-glass .site-header.is-scrolled::before {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  padding: calc(var(--header-h) + 2.5rem) var(--gutter) 2rem;
+  padding: calc(var(--header-h) + 2rem) var(--gutter) max(2rem, env(safe-area-inset-bottom));
   background: var(--bg-primary);
 }
-.site-menu-links { display: grid; gap: 0.35rem; }
-.site-menu-mask { display: block; overflow: hidden; padding-bottom: 0.1em; }
+.site-menu-links { display: grid; }
+.site-menu-mask { display: block; overflow: hidden; }
+/* each item is a full-width row with a hairline under it, numbered at the far end */
 .site-menu-link {
-  display: inline-block;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.55rem 0 0.6rem;
+  border-bottom: 1px solid var(--border-light);
+  font-size: clamp(2.1rem, 9.5vw, 3.25rem);
   color: var(--text-secondary);
+  transition: color 0.25s ease;
+}
+.site-menu-index {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  letter-spacing: 0;
   transition: color 0.25s ease;
 }
 .site-menu-link.is-active,
 .site-menu-link:hover { color: var(--text-primary); }
+.site-menu-link.is-active .site-menu-index { color: var(--accent); }
 .site-menu-foot {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem 1.5rem;
-  padding-top: 1.5rem;
+  justify-content: space-between;
+  gap: 0.9rem 1.5rem;
+  padding-top: 1.25rem;
   border-top: 1px solid var(--border-light);
 }
 .site-menu-foot a { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--text-secondary); }
 .site-menu-foot a:hover { color: var(--text-primary); }
+.site-menu-status {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  color: var(--text-primary);
+}
+.site-menu-status i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--c-teal);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--c-teal) 22%, transparent);
+}
 
 @media (max-width: 820px) {
   .site-nav { display: none; }

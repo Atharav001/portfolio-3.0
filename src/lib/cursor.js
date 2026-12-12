@@ -57,6 +57,10 @@ export function installCursor(inst) {
   window.addEventListener('pointermove', onMove, { passive: true });
   document.documentElement.addEventListener('mouseleave', onLeave);
   window.addEventListener('blur', onLeave);
+  // on a touch screen there is no hovering: a finger lifting is the pointer leaving
+  const onLift = (e) => { if (e.pointerType !== 'mouse') onLeave(); };
+  window.addEventListener('pointerup', onLift, { passive: true });
+  window.addEventListener('pointercancel', onLift, { passive: true });
 
   passBehind(tubes, () => inst.signal?.cover ?? null);
 
@@ -122,5 +126,7 @@ export function installCursor(inst) {
     window.removeEventListener('pointermove', onMove);
     document.documentElement.removeEventListener('mouseleave', onLeave);
     window.removeEventListener('blur', onLeave);
+    window.removeEventListener('pointerup', onLift);
+    window.removeEventListener('pointercancel', onLift);
   };
 }
