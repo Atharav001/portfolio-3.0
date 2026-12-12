@@ -3,6 +3,7 @@ import { installCursor } from '../lib/cursor';
 import { installHeroSignal } from '../lib/heroSignal';
 import { markScene } from '../lib/intro';
 import { palette } from '../lib/palettes';
+import { fitResolution } from '../lib/quality';
 import './CosmicBackground.css';
 
 // Per-theme rendering: softly lit ribbons on ink, satin ribbons on paper.
@@ -108,6 +109,10 @@ export default function CosmicBackground({ theme = 'dark' }) {
           inst.three.renderer.samples = window.matchMedia('(pointer: coarse)').matches ? 2 : 4;
           inst.stopCursor = installCursor(inst);
           hasSignal = attachSignal(inst, themeRef.current, activePalette.tubes);
+          // the screen's own resolution, lowered if the device can't keep up
+          const pace = fitResolution(inst.three);
+          const draw = inst.three.onBeforeRender;
+          inst.three.onBeforeRender = (frame) => { draw(frame); pace(frame.delta); };
           applyLook(inst, themeRef.current);
           setIsWebGLReady(true);
           if (hasSignal) inst.signal.ready.then(() => markScene('webgl'));
