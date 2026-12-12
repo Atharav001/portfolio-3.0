@@ -13,7 +13,10 @@ import { makeStrands, strandPoint, smooth, REST, RING as RING_SIZE, TILT } from 
  * ring it is comes from src/rings/config.js.
  *
  * While the loading screen is up the ring sits under its gauge, facing out and
- * the same size; when the screen clears it swings into place.
+ * the same size. When the screen clears it assembles there: a wireframe
+ * hologram extrudes into depth and its layers lock together, a band of light
+ * scans along it, metal forms red-hot behind the scan and cools. Then it
+ * swings into place.
  *
  * The tubes bundle only exports its setup function, so the three.js classes
  * are taken from objects it already made (a tube mesh, its geometry and
@@ -214,6 +217,10 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   // the entrance
   let age = -1; // seconds since the page was revealed
   let docked = false; // waited under the loading screen
+  let built = 0; // 0 = a flat glowing ring, 1 = the finished machine
+  let building = false;
+  const dock = { x: 0, y: 0, r: 0 }; // the loading screen's gauge, in px
+  const BUILD_SECONDS = 1.7;
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
 
   const state = { visible: false, cover: null };
@@ -234,6 +241,15 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     if (!revealed) docked = docked || (introShown && Boolean(hardware));
     else if (settled) age = Math.max(0, age) + dt;
     if (age > 0.5) drawn = Math.min(1, drawn + dt / 1.9);
+    // Measure the gauge itself rather than assume where it is: on phones the
+    // browser's bars make the screen's height a moving target.
+    const gaugeEl = document.querySelector('#loader .loader-gauge');
+    if (gaugeEl) {
+      const g = gaugeEl.getBoundingClientRect();
+      dock.x = g.left + g.width / 2; dock.y = g.top + g.height / 2; dock.r = g.width * 0.475; // the tick ring
+    }
+    building = building || revealed || Boolean(document.querySelector('#loader.is-morph'));
+    if (building && hardware) built = Math.min(1, built + dt / BUILD_SECONDS);
     state.visible = true;
 
     // px -> world, and band units -> world
@@ -307,10 +323,13 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     const swing = age < 0 ? 0 : easeInOut(Math.min(1, age / (docked ? 1.7 : 1.3)));
     const lean = inside ? Math.max(-1, Math.min(1, py)) * 0.12 * touch : 0;
     const size = RING_SIZE * half;
-    const gauge = Math.min(height * 0.5, width * 0.78, 460) * perPx;
     const at = (a, b) => a + (b - a) * swing;
-    ring.position.set(at(docked ? 0 : gx * half, gx * half) / gs, at(docked ? 0 : cy, cy) / gs, 0);
-    ring.scale.setScalar(at(docked ? (gauge * 0.475) / 1.17 : size * 0.84, size) / gs);
+    const dx = ((dock.x / width) - 0.5) * wWidth; const dy = -((dock.y / height) - 0.5) * wHeight;
+    const S = at(docked ? (dock.r * perPx) / 1.17 : size * 0.84, size) / gs; // the gauge's ticks on the lip
+    // it extrudes from flat
+    const depth = 0.025 + 0.975 * (1 - (1 - smooth(0.04, 0.72, built)) ** 3);
+    ring.position.set(at(docked ? dx : gx * half, gx * half) / gs, at(docked ? dy : cy, cy) / gs, 0);
+    ring.scale.set(S, S, S * depth);
     ring.rotation.x = at(0, lean + 0.03 * Math.sin(clock * 0.5));
     ring.rotation.y = at(docked ? 0 : -0.15, -(TILT + 0.04 * Math.sin(clock * 0.37)));
     ring.visible = docked || age >= 0;
@@ -319,6 +338,9 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     speed += (Math.min(1.5, Math.abs(gx - lastX) / Math.max(dt, 0.001)) - speed) * Math.min(1, dt * 4);
     lastX = gx;
     const limit = (v) => Math.max(-1, Math.min(1, v));
+    // its layers come apart along the axis and turn, then lock together
+    const parts = hardware?.root.children ?? [];
+    parts.forEach((p) => { p.rotation.z -= p.userData.turn ?? 0; p.position.z -= p.userData.lift ?? 0; });
     hardware?.step(clock, dt, {
       x: (inside ? limit(px - gx) * touch : 0) + gx * 0.5,
       y: inside ? limit(py) * touch : 0,
@@ -326,6 +348,15 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
       speed,
       age,
     });
+    parts.forEach((p, i) => {
+      const order = parts.length > 1 ? i / (parts.length - 1) : 0;
+      const t = Math.min(1, Math.max(0, (built - 0.12 - order * 0.3) / 0.5));
+      const lock = t === 1 ? 1 : 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; // overshoots a touch, like a part seating
+      p.userData.turn = (1 - lock) * (i % 2 ? -1.15 : 1.15);
+      p.userData.lift = (1 - lock) * 0.55 * (order - 0.35);
+      p.rotation.z += p.userData.turn; p.position.z += p.userData.lift;
+    });
+    hardware?.assemble(built);
   };
 
   return {
