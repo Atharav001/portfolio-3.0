@@ -262,6 +262,18 @@ export function forge(design, kit, theme) {
   // glows first. A ring of light sweeps outward across it, and each part
   // appears as the sweep reaches it, warm, then cools. Everything has been
   // drawn once under the loading screen, so nothing compiles mid-animation.
+  // Showing and hiding a part never touches its lights. The renderer builds
+  // every shader for one exact set of lights, so a light coming or going
+  // recompiles the whole scene: a long freeze, mid-animation.
+  const lit = new WeakMap();
+  const show = (o, on) => {
+    if (o.isLight) return;
+    if (!lit.has(o)) { let found = false; o.traverse((x) => { if (x.isLight) found = true; }); lit.set(o, found); }
+    if (!lit.get(o)) { o.visible = on; return; }
+    o.visible = true;
+    o.children.forEach((c) => show(c, on));
+  };
+
   const parts = [...root.children].map((group) => {
     let sum = 0; let n = 0; // how far out the part sits, on average
     group.traverse((o) => {
@@ -303,18 +315,20 @@ export function forge(design, kit, theme) {
   const assemble = (b) => {
     const glow = b > 0 ? ease(0, 0.14, b) * (1 - ease(0.62, 0.9, b)) : 0;
     holoLight.opacity = (dark ? 0.95 : 0.85) * glow;
-    blueprint.visible = glow > 0.005;
+    // before the build, drawn at zero opacity so their shaders are ready: a
+    // first draw compiles them, which would freeze the opening of the build
+    blueprint.visible = b === 0 || glow > 0.005;
     const s = ease(0.2, 0.62, b);
     const reach = 0.5 + 0.95 * s; // the sweep's radius
     scan.scale.set(reach, reach, 1);
     scan.position.z = 0.26;
     scanLight.opacity = Math.sin(Math.PI * s) * (dark ? 0.9 : 0.75);
-    scan.visible = s > 0 && s < 1;
+    scan.visible = b === 0 || (s > 0 && s < 1);
     // each part appears as the sweep passes it
-    parts.forEach((p) => { p.group.visible = b === 0 || reach >= p.r; });
+    parts.forEach((p) => show(p.group, b === 0 || reach >= p.r));
     energize(b > 0 ? 0.3 * ease(0.26, 0.34, b) * (1 - ease(0.42, 0.82, b)) : 0); // warm as it forms, then cooling
   };
   assemble(0);
 
-  return { root, step, assemble, dispose() { trash.forEach((x) => x.dispose()); } };
+  return { root, step, assemble, show, dispose() { trash.forEach((x) => x.dispose()); } };
 }
