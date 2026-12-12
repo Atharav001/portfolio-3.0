@@ -263,7 +263,8 @@ const Navbar = ({ onThemeChange }) => {
                     exit={{ y: '105%', transition: { duration: 0.3, ease: [0.7, 0, 0.84, 0] } }}
                     transition={{ duration: 0.7, ease: EASE, delay: 0.18 + i * 0.05 }}
                   >
-                    {label}
+                    <span>{label}</span>
+                    <span className="site-menu-index t-small" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
                   </motion.a>
                 </span>
               ))}
@@ -274,6 +275,7 @@ const Navbar = ({ onThemeChange }) => {
               animate={{ opacity: 1, transition: { delay: 0.45, duration: 0.5 } }}
               exit={{ opacity: 0, transition: { duration: 0.15 } }}
             >
+              <p className="site-menu-status"><i aria-hidden="true" /> Open to SWE and AI internships · Bengaluru</p>
               {SOCIAL.map((s) => (
                 <a key={s.label} href={s.href} target="_blank" rel="noopener noreferrer">
                   {s.label} <ArrowUpRight size={14} aria-hidden="true" />

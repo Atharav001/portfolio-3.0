@@ -61,11 +61,12 @@ export default function CosmicBackground({ theme = 'dark' }) {
 
   // Initialize tubes effect once on mount
   useEffect(() => {
-    // Static backdrop for reduced motion, touch/small screens, Data Saver, and
-    // low-memory devices (the WebGL chunk is ~190 KB gzipped plus GPU work).
+    // Static backdrop only for reduced motion, Data Saver and low-memory
+    // devices. Phones and tablets get the 3D scene too: the WebGL chunk is
+    // ~190 KB gzipped plus GPU work, which modern phones handle fine.
     const conn = navigator.connection;
     const lowEnd = Boolean(conn?.saveData) || (typeof navigator.deviceMemory === 'number' && navigator.deviceMemory <= 2);
-    const useStaticBackground = lowEnd || window.matchMedia('(prefers-reduced-motion: reduce), (max-width: 768px), (pointer: coarse)').matches;
+    const useStaticBackground = lowEnd || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (useStaticBackground) { markScene('static'); return; }
 
     let isCancelled = false;
@@ -75,6 +76,12 @@ export default function CosmicBackground({ theme = 'dark' }) {
       let hasSignal = false;
 
       try {
+        // Touch screens draw with WebGL2. WebGPU is still patchy on phones (on
+        // some it runs but shows nothing), and the engine falls back to WebGL2
+        // by itself when it can't find WebGPU.
+        if (window.matchMedia('(pointer: coarse)').matches && 'gpu' in navigator) {
+          try { Object.defineProperty(navigator, 'gpu', { value: undefined, configurable: true }); } catch { /* keep WebGPU */ }
+        }
         const module = await import('../vendor/tubes/tubes1.js');
         const initTubes = module.default || module.initTubes;
 
@@ -97,7 +104,8 @@ export default function CosmicBackground({ theme = 'dark' }) {
           inst.bloomRender = inst.three.render;
           // Smooth edges: the bundle turns antialiasing off, which is fine for
           // blurred tubes but leaves the ring's fine detail jagged.
-          inst.three.renderer.samples = 4;
+          // (half the samples on touch screens, which are already sharp and need the battery)
+          inst.three.renderer.samples = window.matchMedia('(pointer: coarse)').matches ? 2 : 4;
           inst.stopCursor = installCursor(inst);
           hasSignal = attachSignal(inst, themeRef.current, activePalette.tubes);
           applyLook(inst, themeRef.current);
