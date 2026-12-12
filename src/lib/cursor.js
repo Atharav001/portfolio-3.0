@@ -19,29 +19,81 @@ const LEAVE_SECONDS = 1.5; // from where the pointer left to the new path
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
 
-// Keeps the tubes behind the ring. Their points are the library's own state,
-// so each is moved only while the tube's surface is built, then put back.
-function passBehind(tubes, cover) {
+// Builds each tube's surface straight from its points, every frame.
+//
+// The library rebuilds each tube by fitting a spline through the points and
+// sampling it twice per ring of vertices, about a third of the page's whole
+// main-thread time. The points are already where the vertices go, so the
+// frames are worked out from them directly (parallel transport) and the rings
+// use a precomputed circle. Same surface, a fraction of the work.
+//
+// It also keeps the tubes behind the hero's ring: near the ring's outline a
+// point is pushed back in depth and scaled so it stays at the same place on
+// screen, so the tubes never cut through solid metal.
+function fastTubes(tubes, cover) {
   tubes.tubes.forEach((tube) => {
     const { geometry, points } = tube;
-    const build = geometry.update.bind(geometry);
-    const saved = new Float32Array(points.length * 3);
+    const { tubularSegments: n, radius: R, radialSegments: m } = geometry.parameters ?? {};
+    const posAttr = geometry.getAttribute('position');
+    const norAttr = geometry.getAttribute('normal');
+    // anything unexpected: leave the library's own builder in place
+    if (!n || !m || !posAttr || !norAttr || points.length !== n + 1 || posAttr.count !== (n + 1) * (m + 1)) return;
+    const P = posAttr.array; const N = norAttr.array;
+    const cos = new Float32Array(m + 1); const sin = new Float32Array(m + 1);
+    for (let j = 0; j <= m; j++) { const a = (j / m) * Math.PI * 2; sin[j] = Math.sin(a); cos[j] = -Math.cos(a); }
+    const taper = new Float32Array(n + 1); // thin at both ends, as the library draws it
+    for (let i = 0; i <= n; i++) taper[i] = Math.sin((i / n) * Math.PI) * R;
+    const S = new Float32Array((n + 1) * 3); // the spine, after the ring's push-back
+
     geometry.update = () => {
       const c = cover();
-      if (!c) { build(); return; }
       const gs = tubes.scale.x || 1;
-      points.forEach((p, i) => {
-        saved[i * 3] = p.x; saved[i * 3 + 1] = p.y; saved[i * 3 + 2] = p.z;
-        // 1 over the ring's outline, 0 well clear of it
-        const q = Math.hypot((p.x * gs - c.x) / c.a, (p.y * gs - c.y) / c.b);
-        const under = 1 - smooth(1.04, 1.75, q);
-        if (under <= 0) return;
-        const z = p.z * gs - under * c.depth;
-        const keep = (CAMERA_Z - z) / (CAMERA_Z - p.z * gs); // same place on screen
-        p.set(p.x * keep, p.y * keep, z / gs);
-      });
-      build();
-      points.forEach((p, i) => p.set(saved[i * 3], saved[i * 3 + 1], saved[i * 3 + 2]));
+      for (let i = 0; i <= n; i++) {
+        const p = points[i]; let { x, y, z } = p;
+        if (c) {
+          // 1 over the ring's outline, 0 well clear of it
+          const q = Math.hypot((x * gs - c.x) / c.a, (y * gs - c.y) / c.b);
+          const under = 1 - smooth(1.04, 1.75, q);
+          if (under > 0) {
+            const zz = z * gs - under * c.depth;
+            const keep = (CAMERA_Z - zz) / (CAMERA_Z - z * gs); // same place on screen
+            x *= keep; y *= keep; z = zz / gs;
+          }
+        }
+        S[i * 3] = x; S[i * 3 + 1] = y; S[i * 3 + 2] = z;
+      }
+      let tx = 0; let ty = 0; let tz = 1; // tangent
+      let nx = 0; let ny = 0; let nz = 0; let framed = false; // normal
+      let k = 0;
+      for (let i = 0; i <= n; i++) {
+        const a = Math.max(0, i - 1) * 3; const b = Math.min(n, i + 1) * 3;
+        const dx = S[b] - S[a]; const dy = S[b + 1] - S[a + 1]; const dz = S[b + 2] - S[a + 2];
+        const len = Math.hypot(dx, dy, dz);
+        if (len > 1e-9) { tx = dx / len; ty = dy / len; tz = dz / len; }
+        // carry the normal along, keeping it square to the tangent
+        const d = nx * tx + ny * ty + nz * tz;
+        nx -= d * tx; ny -= d * ty; nz -= d * tz;
+        let nl = Math.hypot(nx, ny, nz);
+        if (!framed || nl < 1e-6) {
+          // start (or restart) from the axis the tangent leans on least
+          const ax = Math.abs(tx); const ay = Math.abs(ty); const az = Math.abs(tz);
+          const ux = ax <= ay && ax <= az ? 1 : 0; const uy = !ux && ay <= az ? 1 : 0; const uz = !ux && !uy ? 1 : 0;
+          const e = ux * tx + uy * ty + uz * tz;
+          nx = ux - e * tx; ny = uy - e * ty; nz = uz - e * tz;
+          nl = Math.hypot(nx, ny, nz); framed = true;
+        }
+        nx /= nl; ny /= nl; nz /= nl;
+        const bx = ty * nz - tz * ny; const by = tz * nx - tx * nz; const bz = tx * ny - ty * nx;
+        const r = taper[i]; const px = S[i * 3]; const py = S[i * 3 + 1]; const pz = S[i * 3 + 2];
+        for (let j = 0; j <= m; j++) {
+          const cx = cos[j] * nx + sin[j] * bx; const cy = cos[j] * ny + sin[j] * by; const cz = cos[j] * nz + sin[j] * bz;
+          P[k] = px + r * cx; P[k + 1] = py + r * cy; P[k + 2] = pz + r * cz;
+          N[k] = cx; N[k + 1] = cy; N[k + 2] = cz;
+          k += 3;
+        }
+      }
+      posAttr.needsUpdate = true;
+      norAttr.needsUpdate = true;
     };
   });
 }
@@ -62,7 +114,7 @@ export function installCursor(inst) {
   window.addEventListener('pointerup', onLift, { passive: true });
   window.addEventListener('pointercancel', onLift, { passive: true });
 
-  passBehind(tubes, () => inst.signal?.cover ?? null);
+  fastTubes(tubes, () => inst.signal?.cover ?? null);
 
   const head = { x: 0, y: 0, z: 0 }; // world
   const from = { x: 0, y: 0, z: 0 };
