@@ -160,6 +160,9 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   const onMove = (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.on = true; };
   const onLeave = () => { pointer.on = false; };
   window.addEventListener('blur', onLeave);
+  const onLift = (e) => { if (e.pointerType !== 'mouse') onLeave(); };
+  window.addEventListener('pointerup', onLift, { passive: true });
+  window.addEventListener('pointercancel', onLift, { passive: true });
   window.addEventListener('pointermove', onMove, { passive: true });
   document.documentElement.addEventListener('mouseleave', onLeave);
 
@@ -337,6 +340,8 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
       window.removeEventListener('pointermove', onMove);
       document.documentElement.removeEventListener('mouseleave', onLeave);
       window.removeEventListener('blur', onLeave);
+      window.removeEventListener('pointerup', onLift);
+      window.removeEventListener('pointercancel', onLift);
       tubes.remove(mesh);
       tubes.remove(ring);
       gone = true;
