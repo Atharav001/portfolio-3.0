@@ -93,5 +93,5 @@ html.is-loading body { overflow: hidden; }
    The WebGL ring waits under the loading screen, facing out and the same
    size as the gauge: the backdrop clears, and the drawn ring gives way to
    the metal one. */
-.loader.is-morph .loader-bg { transition: opacity 0.6s var(--ease-out); }
-.loader.is-morph .loader-dial { transition: opacity 0.55s var(--ease-out) 0.3s; }
+.loader.is-morph .loader-bg { transition: opacity 0.55s var(--ease-out) 0.1s; }
+.loader.is-morph .loader-dial { transition: opacity 0.4s var(--ease-out) 0.12s; }
