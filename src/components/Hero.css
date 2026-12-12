@@ -138,8 +138,9 @@
   .hero-actions { grid-area: actions; }
 }
 
-/* Phones: everything on the first screen. One column, the name still last,
-   the three actions on one row, and the ring takes whatever height is left */
+/* Phones: everything on the first screen, in order of importance: the name,
+   then a quieter status line, then the three actions on one row where a thumb
+   reaches. The ring takes whatever height is left. */
 @media (max-width: 760px) {
   .hero {
     min-height: 100svh;
@@ -150,13 +151,14 @@
   .hero-stage { min-height: 150px; }
   .hero-bottom {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-areas: 'meta' 'actions' 'name';
+    grid-template-areas: 'name' 'meta' 'actions';
     row-gap: 0.95rem;
   }
-  .hero-meta { gap: 0.15rem; }
+  .hero-meta { gap: 0.1rem; color: var(--text-muted); }
+  .hero-tag { color: var(--text-secondary); font-weight: 450; }
   .hero-actions { flex-wrap: nowrap; gap: 0.4rem; }
   .hero-actions .btn { flex: 1 1 auto; min-height: 44px; padding: 0 0.8rem; gap: 0.35rem; }
-  .hero-name { margin-top: 0.15rem; }
+  .hero-name { margin: 0; font-size: clamp(2.75rem, 12.2vw, 3.4rem); }
 }
 @media (max-width: 380px) {
   .hero-actions .btn { padding: 0 0.55rem; font-size: 0.8125rem; }
