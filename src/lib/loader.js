@@ -44,10 +44,11 @@ async function leave(el) {
 
   const to = gaugeTarget();
   if (to && sceneKind() === 'webgl') {
+    // the drawn ring gives way to the 3D one, which assembles in place...
     el.classList.add('is-leaving', 'is-morph');
-    await after(560);
-    markIntroDone(); // the ring swings away, and the hero comes in
-    await after(800);
+    await after(1750);
+    markIntroDone(); // ...then swings away as the hero comes in
+    await after(400);
     el.remove();
     return;
   }
