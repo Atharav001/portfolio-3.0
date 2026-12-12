@@ -1,4 +1,4 @@
-import { bag } from './shapes';
+import { bag, rod, round, turn } from './shapes';
 
 /*
  * Turns a ring design into meshes: the materials, the studio they reflect,
@@ -249,5 +249,72 @@ export function forge(design, kit, theme) {
   };
 
   const step = design({ root, group, set, solid, geometry, place, glow, lamp, halo, shine, M, dark });
-  return { root, step, dispose() { trash.forEach((x) => x.dispose()); } };
+
+  // Heat: the whole machine glowing as it forms (k from 1, white-hot, to 0)
+  const Color = M.steel.color.constructor;
+  const heat = new Color(dark ? 0xff7a45 : 0xf26a2e);
+  const metals = Object.keys(METALS.dark).map((name) => M[name]).filter(Boolean);
+  const cold = metals.map((m) => m.emissive.clone());
+  const energize = (k) => metals.forEach((m, i) => { m.emissive.copy(cold[i]).lerp(heat, k); });
+
+  // ---------- the assembly: a blueprint hologram, a scan, then metal ----------
+  // A sparse schematic of the machine (rings at each depth, spokes, struts)
+  // glows first. A ring of light sweeps outward across it, and each part
+  // appears as the sweep reaches it, warm, then cools. Everything has been
+  // drawn once under the loading screen, so nothing compiles mid-animation.
+  const parts = [...root.children].map((group) => {
+    let sum = 0; let n = 0; // how far out the part sits, on average
+    group.traverse((o) => {
+      const p = o.isMesh && o.geometry.getAttribute('position');
+      if (p) for (let k = 0; k < p.count; k += 7) { sum += Math.hypot(p.getX(k), p.getY(k)); n += 1; }
+    });
+    return { group, r: n ? sum / n : 1 };
+  });
+  const HOLO = dark ? 0x6cc6ff : 0x2f7cff;
+  const holoLight = keep(new Material({ color: 0x000000, emissive: HOLO, roughness: 1, metalness: 0, transparent: true, opacity: 0, depthWrite: false, blending: dark ? 2 : 1 }));
+  const plan = bag();
+  const Z = [0.22, 0.02, -0.22, -0.46];
+  Z.forEach((z, k) => [0.72, 0.9, 1.08, 1.26].forEach((r, n) => { if ((k + n) % 2 === 0 || n === 0 || n === 3) turn(plan, round(r, 0.0045, z, 4), 0, Math.PI * 2, 96); }));
+  for (let k = 0; k < 24; k++) { // spokes on the face
+    const a = (k / 24) * Math.PI * 2; const c = Math.cos(a); const s = Math.sin(a);
+    rod(plan, [c * 0.72, s * 0.72, 0.22], [c * 1.26, s * 1.26, 0.22], 0.0035, 3);
+  }
+  for (let k = 0; k < 12; k++) { // struts along the body
+    const a = ((k + 0.5) / 12) * Math.PI * 2; const c = Math.cos(a); const s = Math.sin(a);
+    rod(plan, [c * 1.26, s * 1.26, 0.22], [c * 1.26, s * 1.26, -0.46], 0.0035, 3);
+    rod(plan, [c * 0.72, s * 0.72, 0.22], [c * 0.72, s * 0.72, -0.46], 0.003, 3);
+  }
+  const blueprint = place(root, geometry(plan), holoLight);
+  blueprint.renderOrder = 2;
+  // the sweep: a ring of light that grows outward across the face
+  const band = bag(); band.uv = [];
+  for (let k = 0; k <= 120; k++) {
+    const a = (k / 120) * Math.PI * 2; const c = Math.cos(a); const s = Math.sin(a);
+    band.pos.push(c * 0.9, s * 0.9, 0, c * 1.1, s * 1.1, 0); band.nor.push(0, 0, 1, 0, 0, 1); band.uv.push(0.5, 0, 0.5, 1);
+    if (k) { const m = k * 2; band.idx.push(m - 2, m - 1, m, m, m - 1, m + 1); }
+  }
+  if (!falloff && Texture) { falloff = keep(new Texture(feather())); falloff.needsUpdate = true; }
+  const scanLight = keep(new Material({ color: 0x000000, emissive: HOLO, roughness: 1, metalness: 0, alphaMap: falloff, transparent: true, opacity: 0, depthWrite: false, side: 2, blending: dark ? 2 : 1 }));
+  const scan = place(root, geometry(band), scanLight);
+  scan.renderOrder = 3;
+  const ease = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  // b: 0 = not started (the finished machine, hidden under the loading
+  // screen), then the build, to 1 = done
+  const assemble = (b) => {
+    const glow = b > 0 ? ease(0, 0.14, b) * (1 - ease(0.62, 0.9, b)) : 0;
+    holoLight.opacity = (dark ? 0.95 : 0.85) * glow;
+    blueprint.visible = glow > 0.005;
+    const s = ease(0.2, 0.62, b);
+    const reach = 0.5 + 0.95 * s; // the sweep's radius
+    scan.scale.set(reach, reach, 1);
+    scan.position.z = 0.26;
+    scanLight.opacity = Math.sin(Math.PI * s) * (dark ? 0.9 : 0.75);
+    scan.visible = s > 0 && s < 1;
+    // each part appears as the sweep passes it
+    parts.forEach((p) => { p.group.visible = b === 0 || reach >= p.r; });
+    energize(b > 0 ? 0.3 * ease(0.26, 0.34, b) * (1 - ease(0.42, 0.82, b)) : 0); // warm as it forms, then cooling
+  };
+  assemble(0);
+
+  return { root, step, assemble, dispose() { trash.forEach((x) => x.dispose()); } };
 }
