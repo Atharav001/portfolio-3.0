@@ -106,10 +106,17 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   const RING = ringNamed(CHOSEN);
   let wanted = null;
   let gone = false;
+  // One machine per theme, built the first time that theme is shown and then
+  // kept: switching theme swaps them, rather than rebuilding (and recompiling)
+  // the ring on every switch.
+  const forged = new Map();
+  const scrap = () => { forged.forEach((h) => h.dispose()); forged.clear(); };
   const rebuild = () => {
-    if (hardware) { ring.remove(hardware.root); hardware.dispose(); hardware = null; }
+    if (hardware) ring.remove(hardware.root);
+    hardware = null;
     if (!design) return;
-    hardware = forge(design, kit, themeNow);
+    if (!forged.has(themeNow)) forged.set(themeNow, forge(design, kit, themeNow));
+    hardware = forged.get(themeNow);
     ring.add(hardware.root);
   };
   const choose = async (name) => {
@@ -117,10 +124,20 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     const module = await RINGS[name].load();
     if (gone || wanted !== name) return;
     design = module.default;
+    scrap();
     rebuild();
   };
+  // Warm-up: a part's first draw compiles its shaders, tens of milliseconds
+  // each. Under the loading screen the parts come in one per frame, so that
+  // cost is spread out rather than one long freeze, and the page is only
+  // called ready once every part has been drawn.
+  let warmed = 0;
+  let onWarm = null;
+  const warm = new Promise((resolve) => { onWarm = resolve; });
   let settled = false; // loaded, or failed, in which case it is simply not there
-  const ready = choose(RING).catch(() => {}).then(() => { settled = true; });
+  const ready = choose(RING).catch(() => {})
+    .then(() => (hardware ? Promise.race([warm, new Promise((r) => { setTimeout(r, 2500); })]) : null))
+    .then(() => { settled = true; });
   // local comparison tool
   let closeSwitcher = null;
   if (['localhost', '127.0.0.1'].includes(window.location.hostname) && new URLSearchParams(window.location.search).has('rings')) {
@@ -221,11 +238,16 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   let building = false;
   let buildStart = null;
   const dock = { x: 0, y: 0, r: 0 }; // the loading screen's gauge, in px
+  let loader = document.getElementById('loader');
+  let gauge = null;
   const BUILD_SECONDS = 1.7;
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
 
   const state = { visible: false, cover: null };
-  const hide = () => { mesh.visible = false; ring.visible = false; state.visible = false; state.cover = null; };
+  const hide = () => {
+    mesh.visible = false; ring.visible = false; state.visible = false; state.cover = null;
+    if (hardware) onWarm(); // not on screen: nothing to warm up now
+  };
 
   const update = (frame) => {
     const dt = Math.min(frame?.delta || 0.016, 0.05);
@@ -244,13 +266,20 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     else if (settled && (!docked || built >= 1)) age = Math.max(0, age) + dt;
     if (age > 0.5) drawn = Math.min(1, drawn + dt / 1.9);
     // Measure the gauge itself rather than assume where it is: on phones the
-    // browser's bars make the screen's height a moving target.
-    const gaugeEl = document.querySelector('#loader .loader-gauge');
-    if (gaugeEl) {
-      const g = gaugeEl.getBoundingClientRect();
-      dock.x = g.left + g.width / 2; dock.y = g.top + g.height / 2; dock.r = g.width * 0.475; // the tick ring
+    // browser's bars make the screen's height a moving target. (Only while the
+    // loading screen is up: after that there is nothing to look for.)
+    if (loader) {
+      if (!loader.isConnected) loader = null;
+      else {
+        gauge = gauge ?? loader.querySelector('.loader-gauge');
+        if (gauge) {
+          const g = gauge.getBoundingClientRect();
+          dock.x = g.left + g.width / 2; dock.y = g.top + g.height / 2; dock.r = g.width * 0.475; // the tick ring
+        }
+        building = building || loader.classList.contains('is-morph');
+      }
     }
-    building = building || revealed || Boolean(document.querySelector('#loader.is-morph'));
+    building = building || revealed;
     // timed by the clock, not by frames, so a slow phone keeps step with the
     // loading screen's own timer instead of falling behind it
     if (building && hardware && buildStart === null) buildStart = performance.now();
@@ -362,6 +391,11 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
       p.rotation.z += p.userData.turn; p.position.z += p.userData.lift;
     });
     hardware?.assemble(built);
+    if (hardware && !building) {
+      if (warmed > parts.length) onWarm();
+      parts.forEach((part, i) => { if (i >= warmed) hardware.show(part, false); });
+      warmed += 1;
+    } else if (building) onWarm();
   };
 
   return {
@@ -382,7 +416,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
       tubes.remove(ring);
       gone = true;
       closeSwitcher?.();
-      hardware?.dispose();
+      scrap();
       geometry.dispose();
       material.dispose();
     },
