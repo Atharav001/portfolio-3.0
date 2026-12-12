@@ -219,6 +219,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   let docked = false; // waited under the loading screen
   let built = 0; // 0 = a flat glowing ring, 1 = the finished machine
   let building = false;
+  let buildStart = null;
   const dock = { x: 0, y: 0, r: 0 }; // the loading screen's gauge, in px
   const BUILD_SECONDS = 1.7;
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
@@ -239,7 +240,8 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     clock += dt;
     const revealed = document.documentElement.classList.contains('intro-done');
     if (!revealed) docked = docked || (introShown && Boolean(hardware));
-    else if (settled) age = Math.max(0, age) + dt;
+    // the swing waits until the machine has finished assembling
+    else if (settled && (!docked || built >= 1)) age = Math.max(0, age) + dt;
     if (age > 0.5) drawn = Math.min(1, drawn + dt / 1.9);
     // Measure the gauge itself rather than assume where it is: on phones the
     // browser's bars make the screen's height a moving target.
@@ -249,7 +251,10 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
       dock.x = g.left + g.width / 2; dock.y = g.top + g.height / 2; dock.r = g.width * 0.475; // the tick ring
     }
     building = building || revealed || Boolean(document.querySelector('#loader.is-morph'));
-    if (building && hardware) built = Math.min(1, built + dt / BUILD_SECONDS);
+    // timed by the clock, not by frames, so a slow phone keeps step with the
+    // loading screen's own timer instead of falling behind it
+    if (building && hardware && buildStart === null) buildStart = performance.now();
+    if (buildStart !== null) built = Math.min(1, (performance.now() - buildStart) / (BUILD_SECONDS * 1000));
     state.visible = true;
 
     // px -> world, and band units -> world
