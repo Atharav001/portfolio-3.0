@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { animate, useReducedMotion } from 'framer-motion';
+import CourtVisual from './CourtVisual';
 import './WorkflowVisual.css';
 
 /*
@@ -65,9 +66,32 @@ const CsvSheet = ({ label, columns, rows, tone = '' }) => (
   </div>
 );
 
-export default function WorkflowVisual({ slug }) {
+export default function WorkflowVisual({ slug, sport }) {
   const [ref, live] = useLive();
   const liveClass = live ? ' is-live' : '';
+
+  if (sport) {
+    const tennis = sport === 'tennis';
+    return (
+      <div ref={ref} className={`workflow-art workflow-sports${liveClass}`}>
+        <div className="workflow-art-header"><span>{tennis ? 'Rally tracking' : 'Possession tracking'}</span><span>Illustrative</span></div>
+        <div className="workflow-art-main">
+          <CourtVisual tennis={tennis} />
+          <Arrow step={1} />
+          <div className="workflow-stages">
+            {(tennis ? [['Detect', 'Player and ball boxes'], ['Project', 'Mini court positions'], ['Review', 'Candidate hits']]
+              : [['Track', 'YOLO + ByteTrack'], ['Assign', 'Jersey and holder'], ['Classify', 'Pass or interception']]).map(([title, text], index) => (
+              <div key={title}><span>0{index+1}</span><strong>{title}</strong><small>{text}</small></div>
+            ))}
+          </div>
+        </div>
+        <div className="workflow-art-footer">
+          {tennis ? <><span><CountUp value="96/214" /> frames observed</span><span><CountUp value="118" /> estimated</span><span>5 candidate hits</span></>
+            : <><span><CountUp value="3" /> YOLO models</span><span><CountUp value="11" /> frames to confirm</span><span>4+ landmark pairs</span></>}
+        </div>
+      </div>
+    );
+  }
 
   if (slug === 'debiased-multimodal-pipeline') {
     return (

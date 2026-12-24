@@ -44,6 +44,8 @@ const displayTitles = {
 };
 
 const visualCaptions = {
+  'basketball-match-analysis': 'Illustrative possession sequence. The court positions are examples, and the thresholds come from the GitHub implementation.',
+  'tennis-player-analysis': 'Illustrative rally path with counts from the fresh YOLO run. The linked replay shows the actual detections.',
   'debiased-multimodal-pipeline': 'Architecture and evaluation artifact from a batch claim-review pipeline. No graphical application was built.',
   'hybrid-multimodal-whatsapp-router': 'Routing logic and measured outcomes from a Python batch pipeline. No graphical application was built.',
   'deep-research': 'Pipeline and ablation results from the repository, redrawn as a diagram. The system is a local command-line agent with no graphical interface.',
@@ -61,6 +63,8 @@ const curatedProblemPoints = {
 
 // Each project keeps the accent it has on the home page.
 const tones = {
+  'basketball-match-analysis': 'orange',
+  'tennis-player-analysis': 'teal',
   'hybrid-multimodal-whatsapp-router': 'orange',
   'deep-research': 'blue',
   'debiased-multimodal-pipeline': 'amber',
@@ -160,6 +164,7 @@ export function renderCaseStudy(project, allProjects, site) {
     <dl class="cs-facts">${facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${escapeHtml(v)}</dd></div>`).join('')}</dl>
     <div class="cs-actions">
       <a class="cs-btn cs-btn-primary" href="${escapeHtml(codeUrl)}" target="_blank" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a>
+      ${project.videoLink ? `<a class="cs-btn" href="${escapeHtml(project.videoLink)}" target="_blank" rel="noopener noreferrer">Annotated replay <span aria-hidden="true">↗</span></a>` : ''}
       ${hasLiveApp ? `<a class="cs-btn" href="${escapeHtml(project.liveLink)}" target="_blank" rel="noopener noreferrer">Open live app <span aria-hidden="true">↗</span></a>` : ''}
     </div>
   </header>

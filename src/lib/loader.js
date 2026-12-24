@@ -1,4 +1,4 @@
-import { introShown, markIntroDone, sceneKind } from './intro';
+import { introShown, markIntroDone, sceneKind, trackGauge } from './intro';
 import './loader.css';
 
 // The gauge and the first 3D frame share the same bounds. The rest of the
@@ -40,6 +40,7 @@ export function startLoader() {
   const num = el.querySelector('.loader-num');
   const gauge = el.querySelector('.loader-gauge');
   let fit = null;
+  let bounds;
   // Count time already spent looking at the gauge during the JS download.
   const start = performance.getEntriesByName('first-paint')[0]?.startTime ?? performance.now();
   let raf = 0;
@@ -65,13 +66,15 @@ export function startLoader() {
     // space during the existing fill. The dial never moves at the cut.
     if (!fit) {
       const target = gaugeTarget();
-      if (target) fit = fitGauge(gauge, target);
+      if (target) {
+        fit = fitGauge(gauge, target);
+        gauge.style.transform = `translateY(${fit.dy}px) scale(${fit.scale})`;
+        bounds = gauge.getBoundingClientRect();
+      }
     }
-    if (fit && (fit.dy || fit.scale !== 1)) {
-      const scale = 1 + (fit.scale - 1) * progress;
-      gauge.style.transform = `translateY(${fit.dy * progress}px) scale(${scale})`;
-    }
-    draw(progress * (sceneKind() ? 100 : 94));
+    const fill = progress * (sceneKind() ? 1 : .94);
+    if (bounds) trackGauge(bounds, fill);
+    draw(fill * 100);
     raf = requestAnimationFrame(tick);
   };
   const deadline = setTimeout(finish, Math.max(0, MAX_MS - (performance.now() - start)));

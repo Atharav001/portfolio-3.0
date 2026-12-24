@@ -1,5 +1,5 @@
 /* =============================================================================
-   Selected work: sticky title on the left, three project cards on the right.
+   Selected work: sticky title on the left, four project cards on the right.
    Each card owns an accent (--p) used for its diagram mat and its result.
    ============================================================================= */
 .work-list { display: grid; gap: clamp(1.5rem, 3vw, 2.5rem); }
@@ -108,7 +108,9 @@
 .build-1 { grid-column: 1 / span 5; grid-row: span 2; }
 .build-2,
 .build-3 { grid-column: 6 / -1; }
-.build-4 { grid-column: 1 / -1; }
+.build-4 { grid-column: 1 / span 7; }
+.build-5 { grid-column: 8 / -1; }
+.build-5 .build-visual { aspect-ratio: 16 / 9; }
 
 .build-visual {
   position: relative;
@@ -173,7 +175,8 @@
   .build-1,
   .build-2,
   .build-3,
-  .build-4 { grid-column: 1 / -1; grid-row: auto; }
+  .build-4,
+  .build-5 { grid-column: 1 / -1; grid-row: auto; }
   .build-1 .build-visual { flex: none; aspect-ratio: 1.23; min-height: 0; }
   .build-visual,
   .build-4 .build-visual { aspect-ratio: 2.4; }

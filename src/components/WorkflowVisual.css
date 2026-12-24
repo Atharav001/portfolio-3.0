@@ -166,3 +166,27 @@ html.light-theme .workflow-art{--wf-bg:#fbf8f2;--wf-panel:#f1ece2;--wf-panel-2:#
   .workflow-art .workflow-cites span,
   .workflow-art .workflow-paper-front { animation: none; }
 }
+
+.workflow-sports .sport-court { width: 59%; max-height: 100%; }
+.workflow-sports .workflow-stages { flex: 1; }
+.workflow-sports .workflow-art-footer { font-size: clamp(.55rem,.82vw,.82rem); }
+.workflow-sports .court-ball { offset-distance: 18%; }
+.workflow-sports .court-player { transform: var(--start); }
+@media (prefers-reduced-motion: no-preference) {
+  .workflow-sports .court-ball { animation: follow-play var(--wf-cycle) linear infinite paused; }
+  .workflow-sports .court-player { animation: court-footwork var(--wf-cycle) ease-in-out infinite paused; }
+  .workflow-sports.is-live :is(.court-ball, .court-player) { animation-play-state: running; }
+  @keyframes court-footwork {
+    0%, 100% { transform: var(--start); }
+    25% { transform: var(--first); }
+    50% { transform: var(--second); }
+    75% { transform: var(--third); }
+  }
+  @keyframes follow-play { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+}
+@media (max-width: 760px) {
+  .workflow-sports .workflow-art-header span:last-child { display: inline; }
+  .workflow-sports .workflow-stages small { display: none; }
+  .workflow-sports .workflow-stages strong { font-size: .62rem; }
+  .workflow-sports .workflow-stages > div { padding: .42rem .25rem; column-gap: .2rem; }
+}

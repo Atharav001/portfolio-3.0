@@ -87,7 +87,7 @@ const fragment = `#version 300 es
 precision highp float;
 in vec3 normal, position;
 in float visibility;
-uniform float time, pulse;
+uniform float time, pulse, fill;
 uniform vec4 opening;
 out vec4 pixel;
 float band(float x, float width) { return exp(-x*x/(width*width)); }
@@ -121,11 +121,13 @@ void main() {
   c += ember*band(horizon+.98,.24)*.72;
   c = mix(c, .54*silver+.32*wash, .54*edge);
   c *= (.83+.21*position.z)*visibility;
-  // Carry the amber gauge sweep into the chrome as the two turns separate.
-  if (opening.w < .7) {
-    float arc = dot(normalize(position.xy + vec2(.0001)),vec2(sin(10.*opening.w),cos(10.*opening.w)));
-    float heat = (1.-smoothstep(.0,.7,opening.w))*(.46+.54*smoothstep(.55,1.,arc));
-    c = mix(c,ember*(.54+.7*abs(n.z))+.22*c,heat);
+  // A travelling softbox and its narrow reflection follow the gauge tip.
+  if (opening.w < .72) {
+    float phase = 6.2831853*fill + 6.*opening.w;
+    float alignment = dot(normalize(position.xy+vec2(.0001)),vec2(sin(phase),cos(phase)));
+    float fade = 1.-smoothstep(.02,.72,opening.w);
+    c += fade*(ember*.62*smoothstep(.65,1.,alignment)
+         + silver*.7*smoothstep(.983,1.,alignment)*band(horizon-.12,.62));
   }
   pixel=vec4(c,1.);
 }`;
@@ -251,6 +253,8 @@ export function mountSculpture(canvas) {
   const angle = uniform('angle'), scale = uniform('scale'), time = uniform('time'), weights = uniform('weights');
   const opening = uniform('opening');
   const twist = uniform('twist');
+  const fill = uniform('fill');
+  const loader = document.getElementById('loader');
   const pulse = uniform('pulse');
   const pointer = uniform('pointer');
   const sweep = uniform('sweep');
@@ -266,10 +270,9 @@ export function mountSculpture(canvas) {
   let origin;
   function unfold(now) {
     if (motion.matches) return 1;
-    if (!isIntroDone()) return 0;
     const dock = gaugeHandoff();
-    if (!dock) return 1;
-    const t = Math.max(0, Math.min(1, (now-dock.start)/1510));
+    if (!dock) return isIntroDone() ? 1 : 0;
+    const t = dock.start == null ? 0 : Math.max(0, Math.min(1, (now-dock.start)/1510));
     if (t < 1 && !origin) {
       const box = canvas.getBoundingClientRect();
       origin = [
@@ -278,7 +281,9 @@ export function mountSculpture(canvas) {
         2*dock.radius/(box.height*scaleY),
       ];
     }
-    return t*t*(3-2*t);
+    // Start separating the two turns during the fill, then ease out into the knot.
+    const seed = .043*dock.fill*dock.fill;
+    return seed+(1-seed)*t*t*(3-2*t);
   }
   let attraction = 0, pressure = 0;
   let targetX = 0, targetY = 0, followX = 0, followY = 0;
@@ -348,10 +353,12 @@ export function mountSculpture(canvas) {
     gl.uniform3f(pointer,focusX,focusY,attraction*progress);
     gl.uniform2f(sweep,stretchX*progress,stretchY*progress);
     gl.uniform1f(pulse,burst);
+    gl.uniform1f(fill,gaugeHandoff()?.fill ?? 1);
     gl.uniform1f(twist,roll);
     gl.uniform2f(angle,spin*progress+bank,tilt*progress-.4*bank);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,770,64);
-    if (current && progress > 0) {
+    if (!isIntroDone() && origin) loader?.classList.add('has-chrome');
+    if (current && progress > .04) {
       const light = document.documentElement.classList.contains('light-theme');
       gl.useProgram(current);
       gl.enable(gl.BLEND);
@@ -382,6 +389,7 @@ export function mountSculpture(canvas) {
     if (!motion.matches) request();
   }
   const resize = new ResizeObserver(() => {
+    origin = null;
     streamCount = Math.min(18000, Math.max(7200, canvas.clientWidth*12));
     dpi = Math.min(devicePixelRatio, 2);
     canvas.width = Math.round(canvas.clientWidth*dpi);

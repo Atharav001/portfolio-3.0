@@ -37,7 +37,7 @@ html.is-loading body { overflow: hidden; }
   height: var(--side);
   animation: loader-in 0.18s var(--ease-out) both;
 }
-@keyframes loader-in { from { opacity: 0; scale: 0.94; } }
+@keyframes loader-in { from { opacity: 0; } }
 
 .loader-dial {
   width: 100%;
@@ -95,3 +95,15 @@ html.is-loading body { overflow: hidden; }
   transition: opacity 0.2s ease-in-out 0.055s, transform 0.28s cubic-bezier(.34, 0, .67, .48);
 }
 .loader.is-morph .loader-ticks.is-lit { opacity: 1; }
+
+/* The canvas stays in its final stacking context through the entire intro. */
+html.is-loading #root { visibility: hidden; }
+html.is-loading .cosmic-background-wrapper,
+html.is-loading .sculpture canvas { visibility: visible; }
+.loader.has-chrome .loader-bg { opacity: 0; transition: opacity .15s ease-out; }
+.loader.has-chrome .loader-ring { opacity: 0; transition: opacity .13s ease; }
+.loader.has-chrome .loader-ticks.is-lit { stroke-width: 3; }
+.loader.has-chrome.is-morph .loader-dial {
+  transform: rotate(14deg) scale(1.05);
+  transition: transform .32s ease-out, opacity .22s ease-out;
+}

@@ -8,13 +8,14 @@ import { useModalFocus } from '../hooks/useModalFocus';
 import SplitReveal from './SplitReveal';
 import './Projects.css';
 
-// Order: strongest result first. Each project owns one accent colour.
+// Selected work in display order.
 const FEATURED = [
-  { slug: 'hybrid-multimodal-whatsapp-router', tone: 'orange' },
+  { slug: 'basketball-match-analysis', tone: 'orange' },
+  { slug: 'tennis-player-analysis', tone: 'teal' },
   { slug: 'deep-research', tone: 'blue' },
   { slug: 'debiased-multimodal-pipeline', tone: 'amber' },
 ];
-const BUILD_TONES = ['teal', 'rose', 'blue', 'amber'];
+const BUILD_TONES = ['teal', 'rose', 'blue', 'amber', 'orange'];
 
 // Projects that keep their case-study page but are not shown in the grid.
 // Portfolio 3.0 is this site itself, so listing it here is circular.
@@ -28,11 +29,17 @@ const showcase = {
     scope: 'Image and claim evaluation',
     outcome: '65% claim-status accuracy on the published set (30% baseline); 20% severity accuracy',
   },
-  'hybrid-multimodal-whatsapp-router': {
-    title: 'WhatsApp Message Router',
-    context: 'Solo, 24-hour hackathon',
-    scope: 'Text, image and voice routing',
-    outcome: '30/30 correct actions on a labelled sample; ranked #323 of 1,983',
+  'basketball-match-analysis': {
+    title: 'Basketball Match Analysis',
+    context: 'Computer vision · basketball',
+    scope: 'Player tracking, possession and court projection',
+    outcome: 'Annotated replay with a tactical map and estimated passes and interceptions',
+  },
+  'tennis-player-analysis': {
+    title: 'Tennis Player Analysis',
+    context: 'Computer vision · tennis',
+    scope: 'Cached vs. fresh YOLO detections on one rally',
+    outcome: 'Both runs flagged five possible hits. Fresh inference saw the ball directly at three of them.',
   },
   'deep-research': {
     title: 'Agentic Deep Research',
@@ -99,16 +106,17 @@ const ProjectImage = ({ project, className = '', card = false }) => {
 const FeaturedCard = ({ project, tone, onImage }) => {
   const detail = showcase[project.slug];
   const caseHref = `/projects/${project.slug}.html`;
+  const preview = project.sport ? 'Court illustration' : 'Original artifact';
   return (
     <motion.article className="project glass" style={{ '--p': `var(--c-${tone})` }} {...rise}>
       <button
         type="button"
         className="project-visual"
         onClick={() => onImage(project)}
-        aria-label={`Open the original artifact for ${detail.title}`}
+        aria-label={`Open the ${preview.toLowerCase()} for ${detail.title}`}
       >
-        <span className="project-visual-frame"><WorkflowVisual slug={project.slug} /></span>
-        <span className="project-visual-hint t-small"><Maximize2 size={14} aria-hidden="true" /> Original artifact</span>
+        <span className="project-visual-frame"><WorkflowVisual slug={project.slug} sport={project.sport} /></span>
+        <span className="project-visual-hint t-small"><Maximize2 size={14} aria-hidden="true" /> {preview}</span>
       </button>
 
       <div className="project-body">
@@ -175,12 +183,13 @@ const BuildCard = ({ project, index }) => {
 // Smaller projects, placed after Experience so the strongest work is seen first.
 export function MoreProjects() {
   const featured = FEATURED.map((f) => f.slug);
-  const more = projectsData.filter((p) => !featured.includes(p.slug) && !hiddenFromGrid.includes(p.slug));
+  const more = projectsData.filter((p) => !featured.includes(p.slug) && !hiddenFromGrid.includes(p.slug))
+    .sort((a, b) => Number(a.slug === 'hybrid-multimodal-whatsapp-router') - Number(b.slug === 'hybrid-multimodal-whatsapp-router'));
   return (
     <section id="more-projects" className="section builds" aria-labelledby="more-projects-title">
       <header className="builds-head">
         <SplitReveal id="more-projects-title" segments={[{ text: 'More projects' }]} />
-        <p>Smaller tools and apps, each built to solve a practical problem I had.</p>
+        <p>Experiments in message routing, browser tools and rainfall forecasts.</p>
       </header>
       <div className="builds-grid">
         {more.map((project, index) => (
@@ -203,7 +212,7 @@ export default function Projects() {
     <section id="projects" className="section work" aria-labelledby="selected-work-title">
       <header className="section-head">
         <SplitReveal id="selected-work-title" segments={[{ text: 'Selected work' }]} />
-        <p>Three systems I designed, built and measured, each shown with its results and its limits.</p>
+        <p>Four projects spanning sports video, research and claim review. Each case study shows how the system works and where its estimates can fail.</p>
       </header>
 
       <div className="section-body work-list">
