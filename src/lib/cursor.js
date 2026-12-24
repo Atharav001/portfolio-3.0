@@ -117,7 +117,7 @@ export function installCursor(inst) {
 
   // Leave the interactive pad clear when the pointer leaves the hero.
   const hero = document.querySelector('.pad-stage, .sculpture, .signal-field');
-  const magnetic = hero?.classList.contains('signal-field');
+  const magnetic = hero?.matches('.signal-field, .fusion');
   let trailWidth = 0;
   fastTubes(tubes, () => inst.signal?.cover ?? null, () => trailWidth);
 

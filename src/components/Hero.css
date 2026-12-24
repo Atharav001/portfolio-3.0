@@ -152,3 +152,9 @@
 }
 .sculpture:has(button:disabled) .hint { display: none; }
 .sculpture button:disabled { cursor: default; }
+
+.sculpture.fusion {
+  margin-inline: calc(50% - 50vw);
+  background: radial-gradient(ellipse closest-side, #706bff1a, transparent);
+}
+.sculpture.fusion button { inset: 0; width: 100%; height: 100%; aspect-ratio: auto; }
