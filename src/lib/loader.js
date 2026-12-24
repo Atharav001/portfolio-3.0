@@ -6,7 +6,7 @@ import './loader.css';
 const MIN_MS = 520;
 const MAX_MS = 1100;
 function gaugeTarget() {
-  const stage = document.querySelector('.fusion canvas');
+  const stage = document.querySelector('.sculpture canvas');
   if (!stage || window.scrollY > window.innerHeight * 0.4) return null;
   const { top, height } = stage.getBoundingClientRect();
   return { y: top + height / 2, height };

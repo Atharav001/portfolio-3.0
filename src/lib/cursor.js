@@ -115,9 +115,6 @@ export function installCursor(inst) {
   window.addEventListener('pointerup', onLift, { passive: true });
   window.addEventListener('pointercancel', onLift, { passive: true });
 
-  // Leave the interactive pad clear when the pointer leaves the hero.
-  const hero = document.querySelector('.pad-stage, .sculpture, .signal-field');
-  const magnetic = hero?.matches('.signal-field, .fusion');
   let trailWidth = 0;
   fastTubes(tubes, () => inst.signal?.cover ?? null, () => trailWidth);
 
@@ -173,9 +170,10 @@ export function installCursor(inst) {
       head.z = from.z + (path.z - from.z) * e;
     }
 
-    const idleWidth = hero?.isConnected && window.scrollY < height ? 0 : 1;
-    const activeWidth = magnetic && window.scrollY < height ? 0 : 1;
-    trailWidth = pointer.on ? activeWidth : trailWidth + (idleWidth - trailWidth) * (1 - Math.exp(-dt * 10));
+    const idleWidth = window.scrollY < height ? 0 : 1;
+    trailWidth = pointer.on ? idleWidth : trailWidth + (idleWidth - trailWidth) * (1 - Math.exp(-dt * 10));
+
+    inst.trailHidden = trailWidth < .001;
 
     // on its own the tail trails longer, long enough to draw the figure
     tubes.options.lerp = baseLerp + (0.5 - baseLerp) * loose;

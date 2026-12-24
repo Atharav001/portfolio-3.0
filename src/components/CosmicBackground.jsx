@@ -27,9 +27,16 @@ function applyLook(inst, theme) {
   const look = LOOK[theme === 'light' ? 'light' : 'dark'];
   const three = inst?.three;
   if (!three) return;
-  three.render = look.bloom && inst.bloomRender
+  const render = look.bloom && inst.bloomRender
     ? inst.bloomRender
     : () => three.renderer.render(three.scene, three.camera);
+  // Draw one clear frame when the trail disappears, then skip fullscreen bloom.
+  let cleared = false;
+  three.render = (...args) => {
+    if (inst.trailHidden && cleared) return;
+    render.apply(three, args);
+    cleared = inst.trailHidden;
+  };
   inst.tubes?.tubes?.forEach((tube) => {
     if (!tube.material) return;
     tube.material.metalness = look.metalness;

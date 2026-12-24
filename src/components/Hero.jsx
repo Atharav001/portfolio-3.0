@@ -1,15 +1,9 @@
 import { ArrowDown, ArrowUpRight, MessageSquareText } from 'lucide-react';
 import ChatWidget from './ChatWidget';
-import SignalField from './SignalField';
 import Sculpture from './Sculpture';
-import PocketPad from './PocketPad';
 import { useIntroDone } from '../lib/intro';
 import './Hero.css';
 
-const options = new URLSearchParams(window.location.search);
-const keypad = options.has('keypad');
-const waves = options.has('waves');
-const combined = !options.has('chrome');
 const RESUME_URL = '/Atharav Narang.pdf';
 
 export default function Hero() {
@@ -17,12 +11,12 @@ export default function Hero() {
   const openAssistant = () => window.dispatchEvent(new Event('assistant:open'));
 
   return (
-    <section className={`hero${keypad ? '' : ' gallery'}${ready ? ' is-ready' : ''}`} id="home" aria-label="Introduction">
+    <section className={`hero${ready ? ' is-ready' : ''}`} id="home" aria-label="Introduction">
       <div className="hero-intro">
-        <h1>Atharav <br />Narang<span>.</span></h1>
+        <h1>Atharav Narang<span>.</span></h1>
         <p>I build AI systems and measure whether they actually work.</p>
       </div>
-      {keypad ? <PocketPad /> : waves ? <SignalField /> : <Sculpture combined={combined} />}
+      <Sculpture />
       <div className="hero-bottom">
         <div className="hero-actions">
           <a href="#projects" className="btn btn-primary">

@@ -131,65 +131,64 @@ float random(float x) {
 }
 void main() {
   float i = float(gl_VertexID);
-  bool dust = pass != 0;
-  float strand = dust ? random(i)*3. : float(gl_InstanceID)/84.;
+  // Lines and moving beads sample the same three ribbons.
+  bool bead = pass != 0;
+  float strand = bead ? mod(i,3.) + .5 + .47*sin(floor(mod(i,27.)/3.)*2.4) + .022*(random(i)-.5) : float(gl_InstanceID)/84.;
   float layer = floor(strand);
   float v = fract(strand)*2.-1.;
-  float x = dust ? fract(random(i+782.)+time*.038)*2.-1. : i/200.-1.;
+  float x = bead ? fract(random(i+782.)+time*.062)*2.-1. : i/200.-1.;
   float phase = 5.*x-time*.61+layer*2.094;
   float depth = cos(phase+v*1.3);
   float y = .42*sin(phase+.86*v)+.17*sin(8.*x-time*.68+layer+v*1.7)+v*.18;
   float distance = abs(x);
   float wave = exp(-40.*pow(abs(distance-travel),2.));
   y += .34*wave*sin(phase*1.7+v);
-  // Each strand enters the knot in local space, winds around its axis,
-  // then returns to the screen-wide current beyond the silhouette.
+  // The center section rides the tube itself. Span one turn per color,
+  // with the outer strands fanning back out to the edges of the screen.
   float u = x/scale.x;
-  float inside = (1.-smoothstep(.45,1.55,abs(u)))*(1.-smoothstep(.60,.99,distance));
-  float winding = u*3.4+layer*2.094-time*.64+v*.44;
-  float coilRadius = .32+.115*v+.08*weights.y;
-  vec3 thread = vec3(u,coilRadius*sin(winding),1.65*coilRadius*cos(winding));
-  thread.yz = rotate(angle.y)*thread.yz;
-  thread.xz = rotate(.7*sin(angle.x))*thread.xz;
+  float inside = 1.-smoothstep(.34,1.48,abs(u));
+  inside *= 1.-smoothstep(.52,1.,distance);
   y += .15*sin(angle.x)*sin(5.*u-time)*exp(-.8*abs(u));
-  vec3 stream = vec3(u,y/scale.y,-.64+.22*depth);
-  vec3 path = mix(stream,thread,inside);
-  // Keep the outer ends pinned to the viewport during rotation.
-  path.x = mix(u,path.x,.46*inside);
-  if (dust) {
-    float jitter = random(i+48.)-.5;
-    path.y += jitter*jitter*jitter*2.7*(1.-.72*inside);
-  }
-  path = mix(liquid(path),path,smoothstep(.84,1.,distance));
-  vec2 pos = path.xy*scale;
-  float z = path.z;
-  pos /= 1.-.09*z*inside;
-  float alpha = mix(.105,.055,inside)+.038*pow(abs(v),9.);
+  vec3 path = vec3(u,y/scale.y,-.64+.22*depth);
   float glint = pow(.5+.5*cos(17.*x-4.*time+layer*2.+v),12.);
-  alpha += .12*glint;
+  float alpha = .086+.038*pow(abs(v),9.)+.1*glint;
   vec3 color = layer<1. ? vec3(.13,.54,1.) : layer<2. ? vec3(.52,.28,1.) : vec3(1.,.29,.08);
-  if (dust) {
-    alpha = (.12+.45*random(i+11.))*(1.-.65*inside);
-    gl_PointSize = dpi*(1.+1.3*random(i+61.));
+  if (bead) {
+    alpha = (.19+.44*random(i+11.))*(.65+glint);
+    gl_PointSize = dpi*(1.+1.25*random(i+61.));
   }
-  if (pass==2) {
-    // Orbit the same moving spine as the solid, with true front/back occlusion.
-    float t = random(i+12.)*tau+time*.24;
+  if (inside>0. || pass==2) {
+    // The surface trails continue the exact same helix beyond the join.
+    float t = layer*tau/3. + u*1.34 + .12*sin(time*.64);
+    if (pass==2) t = tau*random(i+12.) + time*.31;
     vec3 axis = normalize(spine(t+.001)-spine(t-.001));
     vec3 side = normalize(cross(axis,vec3(0,0,1)));
-    float a = tau*random(i+54.)+time*.6;
+    float a = 2.*t + layer*tau/3. + .75*v - time*.64;
+    float lift = .018+.038*v*v;
+    if (pass==2) {
+      a += pulse*tau*random(i+54.);
+      lift += .024*random(i+82.);
+    }
     vec3 radial = cos(a)*side + sin(a)*cross(side,axis);
-    float lift = .015+.16*pow(random(i+82.),4.);
-    vec3 point = liquid(orient(spine(t)+(radius(t)+lift)*radial));
-    pos = point.xy*scale/(1.-point.z*.09);
-    z = point.z/(1.-point.z*.09);
-    pos += pulse*(.55*pos+vec2(x*.48,v*.42));
-    // Let the particles trace the silhouette instead of speckling the front.
-    float halo = 1.-smoothstep(.02,.46,orient(radial).z);
-    alpha = (.09+random(i+104.)*.19)*halo+pulse*.72;
-    gl_PointSize = dpi*(1.+random(i+51.)*1.3+pulse);
-    color = mix(color,vec3(.93,.94,1.),.42);
+    vec3 anchor = orient(spine(t)+(radius(t)+lift)*radial);
+    float join = pass==2 ? 1. : inside;
+    path = mix(path,anchor,join);
+    // Keep the broad highlights clear while the beads skim the rim.
+    float rim = 1.-smoothstep(.08,.85,orient(radial).z);
+    if (pass==2) {
+      float crest = .5+.5*cos(6.*t-time*1.86+layer);
+      alpha = (.04+.44*pow(crest,6.))*rim+pulse*.72;
+      gl_PointSize = dpi*(1.+random(i+51.)*1.3+pulse);
+    } else {
+      alpha *= mix(1.,.14+.53*rim,join);
+    }
+    color = mix(color,vec3(.87,.91,1.),.32*join);
   }
+  path = mix(liquid(path),path,smoothstep(.84,1.,distance)*float(pass!=2));
+  float perspective = 1.-.09*path.z*(pass==2 ? 1. : inside);
+  vec2 pos = path.xy*scale/perspective;
+  float z = path.z/perspective;
+  if (pass==2) pos += pulse*(.55*pos+vec2(x*.48,(random(i+44.)-.5)*.84));
   alpha *= smoothstep(.03,.8,opening.w)*(1.-smoothstep(.78,1.,abs(pos.y)));
   tint = vec4(mix(color,color*.57,light),alpha*(1.+light*.55+wave*.55));
   gl_Position = vec4(pos,-.42*z,1.);
@@ -225,7 +224,7 @@ function programFor(gl, vertex, fragment) {
   return program;
 }
 
-export function mountSculpture(canvas, combined) {
+export function mountSculpture(canvas) {
   const gl = canvas.getContext('webgl2', { alpha: true, antialias: true });
   const program = gl && programFor(gl,vertex,fragment);
   if (!program) {
@@ -233,7 +232,7 @@ export function mountSculpture(canvas, combined) {
     canvas.parentElement.disabled = true;
     return;
   }
-  const current = combined ? programFor(gl,currentVertex,currentFragment) : null;
+  const current = programFor(gl,currentVertex,currentFragment);
   gl.useProgram(program);
   const uniform = name => gl.getUniformLocation(program, name);
   const angle = uniform('angle'), scale = uniform('scale'), time = uniform('time'), weights = uniform('weights');
@@ -251,7 +250,7 @@ export function mountSculpture(canvas, combined) {
   let elapsed = 2;
   let origin;
   function unfold(now) {
-    if (!combined || motion.matches) return 1;
+    if (motion.matches) return 1;
     if (!isIntroDone()) return 0;
     const dock = gaugeHandoff();
     if (!dock) return 1;
@@ -270,7 +269,7 @@ export function mountSculpture(canvas, combined) {
   let targetX = 0, targetY = 0, followX = 0, followY = 0;
   let stretchX = 0, stretchY = 0;
   function track(event) {
-    if (!combined || motion.matches) return;
+    if (motion.matches) return;
     const bounds = canvas.getBoundingClientRect();
     targetX = 2*(event.clientX-bounds.left)/bounds.width-1;
     targetY = 1-2*(event.clientY-bounds.top)/bounds.height;
@@ -302,7 +301,7 @@ export function mountSculpture(canvas, combined) {
     }
     leanX += (hoverX-leanX)*ease;
     leanY += (hoverY-leanY)*ease;
-    const active = combined && !motion.matches ? pressure : 0;
+    const active = !motion.matches ? pressure : 0;
     attraction += (active-attraction)*(1-Math.exp(-dt*15));
     // The slower follower holds the material back during a fast swipe.
     const dx = (targetX-followX)/scaleX;
@@ -316,9 +315,9 @@ export function mountSculpture(canvas, combined) {
     followY += (targetY-followY)*catchUp;
     const focusX = targetX-stretchX*scaleX*.85;
     const focusY = targetY-stretchY*scaleY*.85;
-    const morph = combined && elapsed<.18 && !motion.matches ? 0 : ease;
+    const morph = elapsed<.18 && !motion.matches ? 0 : ease;
     for (let i=0; i<3; i++) mix[i] += (Number(shape===i)-mix[i])*morph;
-    const burst = combined && !motion.matches && elapsed < .93
+    const burst = !motion.matches && elapsed < .93
       ? Math.sin(Math.PI*elapsed/.93)**2 : 0;
     const progress = unfold(now);
     const spin = yaw+leanX+.23*Math.sin(clock*.58);
@@ -352,9 +351,9 @@ export function mountSculpture(canvas, combined) {
       gl.uniform1i(flow.pass,0);
       gl.drawArraysInstanced(gl.LINE_STRIP,0,401,252);
       gl.uniform1i(flow.pass,1);
-      gl.drawArrays(gl.POINTS,0,8000);
+      gl.drawArrays(gl.POINTS,0,4800);
       gl.uniform1i(flow.pass,2);
-      gl.drawArrays(gl.POINTS,0,10000);
+      gl.drawArrays(gl.POINTS,0,6400);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
       gl.useProgram(program);
@@ -366,7 +365,7 @@ export function mountSculpture(canvas, combined) {
     canvas.width = Math.round(canvas.clientWidth*dpi);
     canvas.height = Math.round(canvas.clientHeight*dpi);
     gl.viewport(0,0,canvas.width,canvas.height);
-    const size = Math.min(canvas.width,canvas.height)*(combined ? .85 : .81);
+    const size = Math.min(canvas.width,canvas.height)*.85;
     scaleX = size/canvas.width;
     scaleY = size/canvas.height;
     gl.uniform2f(scale,scaleX,scaleY);
