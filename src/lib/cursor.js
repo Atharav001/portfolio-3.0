@@ -116,7 +116,7 @@ export function installCursor(inst) {
   window.addEventListener('pointercancel', onLift, { passive: true });
 
   // Leave the interactive pad clear when the pointer leaves the hero.
-  const pad = document.querySelector(".pad-stage");
+  const pad = document.querySelector('.pad-stage, .sculpture');
   let trailWidth = 0;
   fastTubes(tubes, () => inst.signal?.cover ?? null, () => trailWidth);
 

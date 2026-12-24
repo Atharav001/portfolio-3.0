@@ -77,3 +77,78 @@
   .hero-meta { margin-top: .5rem; }
   .pad-stage { width: min(78vw, 40svh); }
 }
+
+.hero.gallery {
+  grid-template-columns: 100%;
+  grid-template-rows: auto minmax(240px, 1fr) auto;
+  height: max(100svh, 610px);
+  text-align: center;
+  padding: calc(var(--header-h) + 4svh) var(--gutter) 3svh;
+  gap: 1vh;
+}
+.gallery h1 {
+  margin: 0;
+  font-size: min(10.9vw, 12svh, 9rem);
+  line-height: 1;
+  letter-spacing: -.065em;
+  font-weight: 620;
+}
+.gallery br { display: none; }
+.gallery .hero-intro p {
+  margin: .7em auto 0;
+  font-size: clamp(1.05rem, 1.55vw, 1.6rem);
+  max-width: 50ch;
+  color: var(--text-secondary);
+  letter-spacing: -.022em;
+}
+.gallery .hero-actions { justify-content: center; }
+.gallery .hero-meta { margin-top: 1rem; font-size: .8rem; }
+.gallery .hero-meta span { display: inline; }
+.gallery .hero-meta span::before { content: ' · '; margin-inline: .35em; }
+.sculpture {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  background: radial-gradient(ellipse closest-side, #738bfa12, transparent);
+}
+.sculpture button {
+  position: absolute;
+  height: 100%;
+  aspect-ratio: 1.28;
+  max-width: 100%;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.sculpture button:active { cursor: grabbing; }
+.sculpture canvas { width: 100%; height: 100%; }
+.sculpture .hint {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: .6rem;
+  color: var(--text-secondary);
+  font-size: .83rem;
+  pointer-events: none;
+}
+.sculpture .hint:first-child { left: 8%; }
+.sculpture .hint:last-child { right: 8%; }
+.sculpture .hint svg { color: var(--accent); }
+@media (max-width: 800px), (max-aspect-ratio: 6/5) {
+  .gallery .hero-intro p { max-width: 27ch; }
+  .sculpture { margin-inline: calc(-1 * var(--gutter)); }
+  .sculpture button { top: 0; height: calc(100% - 2.2rem); }
+  .sculpture .hint { bottom: .7rem; font-size: .75rem; gap: .35rem; }
+  .sculpture .hint:first-child { left: auto; right: 53%; }
+  .sculpture .hint:last-child { right: auto; left: 53%; }
+  .gallery .hero-meta span { display: block; }
+  .gallery .hero-meta span::before { content: none; }
+}
+@media(max-width: 500px) {
+  .hero.gallery { height: max(100svh, 560px); padding-top: calc(var(--header-h) + 5svh); }
+  .gallery h1 { font-size: 12vw; }
+}
+.sculpture:has(button:disabled) .hint { display: none; }
+.sculpture button:disabled { cursor: default; }
