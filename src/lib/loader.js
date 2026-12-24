@@ -1,34 +1,15 @@
 import { introShown, markIntroDone, sceneKind } from './intro';
-import { REST, RING, TILT } from './signal';
 import './loader.css';
 
-/*
- * Loading screen. The markup is plain HTML in index.html, so it is visible
- * from the first paint; this runs it.
- *
- * It ends by becoming the hero's ring. With WebGL, the 3D ring is waiting
- * underneath, facing out and the same size: the drawn ring gives way to it,
- * and it swings into place (heroSignal.js). Without, the drawn ring glides to
- * where the hero's is.
- *
- * Run the gauge while the scene warms. A slow GPU can finish after reveal.
- */
+// The gauge and the first 3D frame share the same bounds. The rest of the
+// transformation runs after the page unlocks, even on a slow GPU.
 const MIN_MS = 520;
 const MAX_MS = 1100;
-const GLIDE = { duration: 460, easing: 'cubic-bezier(.32,0,.2,1)', fill: 'forwards' };
-
-// Keep the dial between the incoming headline and actions, even when
-// the middle of a short screen falls above the middle of the hero stage.
 function gaugeTarget() {
-  const stage = document.querySelector('.hero-stage');
+  const stage = document.querySelector('.fusion canvas');
   if (!stage || window.scrollY > window.innerHeight * 0.4) return null;
   const { top, height } = stage.getBoundingClientRect();
-  return {
-    x: document.documentElement.clientWidth * REST,
-    y: top + height / 2,
-    height,
-    side: (height * RING) / 0.8,
-  };
+  return { y: top + height / 2, height };
 }
 
 function fitGauge(gauge, target) {
@@ -41,23 +22,11 @@ function fitGauge(gauge, target) {
 }
 
 function leave(el) {
-  const to = gaugeTarget();
-  const kind = sceneKind();
-  const gauge = el.querySelector('.loader-gauge');
-  const bounds = to && gauge.getBoundingClientRect();
+  const bounds = gaugeTarget() && el.querySelector('.loader-gauge').getBoundingClientRect();
   el.classList.add('is-full', 'is-leaving');
-  if (to && kind === 'webgl') {
-    el.classList.add('is-morph');
-  } else if (to && kind === 'static' && Element.prototype.animate) {
-    const dx = to.x - (gauge.offsetLeft + gauge.offsetWidth / 2);
-    const dy = to.y - (gauge.offsetTop + gauge.offsetHeight / 2);
-    const end = `translate(${dx}px, ${dy}px) scale(${to.side / gauge.offsetWidth}) rotateY(${TILT}rad)`;
-    gauge.animate({ transform: [gauge.style.transform || 'none', end] }, GLIDE);
-    el.classList.add('is-gliding');
-  }
-  // Start the type and unlock scrolling as the gauge dissolves.
-  markIntroDone(kind === 'webgl' ? bounds : null);
-  setTimeout(() => el.remove(), GLIDE.duration + 40);
+  if (bounds) el.classList.add('is-morph');
+  markIntroDone(bounds);
+  setTimeout(() => el.remove(), 500);
 }
 
 export function startLoader() {

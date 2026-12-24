@@ -1,7 +1,10 @@
+import { gaugeHandoff, isIntroDone } from './intro';
+
 // A closed tube swept along a changing knot. Each pair of rows is a triangle strip.
 const shared = `#version 300 es
 precision highp float;
 uniform vec2 angle, scale;
+uniform vec4 opening; // x/y offset, initial outer radius, unfolding progress
 uniform vec3 pointer;
 uniform vec2 sweep;
 
@@ -28,7 +31,9 @@ vec3 spine(float t) {
   vec3 knot = vec3(.59*r+.32*s,.32*sin(3.*t));
   vec3 bloom = vec3((.62+.22*cos(5.*t))*s,.35*sin(5.*t));
   vec3 loop = vec3(.84*sin(t),.49*sin(2.*t),.42*cos(t));
-  return weights.x*knot + weights.y*bloom + weights.z*loop;
+  vec3 shape = weights.x*knot + weights.y*bloom + weights.z*loop;
+  // The two turns coincide at first, then peel apart without changing topology.
+  return mix(vec3(r*opening.z*(87.5/95.),0.),shape,opening.w);
 }
 vec3 orient(vec3 v) {
   v.xy = rotate(.48 + .13*sin(time*.43))*v.xy;
@@ -37,13 +42,13 @@ vec3 orient(vec3 v) {
   return v;
 }
 float radius(float t) {
-  return (.21+.025*cos(6.*t-time))*(1.+.32*weights.z);
+  float tube = (.20+.018*cos(6.*t-time))*(1.+.32*weights.z);
+  return mix(opening.z*(7.5/95.),tube,smoothstep(0.,.85,opening.w));
 }
 `;
 
 const vertex = shared + `
-out vec3 normal, position, tangent;
-out vec2 uv;
+out vec3 normal, position;
 out float visibility;
 void main() {
   float t = tau*float(gl_VertexID/2)/384.;
@@ -52,7 +57,6 @@ void main() {
   vec3 axis = normalize(spine(t+.001)-spine(t-.001));
   vec3 side = normalize(cross(axis,vec3(0,0,1)));
   vec3 up = cross(side,axis);
-  float twist = t*3.+.45*sin(time*.8);
   float width = radius(t);
   vec3 radial = cos(a)*side + sin(a)*up;
   vec3 pos = center + width*radial;
@@ -66,54 +70,55 @@ void main() {
   }
   vec3 rest = orient(pos);
   position = liquid(rest);
-  tangent = orient(axis);
+  vec3 tangent = orient(axis);
   normal = orient(radial);
   // Transform the local surface frame as well, so highlights follow the stretch.
   vec3 across = cross(normal,tangent);
   vec3 bent = liquid(rest+.003*tangent)-position;
   vec3 rim = liquid(rest+.003*across)-position;
-  tangent = normalize(bent);
   normal = normalize(cross(bent,rim));
-  uv=vec2(t,a+twist);
+
   gl_Position=vec4(position.xy*scale,-position.z*.42,1.-position.z*.09);
+  gl_Position.xy += opening.xy*(1.-opening.w)*gl_Position.w;
 }`;
 
 const fragment = `#version 300 es
 precision highp float;
-in vec3 normal, position, tangent;
-in vec2 uv;
+in vec3 normal, position;
 in float visibility;
 uniform float time, pulse;
 out vec4 pixel;
 float band(float x, float width) { return exp(-x*x/(width*width)); }
 void main() {
   // Break into flecks as the surrounding particles lift off the metal.
-  if (pulse > 0.) {
+  if (pulse > .001) {
     float grain = fract(sin(dot(floor(gl_FragCoord.xy/2.),vec2(12.9898,78.233)))*43758.5453);
     if (grain < pulse*.98) discard;
   }
   vec3 n = normalize(normal);
   vec3 view = normalize(vec3(0,0,9)-position);
-  float phase = 118.*uv.x + 3.*sin(uv.y);
-  float ribs = cos(phase)*(1.-smoothstep(1.5,4.,fwidth(phase)));
-  n = normalize(n + .009*ribs*tangent);
   vec3 r = reflect(-view,n);
   float edge = pow(1.-abs(dot(n,view)),2.);
   float horizon = r.y + .36*r.x + .16*sin(3.*r.z+position.x*2.+time*.3);
-  vec3 base = vec3(.045,.054,.11);
-  vec3 silver = vec3(.82,.89,1.);
-  vec3 blue = vec3(.09,.24,.98);
-  vec3 fire = vec3(1.,.29,.085);
-  vec3 c = base + silver*.15*(.5+.5*r.y);
-  c += blue*band(horizon+.32,.38);
-  c += vec3(.43,.36,.82)*band(horizon-.39,.28);
-  c += silver*band(horizon-.6,.13);
-  c += silver*.69*band(horizon+.51,.048);
-  c += silver*.68*band(horizon-.16,.035);
-  c += fire*band(r.x+.66+.25*r.z,.15);
-  c += fire*.95*band(horizon+.94,.14);
-  c = mix(c, silver, .65*edge);
-  c *= (.79+.23*position.z)*(.98+.02*ribs)*visibility;
+  // Broad reflected light with the same moving color phases as the currents.
+  vec3 ice = vec3(.15,.49,.98);
+  vec3 iris = vec3(.48,.30,.95);
+  vec3 ember = vec3(1.,.31,.12);
+  vec3 silver = vec3(.78,.88,1.);
+  float phase = position.x*3.4-time*.64;
+  vec3 wash = vec3(0.);
+  for (int i=0; i<3; i++) {
+    vec3 hue = i==0 ? ice : i==1 ? iris : ember;
+    wash += hue*band(position.y-.32*sin(phase+float(i)*2.094),.23);
+  }
+  vec3 c = vec3(.045,.055,.12) + .17*wash;
+  c += ice*band(horizon+.37,.37)*.74;
+  c += iris*band(horizon-.30,.45)*.64;
+  c += silver*band(horizon-.63,.26)*.86;
+  c += ember*band(r.x+.66+.25*r.z,.29)*.72;
+  c += ember*band(horizon+.98,.24)*.72;
+  c = mix(c, .54*silver+.32*wash, .54*edge);
+  c *= (.83+.21*position.z)*visibility;
   pixel=vec4(c,1.);
 }`;
 
@@ -142,7 +147,7 @@ void main() {
   float u = x/scale.x;
   float inside = (1.-smoothstep(.45,1.55,abs(u)))*(1.-smoothstep(.60,.99,distance));
   float winding = u*3.4+layer*2.094-time*.64+v*.44;
-  float coilRadius = .32+.065*v+.08*weights.y;
+  float coilRadius = .32+.115*v+.08*weights.y;
   vec3 thread = vec3(u,coilRadius*sin(winding),1.65*coilRadius*cos(winding));
   thread.yz = rotate(angle.y)*thread.yz;
   thread.xz = rotate(.7*sin(angle.x))*thread.xz;
@@ -159,7 +164,7 @@ void main() {
   vec2 pos = path.xy*scale;
   float z = path.z;
   pos /= 1.-.09*z*inside;
-  float alpha = mix(.105,.037,inside)+.068*pow(abs(v),9.);
+  float alpha = mix(.105,.055,inside)+.038*pow(abs(v),9.);
   float glint = pow(.5+.5*cos(17.*x-4.*time+layer*2.+v),12.);
   alpha += .12*glint;
   vec3 color = layer<1. ? vec3(.13,.54,1.) : layer<2. ? vec3(.52,.28,1.) : vec3(1.,.29,.08);
@@ -179,11 +184,13 @@ void main() {
     pos = point.xy*scale/(1.-point.z*.09);
     z = point.z/(1.-point.z*.09);
     pos += pulse*(.55*pos+vec2(x*.48,v*.42));
-    alpha = .14+random(i+104.)*.28+pulse*.55;
+    // Let the particles trace the silhouette instead of speckling the front.
+    float halo = 1.-smoothstep(.02,.46,orient(radial).z);
+    alpha = (.09+random(i+104.)*.19)*halo+pulse*.72;
     gl_PointSize = dpi*(1.+random(i+51.)*1.3+pulse);
     color = mix(color,vec3(.93,.94,1.),.42);
   }
-  alpha *= 1.-smoothstep(.78,1.,abs(pos.y));
+  alpha *= smoothstep(.03,.8,opening.w)*(1.-smoothstep(.78,1.,abs(pos.y)));
   tint = vec4(mix(color,color*.57,light),alpha*(1.+light*.55+wave*.55));
   gl_Position = vec4(pos,-.42*z,1.);
 }`;
@@ -230,17 +237,35 @@ export function mountSculpture(canvas, combined) {
   gl.useProgram(program);
   const uniform = name => gl.getUniformLocation(program, name);
   const angle = uniform('angle'), scale = uniform('scale'), time = uniform('time'), weights = uniform('weights');
+  const opening = uniform('opening');
   const pulse = uniform('pulse');
   const pointer = uniform('pointer');
   const sweep = uniform('sweep');
   const flow = {};
   if (current) {
-    for (const name of ['angle','time','scale','weights','pulse','pointer','sweep','travel','light','pass','dpi']) {
+    for (const name of ['opening','angle','time','scale','weights','pulse','pointer','sweep','travel','light','pass','dpi']) {
       flow[name] = gl.getUniformLocation(current,name);
     }
   }
   let scaleX = 1, scaleY = 1, dpi = 1;
   let elapsed = 2;
+  let origin;
+  function unfold(now) {
+    if (!combined || motion.matches) return 1;
+    if (!isIntroDone()) return 0;
+    const dock = gaugeHandoff();
+    if (!dock) return 1;
+    const t = Math.max(0, Math.min(1, (now-dock.start-110)/1250));
+    if (t < 1 && !origin) {
+      const box = canvas.getBoundingClientRect();
+      origin = [
+        2*(dock.x-box.left)/box.width-1,
+        1-2*(dock.y-box.top)/box.height,
+        2*dock.radius/(box.height*scaleY),
+      ];
+    }
+    return t*t*(3-2*t);
+  }
   let attraction = 0, pressure = 0;
   let targetX = 0, targetY = 0, followX = 0, followY = 0;
   let stretchX = 0, stretchY = 0;
@@ -293,33 +318,37 @@ export function mountSculpture(canvas, combined) {
     const focusY = targetY-stretchY*scaleY*.85;
     const morph = combined && elapsed<.18 && !motion.matches ? 0 : ease;
     for (let i=0; i<3; i++) mix[i] += (Number(shape===i)-mix[i])*morph;
-    const burst = combined && !motion.matches ? Math.sin(Math.PI*Math.min(1,elapsed/.93))**2 : 0;
+    const burst = combined && !motion.matches && elapsed < .93
+      ? Math.sin(Math.PI*elapsed/.93)**2 : 0;
+    const progress = unfold(now);
     const spin = yaw+leanX+.23*Math.sin(clock*.58);
     const tilt = pitch+leanY+.17*Math.sin(clock*.7);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(time,clock);
     gl.uniform3fv(weights,mix);
-    gl.uniform3f(pointer,focusX,focusY,attraction);
-    gl.uniform2f(sweep,stretchX,stretchY);
+    gl.uniform4f(opening,origin?.[0] ?? 0,origin?.[1] ?? 0,origin?.[2] ?? 1,progress);
+    gl.uniform3f(pointer,focusX,focusY,attraction*progress);
+    gl.uniform2f(sweep,stretchX*progress,stretchY*progress);
     gl.uniform1f(pulse,burst);
-    gl.uniform2f(angle,spin,tilt);
+    gl.uniform2f(angle,spin*progress,tilt*progress);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,770,64);
-    if (current) {
+    if (current && progress > 0) {
       const light = document.documentElement.classList.contains('light-theme');
       gl.useProgram(current);
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       gl.blendFuncSeparate(gl.SRC_ALPHA,light ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+      gl.uniform4f(flow.opening,0,0,origin?.[2] ?? 1,progress);
       gl.uniform1f(flow.time,clock);
       gl.uniform1f(flow.light,Number(light));
       gl.uniform1f(flow.dpi,dpi);
       gl.uniform1f(flow.pulse,burst);
       gl.uniform1f(flow.travel,motion.matches ? 2 : elapsed*1.5);
-      gl.uniform2f(flow.angle,spin,tilt);
+      gl.uniform2f(flow.angle,spin*progress,tilt*progress);
       gl.uniform2f(flow.scale,scaleX,scaleY);
       gl.uniform3fv(flow.weights,mix);
-      gl.uniform3f(flow.pointer,focusX,focusY,attraction);
-      gl.uniform2f(flow.sweep,stretchX,stretchY);
+      gl.uniform3f(flow.pointer,focusX,focusY,attraction*progress);
+      gl.uniform2f(flow.sweep,stretchX*progress,stretchY*progress);
       gl.uniform1i(flow.pass,0);
       gl.drawArraysInstanced(gl.LINE_STRIP,0,401,252);
       gl.uniform1i(flow.pass,1);

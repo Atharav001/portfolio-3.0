@@ -87,8 +87,7 @@ html.is-loading body { overflow: hidden; }
 }
 .loader.is-full .loader-num { opacity: 0; transform: translateY(-0.6em); }
 
-/* Crossfade the gauge over the real intake while it still faces forward.
-   The ticks pick up the rotor's clockwise motion before the housing tilts. */
+/* Fade the dial over the matching circular tube before the loops open. */
 .loader.is-morph .loader-bg { transition: opacity 0.21s cubic-bezier(.4, 0, .4, 1); }
 .loader.is-morph .loader-num { transform: scale(0.92); transition: opacity 0.12s ease, transform 0.15s ease; }
 .loader.is-morph .loader-dial {
@@ -96,4 +95,3 @@ html.is-loading body { overflow: hidden; }
   transition: opacity 0.2s ease-in-out 0.055s, transform 0.28s cubic-bezier(.34, 0, .67, .48);
 }
 .loader.is-morph .loader-ticks.is-lit { opacity: 1; }
-.loader.is-gliding .loader-dial { transition-delay: 0.23s; }
