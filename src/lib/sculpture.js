@@ -2,6 +2,21 @@
 const shared = `#version 300 es
 precision highp float;
 uniform vec2 angle, scale;
+uniform vec3 pointer;
+uniform vec2 sweep;
+
+// Work in the sculpture's units so a stroke has the same reach on every screen.
+vec3 liquid(vec3 p) {
+  vec2 delta = pointer.xy/scale - p.xy/(1.-.09*p.z);
+  vec2 direction = sweep / max(.001,length(sweep));
+  float along = dot(delta,direction);
+  float across2 = max(0.,dot(delta,delta)-along*along);
+  float wake = exp(-3.4*along*along-23.*across2);
+  float pull = pointer.z*exp(-9.*dot(delta,delta));
+  p.xy += sweep*wake + delta*(.51*pull);
+  p.z += .105*pull+.13*length(sweep)*wake;
+  return p;
+}
 uniform float time;
 uniform vec3 weights;
 uniform float pulse;
@@ -49,9 +64,16 @@ void main() {
     float facing = max(dot(radial,offset)*inversesqrt(distance2),0.);
     visibility = min(visibility,1.-.83*facing*(1.-smoothstep(.03,.75,distance2)));
   }
-  position = orient(pos);
+  vec3 rest = orient(pos);
+  position = liquid(rest);
   tangent = orient(axis);
   normal = orient(radial);
+  // Transform the local surface frame as well, so highlights follow the stretch.
+  vec3 across = cross(normal,tangent);
+  vec3 bent = liquid(rest+.003*tangent)-position;
+  vec3 rim = liquid(rest+.003*across)-position;
+  tangent = normalize(bent);
+  normal = normalize(cross(bent,rim));
   uv=vec2(t,a+twist);
   gl_Position=vec4(position.xy*scale,-position.z*.42,1.-position.z*.09);
 }`;
@@ -96,7 +118,6 @@ void main() {
 }`;
 
 const currentVertex = shared + `
-uniform vec3 pointer;
 uniform float dpi, light, travel;
 uniform highp int pass;
 out vec4 tint;
@@ -110,25 +131,40 @@ void main() {
   float layer = floor(strand);
   float v = fract(strand)*2.-1.;
   float x = dust ? fract(random(i+782.)+time*.038)*2.-1. : i/200.-1.;
-  float phase = 5.*x+time*.51+layer*2.094;
+  float phase = 5.*x-time*.61+layer*2.094;
   float depth = cos(phase+v*1.3);
   float y = .42*sin(phase+.86*v)+.17*sin(8.*x-time*.68+layer+v*1.7)+v*.18;
   float distance = abs(x);
   float wave = exp(-40.*pow(abs(distance-travel),2.));
   y += .34*wave*sin(phase*1.7+v);
-  y *= .36+.64*smoothstep(.0,.72,distance);
-  vec2 pos = vec2(x,y);
-  vec2 delta = pointer.xy-pos;
-  float pull = pointer.z*exp(-4.*dot(delta*vec2(scale.y/scale.x,1.),delta*vec2(scale.y/scale.x,1.)));
-  pos += pull*(delta*.93+vec2(-delta.y*.24,delta.x*.7));
-  pos.y += .05*depth*pointer.y*pointer.z;
-  float z = -.64+.22*depth;
-  float alpha = (.082+.09*pow(abs(v),6.))*(.45+.55*smoothstep(.0,.48,distance));
-  vec3 color = layer<1. ? vec3(.13,.54,1.) : layer<2. ? vec3(.52,.28,1.) : vec3(1.,.29,.08);
+  // Each strand enters the knot in local space, winds around its axis,
+  // then returns to the screen-wide current beyond the silhouette.
+  float u = x/scale.x;
+  float inside = (1.-smoothstep(.45,1.55,abs(u)))*(1.-smoothstep(.60,.99,distance));
+  float winding = u*3.4+layer*2.094-time*.64+v*.44;
+  float coilRadius = .32+.065*v+.08*weights.y;
+  vec3 thread = vec3(u,coilRadius*sin(winding),1.65*coilRadius*cos(winding));
+  thread.yz = rotate(angle.y)*thread.yz;
+  thread.xz = rotate(.7*sin(angle.x))*thread.xz;
+  y += .15*sin(angle.x)*sin(5.*u-time)*exp(-.8*abs(u));
+  vec3 stream = vec3(u,y/scale.y,-.64+.22*depth);
+  vec3 path = mix(stream,thread,inside);
+  // Keep the outer ends pinned to the viewport during rotation.
+  path.x = mix(u,path.x,.46*inside);
   if (dust) {
     float jitter = random(i+48.)-.5;
-    pos.y += jitter*jitter*jitter*3.;
-    alpha = .12+.45*random(i+11.);
+    path.y += jitter*jitter*jitter*2.7*(1.-.72*inside);
+  }
+  path = mix(liquid(path),path,smoothstep(.84,1.,distance));
+  vec2 pos = path.xy*scale;
+  float z = path.z;
+  pos /= 1.-.09*z*inside;
+  float alpha = mix(.105,.037,inside)+.068*pow(abs(v),9.);
+  float glint = pow(.5+.5*cos(17.*x-4.*time+layer*2.+v),12.);
+  alpha += .12*glint;
+  vec3 color = layer<1. ? vec3(.13,.54,1.) : layer<2. ? vec3(.52,.28,1.) : vec3(1.,.29,.08);
+  if (dust) {
+    alpha = (.12+.45*random(i+11.))*(1.-.65*inside);
     gl_PointSize = dpi*(1.+1.3*random(i+61.));
   }
   if (pass==2) {
@@ -139,9 +175,9 @@ void main() {
     float a = tau*random(i+54.)+time*.6;
     vec3 radial = cos(a)*side + sin(a)*cross(side,axis);
     float lift = .015+.16*pow(random(i+82.),4.);
-    vec3 point = orient(spine(t)+(radius(t)+lift)*radial);
+    vec3 point = liquid(orient(spine(t)+(radius(t)+lift)*radial));
     pos = point.xy*scale/(1.-point.z*.09);
-    z = point.z;
+    z = point.z/(1.-point.z*.09);
     pos += pulse*(.55*pos+vec2(x*.48,v*.42));
     alpha = .14+random(i+104.)*.28+pulse*.55;
     gl_PointSize = dpi*(1.+random(i+51.)*1.3+pulse);
@@ -195,15 +231,30 @@ export function mountSculpture(canvas, combined) {
   const uniform = name => gl.getUniformLocation(program, name);
   const angle = uniform('angle'), scale = uniform('scale'), time = uniform('time'), weights = uniform('weights');
   const pulse = uniform('pulse');
+  const pointer = uniform('pointer');
+  const sweep = uniform('sweep');
   const flow = {};
   if (current) {
-    for (const name of ['angle','time','scale','weights','pulse','pointer','travel','light','pass','dpi']) {
+    for (const name of ['angle','time','scale','weights','pulse','pointer','sweep','travel','light','pass','dpi']) {
       flow[name] = gl.getUniformLocation(current,name);
     }
   }
-  let scaleX, scaleY, dpi;
+  let scaleX = 1, scaleY = 1, dpi = 1;
   let elapsed = 2;
   let attraction = 0, pressure = 0;
+  let targetX = 0, targetY = 0, followX = 0, followY = 0;
+  let stretchX = 0, stretchY = 0;
+  function track(event) {
+    if (!combined || motion.matches) return;
+    const bounds = canvas.getBoundingClientRect();
+    targetX = 2*(event.clientX-bounds.left)/bounds.width-1;
+    targetY = 1-2*(event.clientY-bounds.top)/bounds.height;
+    if (!pressure) {
+      followX = targetX;
+      followY = targetY;
+    }
+    pressure = drag ? 1.15 : 1;
+  }
   const button = canvas.parentElement;
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const mix = [1, 0, 0];
@@ -226,7 +277,20 @@ export function mountSculpture(canvas, combined) {
     }
     leanX += (hoverX-leanX)*ease;
     leanY += (hoverY-leanY)*ease;
-    attraction += (pressure-attraction)*ease;
+    const active = combined && !motion.matches ? pressure : 0;
+    attraction += (active-attraction)*(1-Math.exp(-dt*15));
+    // The slower follower holds the material back during a fast swipe.
+    const dx = (targetX-followX)/scaleX;
+    const dy = (targetY-followY)/scaleY;
+    const gain = active ? .48/(.36+Math.hypot(dx,dy)) : 0;
+    const response = 1-Math.exp(-dt*(active ? 32 : 15));
+    stretchX += (dx*gain-stretchX)*response;
+    stretchY += (dy*gain-stretchY)*response;
+    const catchUp = 1-Math.exp(-dt*8);
+    followX += (targetX-followX)*catchUp;
+    followY += (targetY-followY)*catchUp;
+    const focusX = targetX-stretchX*scaleX*.85;
+    const focusY = targetY-stretchY*scaleY*.85;
     const morph = combined && elapsed<.18 && !motion.matches ? 0 : ease;
     for (let i=0; i<3; i++) mix[i] += (Number(shape===i)-mix[i])*morph;
     const burst = combined && !motion.matches ? Math.sin(Math.PI*Math.min(1,elapsed/.93))**2 : 0;
@@ -235,6 +299,8 @@ export function mountSculpture(canvas, combined) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(time,clock);
     gl.uniform3fv(weights,mix);
+    gl.uniform3f(pointer,focusX,focusY,attraction);
+    gl.uniform2f(sweep,stretchX,stretchY);
     gl.uniform1f(pulse,burst);
     gl.uniform2f(angle,spin,tilt);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,770,64);
@@ -252,7 +318,8 @@ export function mountSculpture(canvas, combined) {
       gl.uniform2f(flow.angle,spin,tilt);
       gl.uniform2f(flow.scale,scaleX,scaleY);
       gl.uniform3fv(flow.weights,mix);
-      gl.uniform3f(flow.pointer,-leanX*2.5,-leanY*2.5,attraction);
+      gl.uniform3f(flow.pointer,focusX,focusY,attraction);
+      gl.uniform2f(flow.sweep,stretchX,stretchY);
       gl.uniform1i(flow.pass,0);
       gl.drawArraysInstanced(gl.LINE_STRIP,0,401,252);
       gl.uniform1i(flow.pass,1);
@@ -293,9 +360,10 @@ export function mountSculpture(canvas, combined) {
     drag = {x:e.clientX,y:e.clientY,at:e.timeStamp};
     moved = false;
     velocity = 0;
-    pressure = 1.3;
+    track(e);
   },options);
   button.addEventListener('pointermove', e => {
+    track(e);
     if (drag) {
       const dx = e.clientX-drag.x, dy = e.clientY-drag.y;
       if (!moved && Math.hypot(dx,dy)<4) return;
@@ -305,14 +373,16 @@ export function mountSculpture(canvas, combined) {
       velocity = Math.max(-5,Math.min(5,-12*dx/Math.max(8,e.timeStamp-drag.at)));
       drag = {x:e.clientX,y:e.clientY,at:e.timeStamp};
     } else if (!motion.matches) {
-      pressure = 1;
       const rect = canvas.getBoundingClientRect();
       hoverX = (.5-(e.clientX-rect.left)/rect.width)*.8;
       hoverY = ((e.clientY-rect.top)/rect.height-.5)*.8;
     }
     request();
   },options);
-  button.addEventListener('lostpointercapture', () => { drag = null; },options);
+  button.addEventListener('lostpointercapture', e => {
+    drag = null;
+    pressure = e.pointerType === 'mouse' && button.matches(':hover') ? 1 : 0;
+  },options);
   button.addEventListener('pointerleave', () => { pressure = hoverX = hoverY = 0; },options);
   button.addEventListener('click', e => {
     if (moved && e.detail) return;
