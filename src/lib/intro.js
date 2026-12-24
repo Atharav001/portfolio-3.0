@@ -29,8 +29,21 @@ export function onScene(fn) {
   return () => sceneListeners.delete(fn);
 }
 
-export function markIntroDone() {
+// The dial and the 3D scene share one origin in space and time. Keep the
+// measurements after the DOM overlay has gone, including on slow frames.
+let handoff = null;
+export const gaugeHandoff = () => handoff;
+
+export function markIntroDone(gauge = null) {
   if (done) return;
+  if (gauge) {
+    handoff = {
+      start: performance.now(),
+      x: gauge.left + gauge.width / 2,
+      y: gauge.top + gauge.height / 2,
+      radius: gauge.width * 95 / 200, // loader-dial viewBox and tick radius
+    };
+  }
   done = true;
   document.documentElement.classList.remove('is-loading');
   document.documentElement.classList.add('intro-done');

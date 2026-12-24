@@ -126,4 +126,7 @@ export default function turbine({ group, set, solid, glow, halo, shine, M, dark 
   };
 }
 
+// The gauge's outer ticks align with the casing. Its inner circle at
+// 80 / 95 of that radius lands on the inner lip (1.08).
+turbine.gaugeRadius = 1.28;
 turbine.finish = 'stealth';

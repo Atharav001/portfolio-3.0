@@ -17,36 +17,46 @@ const MIN_MS = 520;
 const MAX_MS = 1100;
 const GLIDE = { duration: 460, easing: 'cubic-bezier(.32,0,.2,1)', fill: 'forwards' };
 
-// Where the gauge has to go to land on the hero's ring (null: hero off screen)
+// Keep the dial between the incoming headline and actions, even when
+// the middle of a short screen falls above the middle of the hero stage.
 function gaugeTarget() {
-  const hero = document.querySelector('.hero');
   const stage = document.querySelector('.hero-stage');
-  if (!hero || !stage || window.scrollY > window.innerHeight * 0.4) return null;
-  // offsets, not the stage's own rect, which still carries its entrance shift
-  const top = hero.getBoundingClientRect().top + stage.offsetTop;
+  if (!stage || window.scrollY > window.innerHeight * 0.4) return null;
+  const { top, height } = stage.getBoundingClientRect();
   return {
     x: document.documentElement.clientWidth * REST,
-    y: top + stage.offsetHeight / 2,
-    side: (stage.offsetHeight * RING) / 0.8, // the ring is 0.8 of the gauge
+    y: top + height / 2,
+    height,
+    side: (height * RING) / 0.8,
   };
+}
+
+function fitGauge(gauge, target) {
+  const side = gauge.offsetWidth;
+  const scale = Math.min(1, target.height / side);
+  const room = (target.height - side * scale) / 2;
+  const center = gauge.offsetTop + side / 2;
+  const y = Math.min(target.y + room, Math.max(target.y - room, center));
+  return { dy: y - center, scale };
 }
 
 function leave(el) {
   const to = gaugeTarget();
   const kind = sceneKind();
+  const gauge = el.querySelector('.loader-gauge');
+  const bounds = to && gauge.getBoundingClientRect();
   el.classList.add('is-full', 'is-leaving');
   if (to && kind === 'webgl') {
     el.classList.add('is-morph');
   } else if (to && kind === 'static' && Element.prototype.animate) {
-    const gauge = el.querySelector('.loader-gauge');
-    const g = gauge.getBoundingClientRect();
-    const dx = to.x - (g.left + g.width / 2);
-    const dy = to.y - (g.top + g.height / 2);
-    gauge.animate({ transform: ['none', `translate(${dx}px, ${dy}px) scale(${to.side / g.width}) rotateY(${TILT}rad)`] }, GLIDE);
+    const dx = to.x - (gauge.offsetLeft + gauge.offsetWidth / 2);
+    const dy = to.y - (gauge.offsetTop + gauge.offsetHeight / 2);
+    const end = `translate(${dx}px, ${dy}px) scale(${to.side / gauge.offsetWidth}) rotateY(${TILT}rad)`;
+    gauge.animate({ transform: [gauge.style.transform || 'none', end] }, GLIDE);
     el.classList.add('is-gliding');
   }
   // Start the type and unlock scrolling as the gauge dissolves.
-  markIntroDone();
+  markIntroDone(kind === 'webgl' ? bounds : null);
   setTimeout(() => el.remove(), GLIDE.duration + 40);
 }
 
@@ -59,6 +69,8 @@ export function startLoader() {
   }
 
   const num = el.querySelector('.loader-num');
+  const gauge = el.querySelector('.loader-gauge');
+  let fit = null;
   // Count time already spent looking at the gauge during the JS download.
   const start = performance.getEntriesByName('first-paint')[0]?.startTime ?? performance.now();
   let raf = 0;
@@ -80,6 +92,16 @@ export function startLoader() {
     const t = Math.min(1, Math.max(0, now - start) / MIN_MS);
     if (t >= 1 && sceneKind()) { finish(); return; }
     const progress = 1 - (1 - t) ** 2;
+    // Measure once after React mounts, and settle into the available
+    // space during the existing fill. The dial never moves at the cut.
+    if (!fit) {
+      const target = gaugeTarget();
+      if (target) fit = fitGauge(gauge, target);
+    }
+    if (fit && (fit.dy || fit.scale !== 1)) {
+      const scale = 1 + (fit.scale - 1) * progress;
+      gauge.style.transform = `translateY(${fit.dy * progress}px) scale(${scale})`;
+    }
     draw(progress * (sceneKind() ? 100 : 94));
     raf = requestAnimationFrame(tick);
   };

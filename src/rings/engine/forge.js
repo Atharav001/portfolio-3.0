@@ -250,18 +250,6 @@ export function forge(design, kit, theme) {
 
   const step = design({ root, group, set, solid, geometry, place, glow, lamp, halo, shine, M, dark });
 
-  // Heat: the whole machine glowing as it forms (k from 1, white-hot, to 0)
-  const Color = M.steel.color.constructor;
-  const heat = new Color(dark ? 0xff7a45 : 0xf26a2e);
-  const metals = Object.keys(METALS.dark).map((name) => M[name]).filter(Boolean);
-  const cold = metals.map((m) => m.emissive.clone());
-  const energize = (k) => metals.forEach((m, i) => { m.emissive.copy(cold[i]).lerp(heat, k); });
-
-  // ---------- the assembly: a blueprint hologram, a scan, then metal ----------
-  // A sparse schematic of the machine (rings at each depth, spokes, struts)
-  // glows first. A ring of light sweeps outward across it, and each part
-  // appears as the sweep reaches it, warm, then cools. Everything has been
-  // drawn once under the loading screen, so nothing compiles mid-animation.
   // Showing and hiding a part never touches its lights. The renderer builds
   // every shader for one exact set of lights, so a light coming or going
   // recompiles the whole scene: a long freeze, mid-animation.
@@ -274,6 +262,23 @@ export function forge(design, kit, theme) {
     o.children.forEach((c) => show(c, on));
   };
 
+  const machine = { root, step, show, dispose() { trash.forEach((x) => x.dispose()); } };
+  // A matching metal intake can take over from the dial directly. Skip
+  // building and compiling the separate wireframe and scan for this path.
+  if (design.gaugeRadius) return { ...machine, gaugeRadius: design.gaugeRadius };
+
+  // Heat: the whole machine glowing as it forms (k from 1, white-hot, to 0)
+  const Color = M.steel.color.constructor;
+  const heat = new Color(dark ? 0xff7a45 : 0xf26a2e);
+  const metals = Object.keys(METALS.dark).map((name) => M[name]).filter(Boolean);
+  const cold = metals.map((m) => m.emissive.clone());
+  const energize = (k) => metals.forEach((m, i) => { m.emissive.copy(cold[i]).lerp(heat, k); });
+
+  // ---------- the assembly: a blueprint hologram, a scan, then metal ----------
+  // A sparse schematic of the machine (rings at each depth, spokes, struts)
+  // glows first. A ring of light sweeps outward across it, and each part
+  // appears as the sweep reaches it, warm, then cools. Everything has been
+  // drawn once under the loading screen, so nothing compiles mid-animation.
   const parts = [...root.children].map((group) => {
     let sum = 0; let n = 0; // how far out the part sits, on average
     group.traverse((o) => {
@@ -330,5 +335,5 @@ export function forge(design, kit, theme) {
   };
   assemble(0);
 
-  return { root, step, assemble, show, dispose() { trash.forEach((x) => x.dispose()); } };
+  return { ...machine, assemble };
 }

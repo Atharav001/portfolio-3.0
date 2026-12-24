@@ -1,4 +1,5 @@
 import { RING as CHOSEN } from '../rings/config';
+import { gaugeHandoff, isIntroDone } from './intro';
 import { forge } from '../rings/engine/forge';
 import { RINGS, ringNamed } from '../rings/engine/list';
 import { makeStrands, strandPoint, smooth, REST, RING as RING_SIZE, TILT } from './signal';
@@ -11,11 +12,9 @@ import { makeStrands, strandPoint, smooth, REST, RING as RING_SIZE, TILT } from 
  * The ring follows the pointer sideways; strands give way as it passes. Which
  * ring it is comes from src/rings/config.js.
  *
- * While the loading screen is up the ring sits under its gauge, facing out and
- * the same size. When the screen clears it assembles there: a wireframe
- * hologram extrudes into depth and its layers lock together, a band of light
- * scans along it, metal forms red-hot behind the scan and cools. Then it
- * swings into place.
+ * The turbine starts face-on underneath the dial. Its blades wind up as
+ * the markings fade, then the whole intake banks toward the resting pose.
+ * Other ring designs use the forge's schematic assembly.
  *
  * The tubes bundle only exports its setup function, so the three.js classes
  * are taken from objects it already made (a tube mesh, its geometry and
@@ -234,14 +233,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
 
   // the entrance
   let swingStart = null;
-  let docked = false; // waited under the loading screen
-  let built = 0; // 0 = a flat glowing ring, 1 = the finished machine
-  let buildStart = null;
-  const dock = { x: 0, y: 0, r: 0 }; // the loading screen's gauge, in px
-  let loader = document.getElementById('loader');
-  let gauge = null;
-  const BUILD_MS = 620;
-  const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
+  const BUILD_MS = 620; // schematic assembly for designs without a matching rim
 
   const state = { visible: false, cover: null, reveal: 0 };
   const hide = () => {
@@ -260,32 +252,16 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     ring.visible = true;
 
     clock += dt;
-    const revealed = document.documentElement.classList.contains('intro-done');
-    // Measure the gauge itself rather than assume where it is: on phones the
-    // browser's bars make the screen's height a moving target. (Only while the
-    // loading screen is up: after that there is nothing to look for.)
-    if (loader) {
-      if (!loader.isConnected) loader = null;
-      else {
-        gauge = gauge ?? loader.querySelector('.loader-gauge');
-        if (gauge) {
-          const g = gauge.getBoundingClientRect();
-          dock.x = g.left + g.width / 2; dock.y = g.top + g.height / 2; dock.r = g.width * 0.475; // the tick ring
-        }
-        docked = docked || loader.classList.contains('is-morph');
-      }
-    }
-    // Assemble and turn in a single movement. When the page beats the GPU,
-    // enter at the stage directly, without replaying the gauge in midair.
+    const revealed = isIntroDone();
+    const dock = gaugeHandoff();
     const now = performance.now();
-    const building = revealed || docked;
-    if (building && hardware) {
-      buildStart ??= now;
-      built = docked ? Math.min(1, (now - buildStart + 1) / BUILD_MS) : 1;
-    }
-    if (revealed && settled && (!docked || built >= 0.58)) swingStart ??= now;
+    const elapsed = dock ? Math.max(0, now - dock.start) : 0;
+    const direct = Boolean(hardware?.gaugeRadius);
+    const built = !revealed ? 0 : dock && !direct ? Math.min(1, (elapsed + 1) / BUILD_MS) : 1;
+    if (revealed && settled && built >= 0.58) swingStart ??= direct && dock ? dock.start : now;
     const age = swingStart === null ? -1 : (now - swingStart) / 1000;
-    const drawn = Math.max(0, Math.min(1, (age - 0.08) / 0.82));
+    const turning = direct && Boolean(dock);
+    const drawn = Math.max(0, Math.min(1, (age - (turning ? 0.28 : 0.08)) / 0.82));
     state.visible = true;
     state.reveal = smooth(0.12, 0.55, drawn);
 
@@ -358,22 +334,23 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     const gs = tubes.scale.x || 1;
     mesh.scale.setScalar(1 / gs);
 
-    // The ring. Docked, it lies under the loading screen's gauge (see
-    // .loader-gauge), face on, the gauge's ticks on its lip; then it swings
-    // round into place.
-    const swing = age < 0 ? 0 : easeInOut(Math.min(1, age / (docked ? 0.68 : 0.54)));
+    // The face stays concentric with the dial as the blades start. Blend
+    // position, scale and tilt on the same curve with zero end velocity.
+    const swing = turning ? smooth(0.1, 0.96, age) : smooth(0, dock ? 0.68 : 0.54, age);
     const lean = inside ? Math.max(-1, Math.min(1, py)) * 0.12 * touch : 0;
     const size = RING_SIZE * half;
     const at = (a, b) => a + (b - a) * swing;
-    const dx = ((dock.x / width) - 0.5) * wWidth; const dy = -((dock.y / height) - 0.5) * wHeight;
-    const S = at(docked ? (dock.r * perPx) / 1.17 : size * 0.84, size) / gs; // the gauge's ticks on the lip
-    // it extrudes from flat
-    const depth = 0.025 + 0.975 * (1 - (1 - smooth(0.04, 0.72, built)) ** 3);
-    ring.position.set(at(docked ? dx : gx * half, gx * half) / gs, at(docked ? dy : cy, cy) / gs, 0);
+    const dx = dock ? toX(dock.x) : gx * half;
+    const dy = dock ? (0.5 - dock.y / height) * wHeight : cy;
+    const startSize = dock ? dock.radius * perPx / (hardware?.gaugeRadius ?? 1.17) : size * 0.84;
+    const S = at(startSize, size) / gs;
+    const depth = turning ? 0.25 + 0.75 * smooth(0, 0.55, age)
+      : 0.025 + 0.975 * (1 - (1 - smooth(0.04, 0.72, built)) ** 3);
+    ring.position.set(at(dx, gx * half) / gs, at(dy, cy) / gs, 0);
     ring.scale.set(S, S, S * depth);
     ring.rotation.x = at(0, lean + 0.03 * Math.sin(clock * 0.5));
-    ring.rotation.y = at(docked ? 0 : -0.15, -(TILT + 0.04 * Math.sin(clock * 0.37)));
-    ring.visible = !revealed || docked || age >= 0;
+    ring.rotation.y = at(dock ? 0 : -0.15, -(TILT + 0.04 * Math.sin(clock * 0.37)));
+    ring.visible = !revealed || age >= 0;
     if (ring.visible) { outline(); state.cover = cover; } else state.cover = null;
     if (lastX === null) lastX = gx;
     speed += (Math.min(1.5, Math.abs(gx - lastX) / Math.max(dt, 0.001)) - speed) * Math.min(1, dt * 4);
@@ -381,7 +358,8 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     const limit = (v) => Math.max(-1, Math.min(1, v));
     // its layers come apart along the axis and turn, then lock together
     const parts = hardware?.root.children ?? [];
-    parts.forEach((p) => { p.rotation.z -= p.userData.turn ?? 0; p.position.z -= p.userData.lift ?? 0; });
+    const layers = hardware?.assemble && parts;
+    layers?.forEach((p) => { p.rotation.z -= p.userData.turn ?? 0; p.position.z -= p.userData.lift ?? 0; });
     hardware?.step(clock, dt, {
       x: (inside ? limit(px - gx) * touch : 0) + gx * 0.5,
       y: inside ? limit(py) * touch : 0,
@@ -389,7 +367,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
       speed,
       age,
     });
-    parts.forEach((p, i) => {
+    layers?.forEach((p, i) => {
       const order = parts.length > 1 ? i / (parts.length - 1) : 0;
       const t = Math.min(1, Math.max(0, (built - 0.12 - order * 0.3) / 0.5));
       const lock = t === 1 ? 1 : 1 + 2.2 * (t - 1) ** 3 + 1.2 * (t - 1) ** 2; // overshoots a touch, like a part seating
@@ -397,12 +375,19 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
       p.userData.lift = (1 - lock) * 0.55 * (order - 0.35);
       p.rotation.z += p.userData.turn; p.position.z += p.userData.lift;
     });
-    hardware?.assemble(built);
-    if (hardware && !building) {
+    hardware?.assemble?.(built);
+    if (hardware && !revealed) {
       if (warmed > parts.length) onWarm();
-      parts.forEach((part, i) => { if (i >= warmed) hardware.show(part, false); });
+      parts.forEach((part, i) => hardware.show(part, i < warmed));
       warmed += 1;
-    } else if (building) onWarm();
+    } else if (revealed) {
+      // A deadline reveal can interrupt shader warm-up halfway through.
+      if (hardware && warmed <= parts.length) {
+        parts.forEach((part) => hardware.show(part, true));
+        warmed = parts.length + 1;
+      }
+      onWarm();
+    }
   };
 
   return {
