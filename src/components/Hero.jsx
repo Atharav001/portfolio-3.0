@@ -1,11 +1,14 @@
 import { ArrowDown, ArrowUpRight, MessageSquareText } from 'lucide-react';
 import ChatWidget from './ChatWidget';
+import SignalField from './SignalField';
 import Sculpture from './Sculpture';
 import PocketPad from './PocketPad';
 import { useIntroDone } from '../lib/intro';
 import './Hero.css';
 
-const keypad = new URLSearchParams(window.location.search).has('keypad');
+const options = new URLSearchParams(window.location.search);
+const keypad = options.has('keypad');
+const chrome = options.has('chrome');
 const RESUME_URL = '/Atharav Narang.pdf';
 
 export default function Hero() {
@@ -18,7 +21,7 @@ export default function Hero() {
         <h1>Atharav <br />Narang<span>.</span></h1>
         <p>I build AI systems and measure whether they actually work.</p>
       </div>
-      {keypad ? <PocketPad /> : <Sculpture />}
+      {keypad ? <PocketPad /> : chrome ? <Sculpture /> : <SignalField />}
       <div className="hero-bottom">
         <div className="hero-actions">
           <a href="#projects" className="btn btn-primary">
