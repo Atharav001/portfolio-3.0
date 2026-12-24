@@ -336,7 +336,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
 
     // The face stays concentric with the dial as the blades start. Blend
     // position, scale and tilt on the same curve with zero end velocity.
-    const swing = turning ? smooth(0.1, 0.96, age) : smooth(0, dock ? 0.68 : 0.54, age);
+    const swing = turning ? smooth(0.14, 1.34, age) : smooth(0, dock ? 0.68 : 0.54, age);
     const lean = inside ? Math.max(-1, Math.min(1, py)) * 0.12 * touch : 0;
     const size = RING_SIZE * half;
     const at = (a, b) => a + (b - a) * swing;

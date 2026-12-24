@@ -168,11 +168,14 @@
     grid-template-areas: 'name' 'meta' 'actions';
     row-gap: 0.95rem;
   }
-  .hero-meta { gap: 0.1rem; }
-  .hero-tag { font-weight: 500; }
+  .hero-statement { font-size: clamp(1.55rem, 6.8vw, 2.1rem); line-height: 1.16; font-weight: 425; }
+  .hero-meta { gap: 0.1rem; font-size: 0.8rem; }
+  .hero-tag { color: var(--text-secondary); font-weight: 440; }
+  .hero-status { width: 5px; height: 5px; box-shadow: none; }
+  .hero-where { padding-left: calc(5px + 0.55rem); }
   .hero-actions { flex-wrap: nowrap; gap: 0.4rem; }
   .hero-actions .btn { flex: 1 1 auto; min-height: 44px; padding: 0 0.8rem; gap: 0.35rem; }
-  .hero-name { margin: 0; font-size: min(12.2vw, 3.4rem); }
+  .hero-name { margin: 0; font-size: min(12.2vw, 3.4rem); font-weight: 740; }
 }
 @media (max-width: 380px) {
   .hero-actions .btn { padding: 0 0.55rem; font-size: 0.8125rem; }
