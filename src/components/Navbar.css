@@ -6,40 +6,18 @@
   inset: 0 0 auto;
   z-index: var(--z-overlay);
   height: var(--header-h);
-  transition: transform 0.5s var(--ease-out);
+  transition: transform 0.32s var(--ease-out);
 }
 
-/* The glass layer. Over the hero: a thin sheet of wet glass, barely tinted,
-   a soft blur, a bright top edge and a faint lower rim, so the tubes and
-   the page bend slightly as they pass under it. After scrolling: frosted. */
+/* Keep the hero clear. Frost the bar only when content scrolls under it. */
 .site-header::before {
   content: '';
   position: absolute;
   inset: 0;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.015) 70%, rgba(255, 255, 255, 0.04)),
-    color-mix(in srgb, var(--bg-primary) 10%, transparent);
-  -webkit-backdrop-filter: blur(7px) saturate(1.35);
-  backdrop-filter: blur(7px) saturate(1.35);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.08),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.05);
-  transition: background-color 0.4s ease, box-shadow 0.4s ease, opacity 0.4s ease;
+  box-shadow: inset 0 -1px 0 var(--border-light);
+  transition: background-color 0.2s ease, opacity 0.2s ease;
 }
-html.light-theme .site-header::before {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.4), rgba(255, 255, 255, 0.12) 70%, rgba(255, 255, 255, 0.3)),
-    color-mix(in srgb, var(--bg-primary) 12%, transparent);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.6),
-    inset 0 -1px 0 rgba(23, 22, 27, 0.05);
-}
-html.has-liquid-glass .site-header::before {
-  -webkit-backdrop-filter: url(#header-liquid-glass) blur(5px) saturate(1.4);
-  backdrop-filter: url(#header-liquid-glass) blur(5px) saturate(1.4);
-}
-html .site-header.is-scrolled::before,
-html.has-liquid-glass .site-header.is-scrolled::before {
+.site-header.is-scrolled::before {
   background: var(--glass-strong);
   -webkit-backdrop-filter: var(--glass-blur);
   backdrop-filter: var(--glass-blur);
@@ -79,7 +57,7 @@ html.has-liquid-glass .site-header.is-scrolled::before {
   position: relative;
   font-size: var(--fs-small);
   font-weight: 500;
-  color: var(--text-secondary);
+  color: color-mix(in srgb, var(--text-primary) 75%, var(--bg-canvas));
   padding: 0.35rem 0;
   transition: color 0.25s ease;
 }
@@ -123,7 +101,7 @@ html.has-liquid-glass .site-header.is-scrolled::before {
   transition: border-color 0.25s ease, background-color 0.25s ease;
 }
 .theme-switch:hover { border-color: var(--text-primary); }
-.theme-switch-glyph { display: grid; place-items: center; }
+.theme-switch-glyph { grid-area: 1 / 1; display: grid; place-items: center; }
 
 .site-progress {
   position: absolute;

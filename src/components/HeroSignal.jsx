@@ -8,7 +8,7 @@ import { palette as colorsOf } from '../lib/palettes';
  * tablets, reduced motion, no WebGL). Elsewhere heroSignal.js draws it and
  * this renders nothing.
  */
-const STRANDS = 18;
+const STRANDS = 16;
 const STEP = 1000 / 30; // ms per frame
 
 const hex = (css) => {
@@ -28,7 +28,7 @@ export default function HeroSignal() {
     const strands = makeStrands(STRANDS);
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const p = [0, 0, 0];
-    let w = 0; let h = 0; let raf = 0; let last = 0; let clock = 4; let drawn = still ? 1 : 0;
+    let w = 0; let h = 0; let raf = 0; let last = 0; let next = 0; let clock = 4; let drawn = still ? 1 : 0;
     let colors = []; let accent = '';
 
     const palette = () => {
@@ -87,11 +87,12 @@ export default function HeroSignal() {
     const loop = (now) => {
       raf = requestAnimationFrame(loop);
       const dt = now - last;
-      if (dt < STEP) return;
+      if (now < next) return;
+      next = now + STEP - ((now - next) % STEP);
       last = now;
       const sec = Math.min(0.1, dt / 1000);
       clock += sec;
-      if (isIntroDone()) drawn = Math.min(1, drawn + sec / 1.9);
+      if (isIntroDone()) drawn = Math.min(1, drawn + sec / 0.82);
       draw();
     };
 
@@ -104,7 +105,7 @@ export default function HeroSignal() {
     // only runs while it is on screen
     const io = new IntersectionObserver(([e]) => {
       cancelAnimationFrame(raf);
-      if (e.isIntersecting && !still) { last = performance.now(); raf = requestAnimationFrame(loop); }
+      if (e.isIntersecting && !still) { last = performance.now(); next = last + STEP; raf = requestAnimationFrame(loop); }
     });
     io.observe(canvas);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); themed.disconnect(); io.disconnect(); };

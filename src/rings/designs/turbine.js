@@ -111,18 +111,18 @@ export default function turbine({ group, set, solid, glow, halo, shine, M, dark 
 
   let rate = 0; // radians a second
   return (t, dt, { speed, near, age }) => {
-    // a hard spool-up as it is revealed, then a steady cruise. Capped below
-    // the speed at which the blades would seem to run backwards.
-    const launch = 7 * Math.min(1, Math.max(0, age) / 0.8) * Math.exp(-Math.max(0, age - 1.2) / 1.6);
-    const want = age < 0 ? 0 : Math.min(8.2, 3 + near * 0.8 + speed * 4 + launch);
-    rate += (want - rate) * Math.min(1, dt * (want > rate ? 2.2 : 0.8)); // heavy: quick to wind up, slow to wind down
-    fan.rotation.z -= dt * rate;
+    // Spin up, then coast. Keep each step below half a blade pitch so
+    // slower displays don't make the rotor appear to reverse direction.
+    const launch = 3.6 * Math.exp(-Math.max(0, age - 0.32) / 0.45);
+    const want = age < 0 ? 0 : Math.min(5.8, 2.25 + near * 0.65 + speed * 2 + launch);
+    rate += (want - rate) * (1 - Math.exp(-dt * (want > rate ? 5 : 1.6)));
+    fan.rotation.z -= Math.min(dt * rate, Math.PI * 0.94 / BLADES);
     stage.rotation.z += dt * rate * 0.08;
-    glow('ember', 0.45 + Math.min(1.1, rate * 0.12));
+    glow('ember', 0.58 + Math.min(1.1, rate * 0.13));
     const hot = Math.min(1.4, 0.35 + rate * 0.12);
     heat.intensity = hot * (dark ? 0.6 : 4);
-    bloom.opacity = hot * (dark ? 0.22 : 0.4);
-    M.haze.opacity = 0.34 * Math.min(1, Math.max(0, (rate - 3.4) / 4.6));
+    bloom.opacity = hot * (dark ? 0.12 : 0.4);
+    M.haze.opacity = 0.1 * Math.min(1, Math.max(0, (rate - 3.4) / 2.4));
   };
 }
 

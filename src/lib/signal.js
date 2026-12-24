@@ -54,14 +54,14 @@ export function strandPoint(s, x, gx, t, out) {
   const calm = s.lane * LANES + 0.045 * Math.sin(x * 1.15 - t * 0.8);
   if (order >= 1) { out[0] = x; out[1] = calm; out[2] = 0; return out; }
 
-  const reach = 0.95 - 0.5 * smooth(gx - 2.6, gx - 0.4, x); // drawn in toward the ring
+  const reach = 0.86 - 0.41 * smooth(gx - 2.6, gx - 0.4, x); // drawn in toward the ring
   const wild = reach * (
     0.56 * Math.sin(x * s.k1 - t * s.s1 + s.p1)
     + 0.3 * Math.sin(x * s.k2 - t * s.s2 + s.p2)
     + 0.14 * Math.sin(x * s.k3 - t * s.s3 + s.p3));
   const loose = 1 - order;
   // a sideways sway, enough for the strands to fold over themselves
-  out[0] = x + loose * 0.2 * Math.sin(x * 2.9 - t * 0.6 + s.p3);
+  out[0] = x + loose * 0.14 * Math.sin(x * 2.9 - t * 0.6 + s.p3);
   out[1] = wild + (calm - wild) * order;
   out[2] = loose * 0.2 * Math.sin(x * 2.1 + t * 0.4 + s.z);
   return out;

@@ -28,8 +28,9 @@
 }
 .hero-statement {
   max-width: 24ch;
-  color: var(--text-secondary);
-  will-change: transform;
+  color: var(--text-primary);
+  font-weight: 590;
+  text-wrap: balance;
 }
 
 /* The full stop: lands last, then sends out a slow ping, like a reading being taken */
@@ -63,7 +64,11 @@
 /* ---------- Middle: the stage (the signal is drawn over it, edge to edge) ---------- */
 .hero-stage {
   position: relative;
-  min-height: clamp(220px, 34vh, 520px);
+  min-height: min(76vw, clamp(220px, 34vh, 520px));
+  /* Keep some of both the tangled and ordered strands in portrait. */
+  max-height: 76vw;
+  align-self: center;
+  height: 100%;
   pointer-events: none;
 }
 .hero-signal {
@@ -88,6 +93,7 @@
   display: flex;
   white-space: nowrap;
   color: var(--text-primary);
+  font-weight: 620;
   /* sit the letters, not the line box, on the bottom edge */
   margin-bottom: -0.12em;
 }
@@ -97,14 +103,14 @@
   padding: 0.04em 0 0.1em;
   margin: -0.04em 0 -0.1em;
 }
-.hero-name-char { display: inline-block; will-change: transform; }
+.hero-name-char { display: inline-block; }
 
 .hero-meta {
   justify-self: center;
   display: grid;
   gap: 0.3rem;
   list-style: none;
-  color: var(--text-muted);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 .hero-tag {
@@ -126,16 +132,24 @@
 
 .hero-actions { display: flex; justify-content: flex-end; gap: 0.5rem; }
 
-/* Laptops and tablets: the name keeps the floor, status and actions sit on the row above */
-@media (max-width: 1319px) {
+@media (min-width: 1240px) and (max-width: 1399px) {
+  .hero-name { font-size: 5.1vw; }
+}
+
+/* Laptops and tablets: align the actions with the name. */
+@media (max-width: 1239px) {
   .hero-bottom {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-areas: 'meta actions' 'name name';
-    row-gap: clamp(1.5rem, 4vh, 2.5rem);
+    grid-template-areas: 'meta meta' 'name actions';
+    row-gap: 1.25rem;
   }
   .hero-name { grid-area: name; }
   .hero-meta { grid-area: meta; justify-self: start; }
   .hero-actions { grid-area: actions; }
+}
+
+@media (min-width: 761px) and (max-width: 879px) {
+  .hero-bottom { grid-template-areas: 'meta actions' 'name name'; }
 }
 
 /* Phones: everything on the first screen, in order of importance: the name,
@@ -154,15 +168,18 @@
     grid-template-areas: 'name' 'meta' 'actions';
     row-gap: 0.95rem;
   }
-  .hero-meta { gap: 0.1rem; color: var(--text-muted); }
-  .hero-tag { color: var(--text-secondary); font-weight: 450; }
+  .hero-meta { gap: 0.1rem; }
+  .hero-tag { font-weight: 500; }
   .hero-actions { flex-wrap: nowrap; gap: 0.4rem; }
   .hero-actions .btn { flex: 1 1 auto; min-height: 44px; padding: 0 0.8rem; gap: 0.35rem; }
-  .hero-name { margin: 0; font-size: clamp(2.75rem, 12.2vw, 3.4rem); }
+  .hero-name { margin: 0; font-size: min(12.2vw, 3.4rem); }
 }
 @media (max-width: 380px) {
   .hero-actions .btn { padding: 0 0.55rem; font-size: 0.8125rem; }
   .hero-actions .btn svg { width: 14px; height: 14px; }
+}
+@media (max-width: 349px) {
+  .hero-actions .btn { padding: 0 0.38rem; gap: 0.2rem; }
 }
 
 /* Very wide screens: the status sits on the centre line */

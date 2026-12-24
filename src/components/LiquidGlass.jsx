@@ -87,10 +87,15 @@ export default function LiquidGlassFilter({ targetRef, id }) {
       const radius = parseFloat(getComputedStyle(el).borderTopLeftRadius) || h / 2;
       setMap({ href: buildMap(w, h, radius), w, h });
     };
-    update();
+    // Defer the contact card's pixel map until the visitor nears the footer.
     const ro = new ResizeObserver(update);
-    ro.observe(el);
+    const io = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) ro.observe(el);
+      else ro.unobserve(el);
+    }, { rootMargin: '400px' });
+    io.observe(el);
     return () => {
+      io.disconnect();
       ro.disconnect();
       document.documentElement.classList.remove('has-liquid-glass');
     };

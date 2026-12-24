@@ -23,7 +23,7 @@ const NAME = 'Atharav Narang';
  */
 const fade = (delay) => ({
   hidden: { opacity: 0, y: 14 },
-  shown: { opacity: 1, y: 0, transition: { duration: 0.9, ease: EASE, delay } },
+  shown: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE, delay } },
 });
 
 const Hero = () => {
@@ -32,12 +32,12 @@ const Hero = () => {
 
   return (
     <section className={`hero${ready ? ' is-ready' : ''}`} id="home" aria-label="Introduction">
-      <motion.div className="hero-inner" initial="hidden" animate={ready ? 'shown' : 'hidden'}>
+      <motion.div className="hero-inner" initial={ready ? false : 'hidden'} animate={ready ? 'shown' : 'hidden'}>
         <div className="hero-top">
           <span className="hero-line">
             <motion.p
               className="hero-statement t-title"
-              variants={{ hidden: { y: '110%' }, shown: { y: '0%', transition: { duration: 1.1, ease: EASE, delay: 0.35 } } }}
+              variants={{ hidden: { y: '120%' }, shown: { y: '0%', transition: { duration: 0.54, ease: EASE, delay: 0.03 } } }}
             >
               I build AI systems and <span className="accent-word">measure</span> whether they actually work
               <motion.span
@@ -45,7 +45,7 @@ const Hero = () => {
                 aria-hidden="true"
                 variants={{
                   hidden: { y: '-1.1em', opacity: 0 },
-                  shown: { y: '0em', opacity: 1, transition: { type: 'spring', stiffness: 520, damping: 17, mass: 0.7, delay: 1.25 } },
+                  shown: { y: '0em', opacity: 1, transition: { type: 'spring', stiffness: 520, damping: 22, mass: 0.65, delay: 0.38 } },
                 }}
               />
               <span className="visually-hidden">.</span>
@@ -65,7 +65,7 @@ const Hero = () => {
                   className="hero-name-char"
                   variants={{
                     hidden: { y: '105%' },
-                    shown: { y: '0%', transition: { duration: 1.2, ease: EASE, delay: 0.1 + i * 0.03 } },
+                    shown: { y: '0%', transition: { duration: 0.48, ease: EASE, delay: 0.04 + i * 0.012 } },
                   }}
                 >
                   {ch === ' ' ? ' ' : ch}
@@ -74,12 +74,12 @@ const Hero = () => {
             ))}
           </h1>
 
-          <motion.ul className="hero-meta t-small" aria-label="Status" variants={fade(0.6)}>
+          <motion.ul className="hero-meta t-small" aria-label="Status" variants={fade(0.11)}>
             <li className="hero-tag"><i className="hero-status" aria-hidden="true" /> Open to SWE and AI internships</li>
             <li className="hero-where">Bengaluru · remote or relocation</li>
           </motion.ul>
 
-          <motion.div className="hero-actions" variants={fade(0.72)}>
+          <motion.div className="hero-actions" variants={fade(0.15)}>
             <a href="#projects" className="btn btn-primary">
               See my work <ArrowDown size={16} aria-hidden="true" />
             </a>

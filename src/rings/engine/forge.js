@@ -113,11 +113,11 @@ const FINISHES = {
   // move, polished edges, pale engraving, and warm colour only as an accent.
   stealth: {
     dark: {
-      steel: [0x26272c, 0.95, 0.34, 5],
-      graphite: [0x17181c, 0.9, 0.46, 4.6],
+      steel: [0x30333b, 0.95, 0.28, 5.4],
+      graphite: [0x1b1e25, 0.9, 0.36, 4.8],
       black: [0x08080a, 0.6, 0.6, 2],
       carbon: [0x111215, 0.85, 0.42, 3.8],
-      blade: [0x3c3e45, 1, 0.3, 4.2],
+      blade: [0x484c55, 1, 0.26, 4.6],
       bright: [0xa7a9b0, 1, 0.2, 4],
       mark: [0xcfcabf, 0.1, 0.6, 0.6, 0x2a2926],
       orange: [0xd2471c, 0.6, 0.38, 2.6],

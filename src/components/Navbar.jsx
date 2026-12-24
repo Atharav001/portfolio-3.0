@@ -4,16 +4,11 @@ import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
 import { Moon, Sun, ArrowUpRight } from 'lucide-react';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useIntroDone } from '../lib/intro';
-import LiquidGlassFilter from './LiquidGlass';
 import './Navbar.css';
 
 /*
- * Site header: one full-width glass bar. The name sits on the left, the
- * sections and the theme switch on the right. Over the hero it is a thin,
- * almost invisible sheet of wet glass (light blur, a little refraction at
- * its lower edge); once the page scrolls it frosts over with a hairline; it tucks away while
- * scrolling down and returns on any scroll up. On small screens the links
- * move into a full-screen menu.
+ * The header frosts over after scrolling, hides on scroll down and
+ * returns on scroll up. On small screens the links open in a full-screen menu.
  */
 const NAV_ITEMS = [
   { label: 'Work', id: 'projects' },
@@ -45,7 +40,7 @@ const scrollToId = (id) => {
   if (lenis) lenis.scrollTo(id === 'home' ? 0 : `#${id}`, { offset: id === 'home' ? 0 : -20 });
   else {
     const el = document.getElementById(id);
-    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 20, behavior: 'smooth' });
+    if (el) window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - 20, behavior: 'auto' });
   }
 };
 
@@ -57,7 +52,6 @@ const Navbar = ({ onThemeChange }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() => (typeof document !== 'undefined' ? document.documentElement.dataset.theme || 'dark' : 'dark'));
   const menuRef = useRef(null);
-  const headerRef = useRef(null);
   const switchingRef = useRef(false);
   const { scrollYProgress } = useScroll();
   const progress = useSpring(scrollYProgress, { stiffness: 160, damping: 32, restDelta: 0.001 });
@@ -106,7 +100,7 @@ const Navbar = ({ onThemeChange }) => {
     transition.ready
       .then(() => root.animate(
         { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
-        { duration: 700, easing: 'cubic-bezier(.65,0,.35,1)', fill: 'both', pseudoElement: '::view-transition-new(root)' },
+        { duration: 420, easing: 'cubic-bezier(.3,.1,.2,1)', fill: 'both', pseudoElement: '::view-transition-new(root)' },
       ).finished)
       .catch(() => {})
       .finally(() => {
@@ -160,7 +154,7 @@ const Navbar = ({ onThemeChange }) => {
     e.preventDefault();
     setMenuOpen(false);
     // let the menu close before scrolling
-    if (menuOpen) setTimeout(() => scrollToId(id), 350);
+    if (menuOpen) setTimeout(() => scrollToId(id), 175);
     else scrollToId(id);
   };
 
@@ -172,14 +166,12 @@ const Navbar = ({ onThemeChange }) => {
   ].filter(Boolean).join(' ');
 
   return (
-    <header ref={headerRef} className={headerClass} onFocusCapture={() => setHidden(false)}>
-      {/* Refraction for the glass bar (Chromium only; others get plain blur) */}
-      <LiquidGlassFilter targetRef={headerRef} id="header-liquid-glass" />
+    <header className={headerClass} onFocusCapture={() => setHidden(false)}>
       <motion.div
         className="site-header-inner"
-        initial={{ opacity: 0, y: -12 }}
+        initial={ready ? false : { opacity: 0, y: -12 }}
         animate={ready ? { opacity: 1, y: 0 } : { opacity: 0, y: -12 }}
-        transition={{ duration: 0.9, ease: EASE, delay: 0.5 }}
+        transition={{ duration: 0.36, ease: EASE }}
       >
         <a href="#home" className="site-brand" onClick={(e) => go(e, 'home')} aria-label="Atharav Narang — back to top">
           Atharav Narang
@@ -207,14 +199,14 @@ const Navbar = ({ onThemeChange }) => {
             aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
             aria-pressed={theme === 'light'}
           >
-            <AnimatePresence mode="wait" initial={false}>
+            <AnimatePresence initial={false}>
               <motion.span
                 key={theme}
                 className="theme-switch-glyph"
-                initial={{ rotate: -60, opacity: 0 }}
+                initial={{ rotate: -90, opacity: 0 }}
                 animate={{ rotate: 0, opacity: 1 }}
                 exit={{ rotate: 60, opacity: 0 }}
-                transition={{ duration: 0.3, ease: EASE }}
+                transition={{ duration: 0.26, ease: EASE }}
               >
                 {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
               </motion.span>
@@ -249,7 +241,7 @@ const Navbar = ({ onThemeChange }) => {
             initial={{ clipPath: 'inset(0% 0% 100% 0%)' }}
             animate={{ clipPath: 'inset(0% 0% 0% 0%)' }}
             exit={{ clipPath: 'inset(0% 0% 100% 0%)' }}
-            transition={{ duration: 0.6, ease: [0.76, 0, 0.24, 1] }}
+            transition={{ duration: 0.34, ease: [0.5, 0, 0.24, 1] }}
           >
             <nav className="site-menu-links" aria-label="Sections">
               {[{ label: 'Home', id: 'home' }, ...NAV_ITEMS].map(({ label, id }, i) => (
@@ -260,8 +252,8 @@ const Navbar = ({ onThemeChange }) => {
                     onClick={(e) => go(e, id)}
                     initial={{ y: '105%' }}
                     animate={{ y: '0%' }}
-                    exit={{ y: '105%', transition: { duration: 0.3, ease: [0.7, 0, 0.84, 0] } }}
-                    transition={{ duration: 0.7, ease: EASE, delay: 0.18 + i * 0.05 }}
+                    exit={{ y: '105%', transition: { duration: 0.18, ease: [0.7, 0, 0.84, 0] } }}
+                    transition={{ duration: 0.34, ease: EASE, delay: 0.08 + i * 0.025 }}
                   >
                     <span>{label}</span>
                     <span className="site-menu-index t-small" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
@@ -272,7 +264,7 @@ const Navbar = ({ onThemeChange }) => {
             <motion.div
               className="site-menu-foot t-small"
               initial={{ opacity: 0 }}
-              animate={{ opacity: 1, transition: { delay: 0.45, duration: 0.5 } }}
+              animate={{ opacity: 1, transition: { delay: 0.2, duration: 0.25 } }}
               exit={{ opacity: 0, transition: { duration: 0.15 } }}
             >
               <p className="site-menu-status"><i aria-hidden="true" /> Open to SWE and AI internships · Bengaluru</p>

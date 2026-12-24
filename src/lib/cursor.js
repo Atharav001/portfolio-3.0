@@ -30,7 +30,7 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2)
 // It also keeps the tubes behind the hero's ring: near the ring's outline a
 // point is pushed back in depth and scaled so it stays at the same place on
 // screen, so the tubes never cut through solid metal.
-function fastTubes(tubes, cover) {
+function fastTubes(tubes, cover, thickness) {
   tubes.tubes.forEach((tube) => {
     const { geometry, points } = tube;
     const { tubularSegments: n, radius: R, radialSegments: m } = geometry.parameters ?? {};
@@ -47,6 +47,7 @@ function fastTubes(tubes, cover) {
 
     geometry.update = () => {
       const c = cover();
+      const width = thickness();
       const gs = tubes.scale.x || 1;
       for (let i = 0; i <= n; i++) {
         const p = points[i]; let { x, y, z } = p;
@@ -84,7 +85,7 @@ function fastTubes(tubes, cover) {
         }
         nx /= nl; ny /= nl; nz /= nl;
         const bx = ty * nz - tz * ny; const by = tz * nx - tx * nz; const bz = tx * ny - ty * nx;
-        const r = taper[i]; const px = S[i * 3]; const py = S[i * 3 + 1]; const pz = S[i * 3 + 2];
+        const r = taper[i] * width; const px = S[i * 3]; const py = S[i * 3 + 1]; const pz = S[i * 3 + 2];
         for (let j = 0; j <= m; j++) {
           const cx = cos[j] * nx + sin[j] * bx; const cy = cos[j] * ny + sin[j] * by; const cz = cos[j] * nz + sin[j] * bz;
           P[k] = px + r * cx; P[k + 1] = py + r * cy; P[k + 2] = pz + r * cz;
@@ -114,7 +115,10 @@ export function installCursor(inst) {
   window.addEventListener('pointerup', onLift, { passive: true });
   window.addEventListener('pointercancel', onLift, { passive: true });
 
-  fastTubes(tubes, () => inst.signal?.cover ?? null);
+  // An idle trail is just a filament in the signal. Keep the full ribbon
+  // under the pointer and anywhere outside the hero.
+  let trailWidth = 0;
+  fastTubes(tubes, () => inst.signal?.cover ?? null, () => trailWidth);
 
   const head = { x: 0, y: 0, z: 0 }; // world
   const from = { x: 0, y: 0, z: 0 };
@@ -139,7 +143,7 @@ export function installCursor(inst) {
       const gap = Math.hypot(x - head.x, y - head.y, head.z);
       const running = loose > 0 && gap > 0.04;
       chase = running ? chase + dt : 0;
-      const k = running ? Math.min(1, dt * (3 + 26 * chase)) : 1;
+      const k = running ? 1 - Math.exp(-dt * (16 + 80 * chase)) : 1;
       head.x += (x - head.x) * k; head.y += (y - head.y) * k; head.z += (0 - head.z) * k;
       loose = running ? Math.max(0.001, loose - dt * 1.6) : 0;
       was = true;
@@ -167,6 +171,9 @@ export function installCursor(inst) {
       head.y = from.y + (path.y - from.y) * e;
       head.z = from.z + (path.z - from.z) * e;
     }
+
+    const idleWidth = signal?.visible ? 0.34 * signal.reveal : 1;
+    trailWidth = pointer.on ? 1 : trailWidth + (idleWidth - trailWidth) * (1 - Math.exp(-dt * 10));
 
     // on its own the tail trails longer, long enough to draw the figure
     tubes.options.lerp = baseLerp + (0.5 - baseLerp) * loose;

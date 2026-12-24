@@ -1,7 +1,13 @@
-/* =============================================================================
-   Page backdrop: a neutral base with two faint colour fields (warm top-right,
-   cool bottom-left), a soft vignette, and moving film grain on top.
-   ============================================================================= */
+/* The gauge and the page share the same field through the dissolve. */
+:root {
+  --hero-wash: radial-gradient(ellipse 55% 46% at 54% 54%, #111620, transparent 85%);
+}
+html.light-theme {
+  --hero-wash:
+    radial-gradient(ellipse 60% 50% at 92% -8%, rgba(255, 140, 90, 0.2), transparent 70%),
+    radial-gradient(ellipse 55% 55% at -6% 108%, rgba(110, 125, 255, 0.14), transparent 70%),
+    radial-gradient(ellipse 40% 35% at 55% 60%, rgba(255, 200, 120, 0.08), transparent 70%);
+}
 .cosmic-background-wrapper {
   position: fixed;
   inset: 0;
@@ -11,44 +17,7 @@
   pointer-events: none;
   overflow: hidden;
   background-color: var(--bg-canvas);
-  background-image:
-    radial-gradient(ellipse 60% 50% at 92% -8%, rgba(255, 107, 61, 0.09), transparent 70%),
-    radial-gradient(ellipse 55% 55% at -6% 108%, rgba(91, 108, 255, 0.1), transparent 70%),
-    radial-gradient(ellipse 40% 35% at 55% 60%, rgba(244, 183, 78, 0.025), transparent 70%),
-    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 55%, rgba(0, 0, 0, 0.42) 100%);
-  transition: background-color var(--transition-color-swap);
-}
-html.light-theme .cosmic-background-wrapper {
-  background-image:
-    radial-gradient(ellipse 60% 50% at 92% -8%, rgba(255, 140, 90, 0.2), transparent 70%),
-    radial-gradient(ellipse 55% 55% at -6% 108%, rgba(110, 125, 255, 0.14), transparent 70%),
-    radial-gradient(ellipse 40% 35% at 55% 60%, rgba(255, 200, 120, 0.08), transparent 70%),
-    radial-gradient(ellipse 120% 90% at 50% 40%, transparent 60%, rgba(120, 95, 60, 0.1) 100%);
-}
-
-/* Film grain above the colour fields and the tubes (still behind the page).
-   A fine tile shifts a few pixels at ~8 fps like real film. */
-.cosmic-background-wrapper::after {
-  content: '';
-  position: absolute;
-  inset: -64px;
-  z-index: 2;
-  pointer-events: none;
-  background: url('/grain.webp') repeat;
-  background-size: 160px 160px;
-  opacity: 0.07;
-  animation: film-grain 0.9s steps(7) infinite;
-}
-html.light-theme .cosmic-background-wrapper::after { mix-blend-mode: multiply; opacity: 0.16; }
-@keyframes film-grain {
-  0% { transform: translate(0, 0); }
-  15% { transform: translate(-22px, 13px); }
-  30% { transform: translate(17px, -26px); }
-  45% { transform: translate(-31px, -9px); }
-  60% { transform: translate(28px, 21px); }
-  75% { transform: translate(-12px, 33px); }
-  90% { transform: translate(9px, -18px); }
-  100% { transform: translate(0, 0); }
+  background-image: var(--hero-wash);
 }
 
 .cosmic-canvas {
@@ -57,16 +26,11 @@ html.light-theme .cosmic-background-wrapper::after { mix-blend-mode: multiply; o
   width: 100%;
   height: 100%;
   pointer-events: none;
-  transition: opacity 0.6s var(--ease-out);
+  transition: opacity 0.22s var(--ease-out);
 }
-.cosmic-canvas.ready { opacity: 0.95; }
+.cosmic-canvas.ready { opacity: 1; }
 .cosmic-canvas.hidden { opacity: 0; }
 
 /* Dark: the bloom pass draws on opaque black, so screen it onto the ink.
    Light: the tubes render on a transparent canvas and sit on the paper. */
 html:not(.light-theme) .cosmic-canvas { mix-blend-mode: screen; }
-html.light-theme .cosmic-canvas.ready { opacity: 1; }
-
-@media (prefers-reduced-motion: reduce) {
-  .cosmic-background-wrapper::after { animation: none; }
-}

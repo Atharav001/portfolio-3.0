@@ -25,14 +25,14 @@
       var type = nav ? nav.type : 'navigate';
       var fromSite = document.referrer && new URL(document.referrer).origin === location.origin;
       var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      play = !calm && (type === 'reload' || (type === 'navigate' && !fromSite));
+      play = !calm && (!location.hash || location.hash === '#home') && (type === 'reload' || (type === 'navigate' && !fromSite));
     } catch (e) { /* no loading screen */ }
     root.classList.add('js');
     if (play) root.classList.add('is-loading');
     // If the app never starts, uncover the plain HTML version of the page.
     setTimeout(function () {
       if (!root.dataset.app) root.classList.remove('is-loading', 'js');
-    }, 10000);
+    }, 3500);
   }
 
   function syncThemeColor() {

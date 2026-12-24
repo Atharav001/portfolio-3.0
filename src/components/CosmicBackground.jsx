@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { installCursor } from '../lib/cursor';
-import { installHeroSignal } from '../lib/heroSignal';
+import { installHeroSignal, preloadRing } from '../lib/heroSignal';
 import { markScene } from '../lib/intro';
 import { palette } from '../lib/palettes';
 import { fitResolution } from '../lib/quality';
@@ -15,7 +15,7 @@ const LOOK = {
 };
 
 // Bloom (dark theme only): a faint halo, not a flare (library default 1.5).
-const BLOOM = { strength: 0.25, radius: 0.5, threshold: 0.05 };
+const BLOOM = { strength: 0.14, radius: 0.22, threshold: 0.36 };
 
 // Follow tuning: the head lerps this far toward the pointer each frame
 // (library default 0.5). Higher = tighter to the cursor, less trailing lag.
@@ -83,6 +83,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
         if (window.matchMedia('(pointer: coarse)').matches && 'gpu' in navigator) {
           try { Object.defineProperty(navigator, 'gpu', { value: undefined, configurable: true }); } catch { /* keep WebGPU */ }
         }
+        preloadRing().catch(() => {}); // the scene handles missing designs
         const module = await import('../vendor/tubes/tubes1.js');
         const initTubes = module.default || module.initTubes;
 
@@ -105,7 +106,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
           inst.bloomRender = inst.three.render;
           // Smooth edges: the bundle turns antialiasing off, which is fine for
           // blurred tubes but leaves the ring's fine detail jagged.
-          // (half the samples on touch screens, which are already sharp and need the battery)
+          // WebGPU desktops need four samples. Touch devices use WebGL2.
           inst.three.renderer.samples = window.matchMedia('(pointer: coarse)').matches ? 2 : 4;
           inst.stopCursor = installCursor(inst);
           hasSignal = attachSignal(inst, themeRef.current, activePalette.tubes);
@@ -115,21 +116,21 @@ export default function CosmicBackground({ theme = 'dark' }) {
           inst.three.onBeforeRender = (frame) => { draw(frame); pace(frame.delta); };
           applyLook(inst, themeRef.current);
           setIsWebGLReady(true);
-          if (hasSignal) inst.signal.ready.then(() => markScene('webgl'));
+          if (hasSignal) inst.signal.ready.then(() => { if (!isCancelled) markScene('webgl'); });
           else markScene('static');
         }
       } catch (err) {
+        if (isCancelled) return;
         console.warn('CosmicBackground WebGL fallback active:', err);
         setIsWebGLReady(false);
         markScene('static');
       }
     };
 
-    const timer = setTimeout(initTubesEffect, 150);
+    initTubesEffect();
 
     return () => {
       isCancelled = true;
-      clearTimeout(timer);
       if (tubesInstance.current && typeof tubesInstance.current.dispose === 'function') {
         try {
           tubesInstance.current.stopCursor?.();

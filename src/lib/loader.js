@@ -11,17 +11,11 @@ import './loader.css';
  * and it swings into place (heroSignal.js). Without, the drawn ring glides to
  * where the hero's is.
  *
- * Progress runs for at least MIN_MS, waits near the end for the fonts and the
- * WebGL scene, and never goes past MAX_MS.
+ * Run the gauge while the scene warms. A slow GPU can finish after reveal.
  */
-const MIN_MS = 1700;
-const MAX_MS = 3400;
-const HOLD_AT = 92; // where it waits if something is still loading
-
-const easeInOut = (t) => (t < 0.5 ? 2 * t * t : 1 - ((-2 * t + 2) ** 2) / 2);
-const after = (ms) => new Promise((resolve) => { setTimeout(resolve, ms); });
-
-const GLIDE = { duration: 1000, easing: 'cubic-bezier(0.76, 0, 0.24, 1)', fill: 'forwards' };
+const MIN_MS = 520;
+const MAX_MS = 1100;
+const GLIDE = { duration: 460, easing: 'cubic-bezier(.32,0,.2,1)', fill: 'forwards' };
 
 // Where the gauge has to go to land on the hero's ring (null: hero off screen)
 function gaugeTarget() {
@@ -37,38 +31,23 @@ function gaugeTarget() {
   };
 }
 
-async function leave(el) {
-  const gauge = el.querySelector('.loader-gauge');
-  el.classList.add('is-full');
-  await after(220);
-
+function leave(el) {
   const to = gaugeTarget();
-  if (to && sceneKind() === 'webgl') {
-    // the drawn ring gives way to the 3D one, which assembles in place...
-    el.classList.add('is-leaving', 'is-morph');
-    await after(1750);
-    markIntroDone(); // ...then swings away as the hero comes in
-    await after(400);
-    el.remove();
-    return;
-  }
-
-  let glide;
-  if (to) {
+  const kind = sceneKind();
+  el.classList.add('is-full', 'is-leaving');
+  if (to && kind === 'webgl') {
+    el.classList.add('is-morph');
+  } else if (to && kind === 'static' && Element.prototype.animate) {
+    const gauge = el.querySelector('.loader-gauge');
     const g = gauge.getBoundingClientRect();
     const dx = to.x - (g.left + g.width / 2);
     const dy = to.y - (g.top + g.height / 2);
-    glide = gauge.animate({ transform: ['translate(0px, 0px) scale(1) rotateY(0rad)', `translate(${dx}px, ${dy}px) scale(${to.side / g.width}) rotateY(${TILT}rad)`] }, GLIDE);
-  } else {
-    // reloaded further down the page: nothing to land on, so just fade
-    glide = gauge.animate({ opacity: [1, 0] }, { ...GLIDE, duration: 500 });
+    gauge.animate({ transform: ['none', `translate(${dx}px, ${dy}px) scale(${to.side / g.width}) rotateY(${TILT}rad)`] }, GLIDE);
+    el.classList.add('is-gliding');
   }
-  el.classList.add('is-leaving');
-  await after(480);
-  markIntroDone(); // the hero's own entrance overlaps the dissolve
-  // remove it once the glide has really landed (slow devices start it late)
-  await Promise.race([Promise.all([glide.finished, after(1050)]), after(3000)]);
-  el.remove();
+  // Start the type and unlock scrolling as the gauge dissolves.
+  markIntroDone();
+  setTimeout(() => el.remove(), GLIDE.duration + 40);
 }
 
 export function startLoader() {
@@ -80,11 +59,8 @@ export function startLoader() {
   }
 
   const num = el.querySelector('.loader-num');
-  const start = performance.now();
-  let fontsReady = !document.fonts;
-  document.fonts?.ready.then(() => { fontsReady = true; });
-  let shown = 0;
-  let last = start;
+  // Count time already spent looking at the gauge during the JS download.
+  const start = performance.getEntriesByName('first-paint')[0]?.startTime ?? performance.now();
   let raf = 0;
   let finished = false;
 
@@ -95,24 +71,18 @@ export function startLoader() {
   const finish = () => {
     if (finished) return;
     finished = true;
+    clearTimeout(deadline);
     cancelAnimationFrame(raf);
     draw(100);
     leave(el);
   };
   const tick = (now) => {
-    const t = now - start;
-    const dt = Math.max(0, now - last);
-    last = now;
-    const run = easeInOut(Math.min(1, Math.max(0, t) / MIN_MS)) * 100;
-    const goal = fontsReady && sceneKind() ? run : Math.min(run, HOLD_AT);
-    // eased by elapsed time, not per frame, so slow devices finish on time too
-    shown += (Math.max(goal, shown) - shown) * (1 - Math.exp(-dt / 90));
-    if (goal >= 100 && shown > 99.4) { finish(); return; }
-    draw(shown);
+    const t = Math.min(1, Math.max(0, now - start) / MIN_MS);
+    if (t >= 1 && sceneKind()) { finish(); return; }
+    const progress = 1 - (1 - t) ** 2;
+    draw(progress * (sceneKind() ? 100 : 94));
     raf = requestAnimationFrame(tick);
   };
+  const deadline = setTimeout(finish, Math.max(0, MAX_MS - (performance.now() - start)));
   raf = requestAnimationFrame(tick);
-
-  // Hard stop: the page is never held back longer than this.
-  setTimeout(finish, MAX_MS);
 }

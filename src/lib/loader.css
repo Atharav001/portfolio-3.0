@@ -22,10 +22,8 @@ html.is-loading body { overflow: hidden; }
   position: absolute;
   inset: 0;
   background-color: var(--bg-canvas);
-  background-image:
-    radial-gradient(ellipse 60% 50% at 92% -8%, color-mix(in srgb, var(--c-orange) 12%, transparent), transparent 70%),
-    radial-gradient(ellipse 55% 55% at -6% 108%, color-mix(in srgb, var(--c-blue) 12%, transparent), transparent 70%);
-  transition: opacity 0.8s var(--ease-out) 0.2s;
+  background-image: var(--hero-wash);
+  transition: opacity 0.23s var(--ease-out);
 }
 .loader.is-leaving .loader-bg { opacity: 0; }
 
@@ -37,7 +35,7 @@ html.is-loading body { overflow: hidden; }
   left: calc(50% - var(--side) / 2);
   width: var(--side);
   height: var(--side);
-  animation: loader-in 0.7s var(--ease-out) both;
+  animation: loader-in 0.18s var(--ease-out) both;
 }
 @keyframes loader-in { from { opacity: 0; scale: 0.94; } }
 
@@ -47,14 +45,14 @@ html.is-loading body { overflow: hidden; }
   overflow: visible;
   fill: none;
   stroke: var(--text-primary);
-  transition: opacity 0.35s var(--ease-out) 0.85s;
+  transition: opacity 0.22s var(--ease-out);
 }
 .loader.is-leaving .loader-dial { opacity: 0; }
 /* turns into the hero's ring on the way out */
 .loader-ring {
   stroke: color-mix(in srgb, var(--text-primary) 14%, transparent);
   stroke-width: 1;
-  transition: stroke 0.5s var(--ease-out);
+  transition: stroke 0.15s var(--ease-out);
 }
 .loader.is-full .loader-ring { stroke: var(--accent); }
 
@@ -62,12 +60,12 @@ html.is-loading body { overflow: hidden; }
   stroke-width: 2.4;
   stroke-dasharray: 0.35 4.62;
   opacity: 0.22;
-  transition: opacity 0.5s var(--ease-out) 0.5s;
+  transition: opacity 0.16s var(--ease-out);
 }
 .loader-ticks.is-lit {
   stroke: var(--accent);
   stroke-dasharray: 0.7 4.27;
-  stroke-width: 4;
+  stroke-width: 4.5;
   opacity: 1;
 }
 .loader.is-leaving .loader-ticks.is-lit { opacity: 0; }
@@ -85,13 +83,8 @@ html.is-loading body { overflow: hidden; }
   display: grid;
   place-items: center;
   font-variant-numeric: tabular-nums;
-  transition: opacity 0.3s ease, transform 0.4s cubic-bezier(0.7, 0, 0.84, 0);
+  transition: opacity 0.14s ease, transform 0.18s cubic-bezier(0.7, 0, 0.84, 0);
 }
 .loader.is-full .loader-num { opacity: 0; transform: translateY(-0.6em); }
 
-/* ---------- Into the 3D ring ----------
-   The WebGL ring waits under the loading screen, facing out and the same
-   size as the gauge: the backdrop clears, and the drawn ring gives way to
-   the metal one. */
-.loader.is-morph .loader-bg { transition: opacity 0.55s var(--ease-out) 0.1s; }
-.loader.is-morph .loader-dial { transition: opacity 0.4s var(--ease-out) 0.12s; }
+.loader.is-gliding .loader-dial { transition-delay: 0.23s; }

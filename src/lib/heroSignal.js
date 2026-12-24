@@ -1,5 +1,4 @@
 import { RING as CHOSEN } from '../rings/config';
-import { introShown } from './intro';
 import { forge } from '../rings/engine/forge';
 import { RINGS, ringNamed } from '../rings/engine/list';
 import { makeStrands, strandPoint, smooth, REST, RING as RING_SIZE, TILT } from './signal';
@@ -22,7 +21,10 @@ import { makeStrands, strandPoint, smooth, REST, RING as RING_SIZE, TILT } from 
  * are taken from objects it already made (a tube mesh, its geometry and
  * material). If any of that is missing, nothing is added.
  */
-const STRANDS = 20;
+// Start fetching the selected design alongside the renderer.
+export const preloadRing = () => RINGS[ringNamed(CHOSEN)].load();
+
+const STRANDS = 16;
 const SEGMENTS = 120; // points along a strand
 const SIDES = 4; // points across it: only the half facing the camera is built
 const CAMERA_Z = 5; // the bundle puts the camera at z = 5
@@ -30,7 +32,7 @@ const RANGE = [0.28, 0.76]; // how far the ring may travel, as shares of the wid
 
 const LOOK = {
   // gain lifts the strands' colours to match the cursor, which is lit up close
-  dark: { metalness: 0.3, roughness: 0.42, gain: 1.05 },
+  dark: { metalness: 0.24, roughness: 0.37, gain: 1.35 },
   light: { metalness: 0.1, roughness: 0.45, gain: 1 },
 };
 
@@ -195,7 +197,6 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   const p = [0, 0, 0];
   let stage = null;
   let clock = 0;
-  let drawn = 0; // entrance: how far along the strands have run (0..1)
   let ringX = null; // px
   let touch = 0; // 0..1, how much the strands give way to the pointer
 
@@ -232,18 +233,17 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
   };
 
   // the entrance
-  let age = -1; // seconds since the page was revealed
+  let swingStart = null;
   let docked = false; // waited under the loading screen
   let built = 0; // 0 = a flat glowing ring, 1 = the finished machine
-  let building = false;
   let buildStart = null;
   const dock = { x: 0, y: 0, r: 0 }; // the loading screen's gauge, in px
   let loader = document.getElementById('loader');
   let gauge = null;
-  const BUILD_SECONDS = 1.7;
+  const BUILD_MS = 620;
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
 
-  const state = { visible: false, cover: null };
+  const state = { visible: false, cover: null, reveal: 0 };
   const hide = () => {
     mesh.visible = false; ring.visible = false; state.visible = false; state.cover = null;
     if (hardware) onWarm(); // not on screen: nothing to warm up now
@@ -261,10 +261,6 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
 
     clock += dt;
     const revealed = document.documentElement.classList.contains('intro-done');
-    if (!revealed) docked = docked || (introShown && Boolean(hardware));
-    // the swing waits until the machine has finished assembling
-    else if (settled && (!docked || built >= 1)) age = Math.max(0, age) + dt;
-    if (age > 0.5) drawn = Math.min(1, drawn + dt / 1.9);
     // Measure the gauge itself rather than assume where it is: on phones the
     // browser's bars make the screen's height a moving target. (Only while the
     // loading screen is up: after that there is nothing to look for.)
@@ -276,15 +272,22 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
           const g = gauge.getBoundingClientRect();
           dock.x = g.left + g.width / 2; dock.y = g.top + g.height / 2; dock.r = g.width * 0.475; // the tick ring
         }
-        building = building || loader.classList.contains('is-morph');
+        docked = docked || loader.classList.contains('is-morph');
       }
     }
-    building = building || revealed;
-    // timed by the clock, not by frames, so a slow phone keeps step with the
-    // loading screen's own timer instead of falling behind it
-    if (building && hardware && buildStart === null) buildStart = performance.now();
-    if (buildStart !== null) built = Math.min(1, (performance.now() - buildStart) / (BUILD_SECONDS * 1000));
+    // Assemble and turn in a single movement. When the page beats the GPU,
+    // enter at the stage directly, without replaying the gauge in midair.
+    const now = performance.now();
+    const building = revealed || docked;
+    if (building && hardware) {
+      buildStart ??= now;
+      built = docked ? Math.min(1, (now - buildStart + 1) / BUILD_MS) : 1;
+    }
+    if (revealed && settled && (!docked || built >= 0.58)) swingStart ??= now;
+    const age = swingStart === null ? -1 : (now - swingStart) / 1000;
+    const drawn = Math.max(0, Math.min(1, (age - 0.08) / 0.82));
     state.visible = true;
+    state.reveal = smooth(0.12, 0.55, drawn);
 
     // px -> world, and band units -> world
     const perPx = wHeight / height;
@@ -292,11 +295,16 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     const half = (r.height / 2) * perPx;
     const toX = (px) => ((px / width) - 0.5) * wWidth;
 
-    const inside = pointer.on && pointer.y < r.bottom;
-    const aim = inside ? Math.min(RANGE[1] * width, Math.max(RANGE[0] * width, pointer.x)) : REST * width;
+    const inside = pointer.on && pointer.y >= r.top && pointer.y < r.bottom;
+    // Leave room for the near rim when the pointer reaches the viewport edge.
+    const margin = Math.min(width * 0.44, r.height * 0.44);
+    const minX = Math.max(RANGE[0] * width, margin);
+    const maxX = Math.min(RANGE[1] * width, width - margin);
+    const aim = inside ? Math.min(maxX, Math.max(minX, pointer.x)) : REST * width;
     if (ringX === null) ringX = REST * width;
-    ringX += (aim - ringX) * Math.min(1, dt * 2.4);
-    touch += ((inside ? 1 : 0) - touch) * Math.min(1, dt * 3);
+    ringX = Math.min(maxX, Math.max(minX, ringX));
+    ringX += (aim - ringX) * (1 - Math.exp(-dt * 4.8));
+    touch += ((inside ? 1 : 0) - touch) * (1 - Math.exp(-dt * 6));
 
     const gx = toX(ringX) / half;
     const px = toX(pointer.x) / half;
@@ -313,7 +321,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     const pos = posAttr.array;
     const nor = norAttr.array;
     let v = 0;
-    for (let n = 0; n < STRANDS; n++) {
+    for (let n = 0; drawn > 0 && n < STRANDS; n++) {
       const s = strands[n];
       for (let i = 0; i < rows; i++) {
         const x = Math.min(head, left + ((right - left) * i) / SEGMENTS);
@@ -344,8 +352,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
         }
       }
     }
-    posAttr.needsUpdate = true;
-    norAttr.needsUpdate = true;
+    if (drawn > 0) { posAttr.needsUpdate = true; norAttr.needsUpdate = true; }
 
     // undo the away-mode scale of the tubes group these are children of
     const gs = tubes.scale.x || 1;
@@ -354,7 +361,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     // The ring. Docked, it lies under the loading screen's gauge (see
     // .loader-gauge), face on, the gauge's ticks on its lip; then it swings
     // round into place.
-    const swing = age < 0 ? 0 : easeInOut(Math.min(1, age / (docked ? 1.7 : 1.3)));
+    const swing = age < 0 ? 0 : easeInOut(Math.min(1, age / (docked ? 0.68 : 0.54)));
     const lean = inside ? Math.max(-1, Math.min(1, py)) * 0.12 * touch : 0;
     const size = RING_SIZE * half;
     const at = (a, b) => a + (b - a) * swing;
@@ -366,7 +373,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     ring.scale.set(S, S, S * depth);
     ring.rotation.x = at(0, lean + 0.03 * Math.sin(clock * 0.5));
     ring.rotation.y = at(docked ? 0 : -0.15, -(TILT + 0.04 * Math.sin(clock * 0.37)));
-    ring.visible = docked || age >= 0;
+    ring.visible = !revealed || docked || age >= 0;
     if (ring.visible) { outline(); state.cover = cover; } else state.cover = null;
     if (lastX === null) lastX = gx;
     speed += (Math.min(1.5, Math.abs(gx - lastX) / Math.max(dt, 0.001)) - speed) * Math.min(1, dt * 4);
@@ -403,6 +410,7 @@ export function installHeroSignal(inst, initialTheme, initialColors) {
     ready,
     swim,
     get visible() { return state.visible; },
+    get reveal() { return state.reveal; },
     get cover() { return state.cover; },
     setTheme,
     setColors,
