@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { installCursor } from '../lib/cursor';
-import { installHeroSignal, preloadRing } from '../lib/heroSignal';
 import { markScene } from '../lib/intro';
 import { palette } from '../lib/palettes';
 import { fitResolution } from '../lib/quality';
@@ -37,20 +36,6 @@ function applyLook(inst, theme) {
     tube.material.roughness = look.roughness;
   });
   inst.tubes?.setLightsIntensity?.(look.intensity);
-  inst.signal?.setTheme(theme);
-}
-
-// The hero's signal lives in the same scene; it updates after the tubes.
-function attachSignal(inst, theme, colors) {
-  const signal = installHeroSignal(inst, theme, colors);
-  if (!signal) return false;
-  inst.signal = signal;
-  const tubesStep = inst.three.onBeforeRender;
-  inst.three.onBeforeRender = (frame) => {
-    tubesStep(frame);
-    signal.update(frame);
-  };
-  return true;
 }
 
 export default function CosmicBackground({ theme = 'dark' }) {
@@ -74,7 +59,6 @@ export default function CosmicBackground({ theme = 'dark' }) {
 
     const initTubesEffect = async () => {
       if (!canvasRef.current) return;
-      let hasSignal = false;
 
       try {
         // Touch screens draw with WebGL2. WebGPU is still patchy on phones (on
@@ -83,7 +67,6 @@ export default function CosmicBackground({ theme = 'dark' }) {
         if (window.matchMedia('(pointer: coarse)').matches && 'gpu' in navigator) {
           try { Object.defineProperty(navigator, 'gpu', { value: undefined, configurable: true }); } catch { /* keep WebGPU */ }
         }
-        preloadRing().catch(() => {}); // the scene handles missing designs
         const module = await import('../vendor/tubes/tubes1.js');
         const initTubes = module.default || module.initTubes;
 
@@ -104,20 +87,16 @@ export default function CosmicBackground({ theme = 'dark' }) {
           });
           const inst = tubesInstance.current;
           inst.bloomRender = inst.three.render;
-          // Smooth edges: the bundle turns antialiasing off, which is fine for
-          // blurred tubes but leaves the ring's fine detail jagged.
           // WebGPU desktops need four samples. Touch devices use WebGL2.
           inst.three.renderer.samples = window.matchMedia('(pointer: coarse)').matches ? 2 : 4;
           inst.stopCursor = installCursor(inst);
-          hasSignal = attachSignal(inst, themeRef.current, activePalette.tubes);
           // the screen's own resolution, lowered if the device can't keep up
           const pace = fitResolution(inst.three);
           const draw = inst.three.onBeforeRender;
           inst.three.onBeforeRender = (frame) => { draw(frame); pace(frame.delta); };
           applyLook(inst, themeRef.current);
           setIsWebGLReady(true);
-          if (hasSignal) inst.signal.ready.then(() => { if (!isCancelled) markScene('webgl'); });
-          else markScene('static');
+          markScene('static');
         }
       } catch (err) {
         if (isCancelled) return;
@@ -134,7 +113,6 @@ export default function CosmicBackground({ theme = 'dark' }) {
       if (tubesInstance.current && typeof tubesInstance.current.dispose === 'function') {
         try {
           tubesInstance.current.stopCursor?.();
-          tubesInstance.current.signal?.dispose();
           tubesInstance.current.dispose();
         } catch {
           // ignore
@@ -153,7 +131,6 @@ export default function CosmicBackground({ theme = 'dark' }) {
 
     if (typeof tubesInstance.current.tubes.setColors === 'function') {
       tubesInstance.current.tubes.setColors(activePalette.tubes);
-      tubesInstance.current.signal?.setColors(activePalette.tubes);
     }
     if (typeof tubesInstance.current.tubes.setLightsColors === 'function') {
       tubesInstance.current.tubes.setLightsColors(activePalette.lights);
@@ -169,7 +146,6 @@ export default function CosmicBackground({ theme = 'dark' }) {
     if (tubesInstance.current && tubesInstance.current.tubes) {
       if (typeof tubesInstance.current.tubes.setColors === 'function') {
         tubesInstance.current.tubes.setColors(nextPalette.tubes);
-        tubesInstance.current.signal?.setColors(nextPalette.tubes);
       }
       if (typeof tubesInstance.current.tubes.setLightsColors === 'function') {
         tubesInstance.current.tubes.setLightsColors(nextPalette.lights);
