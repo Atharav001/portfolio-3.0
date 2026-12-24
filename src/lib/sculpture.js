@@ -4,6 +4,7 @@ import { gaugeHandoff, isIntroDone } from './intro';
 const shared = `#version 300 es
 precision highp float;
 uniform vec2 angle, scale;
+uniform float twist;
 uniform vec4 opening; // x/y offset, initial outer radius, unfolding progress
 uniform vec3 pointer;
 uniform vec2 sweep;
@@ -36,7 +37,7 @@ vec3 spine(float t) {
   return mix(vec3(r*opening.z*(87.5/95.),0.),shape,opening.w);
 }
 vec3 orient(vec3 v) {
-  v.xy = rotate(.48 + .13*sin(time*.43))*v.xy;
+  v.xy = rotate(twist + .48 + .13*sin(time*.43))*v.xy;
   v.yz = rotate(angle.y)*v.yz;
   v.xz = rotate(angle.x)*v.xz;
   return v;
@@ -87,6 +88,7 @@ precision highp float;
 in vec3 normal, position;
 in float visibility;
 uniform float time, pulse;
+uniform vec4 opening;
 out vec4 pixel;
 float band(float x, float width) { return exp(-x*x/(width*width)); }
 void main() {
@@ -119,6 +121,12 @@ void main() {
   c += ember*band(horizon+.98,.24)*.72;
   c = mix(c, .54*silver+.32*wash, .54*edge);
   c *= (.83+.21*position.z)*visibility;
+  // Carry the amber gauge sweep into the chrome as the two turns separate.
+  if (opening.w < .7) {
+    float arc = dot(normalize(position.xy + vec2(.0001)),vec2(sin(10.*opening.w),cos(10.*opening.w)));
+    float heat = (1.-smoothstep(.0,.7,opening.w))*(.46+.54*smoothstep(.55,1.,arc));
+    c = mix(c,ember*(.54+.7*abs(n.z))+.22*c,heat);
+  }
   pixel=vec4(c,1.);
 }`;
 
@@ -133,7 +141,9 @@ void main() {
   float i = float(gl_VertexID);
   // Lines and moving beads sample the same three ribbons.
   bool bead = pass != 0;
-  float strand = bead ? mod(i,3.) + .5 + .47*sin(floor(mod(i,27.)/3.)*2.4) + .022*(random(i)-.5) : float(gl_InstanceID)/84.;
+  // Stratify across the entire ribbon, with a little variation within each lane.
+  float lane = (mod(floor(i/3.),48.)+random(i))/48.;
+  float strand = bead ? mod(i,3.) + lane : float(gl_InstanceID)/84.;
   float layer = floor(strand);
   float v = fract(strand)*2.-1.;
   float x = bead ? fract(random(i+782.)+time*.062)*2.-1. : i/200.-1.;
@@ -151,11 +161,11 @@ void main() {
   y += .15*sin(angle.x)*sin(5.*u-time)*exp(-.8*abs(u));
   vec3 path = vec3(u,y/scale.y,-.64+.22*depth);
   float glint = pow(.5+.5*cos(17.*x-4.*time+layer*2.+v),12.);
-  float alpha = .086+.038*pow(abs(v),9.)+.1*glint;
+  float alpha = .105+.042*pow(abs(v),9.)+.1*glint;
   vec3 color = layer<1. ? vec3(.13,.54,1.) : layer<2. ? vec3(.52,.28,1.) : vec3(1.,.29,.08);
   if (bead) {
-    alpha = (.19+.44*random(i+11.))*(.65+glint);
-    gl_PointSize = dpi*(1.+1.25*random(i+61.));
+    alpha = (.23+.43*random(i+11.))*(.72+.8*glint);
+    gl_PointSize = dpi*(1.12+1.3*random(i+61.));
   }
   if (inside>0. || pass==2) {
     // The surface trails continue the exact same helix beyond the join.
@@ -177,10 +187,10 @@ void main() {
     float rim = 1.-smoothstep(.08,.85,orient(radial).z);
     if (pass==2) {
       float crest = .5+.5*cos(6.*t-time*1.86+layer);
-      alpha = (.04+.44*pow(crest,6.))*rim+pulse*.72;
+      alpha = (.085+.39*pow(crest,4.))*rim+pulse*.72;
       gl_PointSize = dpi*(1.+random(i+51.)*1.3+pulse);
     } else {
-      alpha *= mix(1.,.14+.53*rim,join);
+      alpha *= mix(1.,.15+.63*rim,join);
     }
     color = mix(color,vec3(.87,.91,1.),.32*join);
   }
@@ -189,7 +199,10 @@ void main() {
   vec2 pos = path.xy*scale/perspective;
   float z = path.z/perspective;
   if (pass==2) pos += pulse*(.55*pos+vec2(x*.48,(random(i+44.)-.5)*.84));
-  alpha *= smoothstep(.03,.8,opening.w)*(1.-smoothstep(.78,1.,abs(pos.y)));
+  // Release the currents from the dial outwards, keeping the surface trails attached.
+  float reach = pass==2 ? 0. : distance*(1.-inside);
+  pos += opening.xy*(1.-opening.w)*(1.-reach);
+  alpha *= smoothstep(.04,.46,opening.w-.51*reach)*(1.-smoothstep(.78,1.,abs(pos.y)));
   tint = vec4(mix(color,color*.57,light),alpha*(1.+light*.55+wave*.55));
   gl_Position = vec4(pos,-.42*z,1.);
 }`;
@@ -237,16 +250,18 @@ export function mountSculpture(canvas) {
   const uniform = name => gl.getUniformLocation(program, name);
   const angle = uniform('angle'), scale = uniform('scale'), time = uniform('time'), weights = uniform('weights');
   const opening = uniform('opening');
+  const twist = uniform('twist');
   const pulse = uniform('pulse');
   const pointer = uniform('pointer');
   const sweep = uniform('sweep');
   const flow = {};
   if (current) {
-    for (const name of ['opening','angle','time','scale','weights','pulse','pointer','sweep','travel','light','pass','dpi']) {
+    for (const name of ['opening','twist','angle','time','scale','weights','pulse','pointer','sweep','travel','light','pass','dpi']) {
       flow[name] = gl.getUniformLocation(current,name);
     }
   }
   let scaleX = 1, scaleY = 1, dpi = 1;
+  let streamCount;
   let elapsed = 2;
   let origin;
   function unfold(now) {
@@ -254,7 +269,7 @@ export function mountSculpture(canvas) {
     if (!isIntroDone()) return 0;
     const dock = gaugeHandoff();
     if (!dock) return 1;
-    const t = Math.max(0, Math.min(1, (now-dock.start-110)/1250));
+    const t = Math.max(0, Math.min(1, (now-dock.start)/1510));
     if (t < 1 && !origin) {
       const box = canvas.getBoundingClientRect();
       origin = [
@@ -320,6 +335,10 @@ export function mountSculpture(canvas) {
     const burst = !motion.matches && elapsed < .93
       ? Math.sin(Math.PI*elapsed/.93)**2 : 0;
     const progress = unfold(now);
+    // Continue the clockwise rotation of the dial and settle into the idle pose.
+    const turn = (1-progress)**2;
+    const roll = 1.18*turn;
+    const bank = .38*progress*turn*6.;
     const spin = yaw+leanX+.23*Math.sin(clock*.58);
     const tilt = pitch+leanY+.17*Math.sin(clock*.7);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
@@ -329,7 +348,8 @@ export function mountSculpture(canvas) {
     gl.uniform3f(pointer,focusX,focusY,attraction*progress);
     gl.uniform2f(sweep,stretchX*progress,stretchY*progress);
     gl.uniform1f(pulse,burst);
-    gl.uniform2f(angle,spin*progress,tilt*progress);
+    gl.uniform1f(twist,roll);
+    gl.uniform2f(angle,spin*progress+bank,tilt*progress-.4*bank);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,770,64);
     if (current && progress > 0) {
       const light = document.documentElement.classList.contains('light-theme');
@@ -337,13 +357,14 @@ export function mountSculpture(canvas) {
       gl.enable(gl.BLEND);
       gl.depthMask(false);
       gl.blendFuncSeparate(gl.SRC_ALPHA,light ? gl.ONE_MINUS_SRC_ALPHA : gl.ONE,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
-      gl.uniform4f(flow.opening,0,0,origin?.[2] ?? 1,progress);
+      gl.uniform1f(flow.twist,roll);
+      gl.uniform4f(flow.opening,origin?.[0] ?? 0,origin?.[1] ?? 0,origin?.[2] ?? 1,progress);
       gl.uniform1f(flow.time,clock);
       gl.uniform1f(flow.light,Number(light));
       gl.uniform1f(flow.dpi,dpi);
       gl.uniform1f(flow.pulse,burst);
       gl.uniform1f(flow.travel,motion.matches ? 2 : elapsed*1.5);
-      gl.uniform2f(flow.angle,spin*progress,tilt*progress);
+      gl.uniform2f(flow.angle,spin*progress+bank,tilt*progress-.4*bank);
       gl.uniform2f(flow.scale,scaleX,scaleY);
       gl.uniform3fv(flow.weights,mix);
       gl.uniform3f(flow.pointer,focusX,focusY,attraction*progress);
@@ -351,9 +372,9 @@ export function mountSculpture(canvas) {
       gl.uniform1i(flow.pass,0);
       gl.drawArraysInstanced(gl.LINE_STRIP,0,401,252);
       gl.uniform1i(flow.pass,1);
-      gl.drawArrays(gl.POINTS,0,4800);
+      gl.drawArrays(gl.POINTS,0,streamCount);
       gl.uniform1i(flow.pass,2);
-      gl.drawArrays(gl.POINTS,0,6400);
+      gl.drawArrays(gl.POINTS,0,8400);
       gl.depthMask(true);
       gl.disable(gl.BLEND);
       gl.useProgram(program);
@@ -361,6 +382,7 @@ export function mountSculpture(canvas) {
     if (!motion.matches) request();
   }
   const resize = new ResizeObserver(() => {
+    streamCount = Math.min(18000, Math.max(7200, canvas.clientWidth*12));
     dpi = Math.min(devicePixelRatio, 2);
     canvas.width = Math.round(canvas.clientWidth*dpi);
     canvas.height = Math.round(canvas.clientHeight*dpi);

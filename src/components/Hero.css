@@ -27,7 +27,11 @@
   color: var(--text-secondary);
   letter-spacing: -.022em;
 }
-.hero-intro h1 span { color: var(--accent); }
+.hero-intro h1 span {
+  display: inline-block;
+  color: var(--accent);
+  transform-origin: 65% 80%;
+}
 .hero-actions { display: flex; justify-content: center; gap: .65rem; }
 .hero-actions .btn { border-radius: .85rem; padding-inline: clamp(.85rem, 1.5vw, 1.65rem); }
 .hero-actions .btn-secondary { border-color: color-mix(in srgb, currentColor 26%, transparent); }
@@ -89,5 +93,15 @@
 }
 @media (prefers-reduced-motion: no-preference) {
   .hero.is-ready > :is(.hero-intro,.hero-bottom) { animation: arrive .6s var(--ease-out) backwards; }
+  .hero.is-ready h1 span {
+    animation: dot-hop 7s 1s infinite;
+  }
+  @keyframes dot-hop {
+    0% { transform: none; }
+    2% { transform: translateY(.018em) scale(1.2,.76); animation-timing-function: ease-out; }
+    6% { transform: translateY(-.19em) rotate(180deg); animation-timing-function: ease-in; }
+    10% { transform: translateY(.02em) rotate(360deg) scale(1.15,.8); }
+    12%, 100% { transform: rotate(360deg); }
+  }
   @keyframes arrive { from { opacity: 0; transform: translateY(14px); } }
 }
