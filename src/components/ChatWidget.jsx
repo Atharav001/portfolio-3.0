@@ -119,21 +119,6 @@ const ChatWidget = () => {
   const mobileDialogRef = useRef(null);
   useModalFocus(mobileDialogRef, isOpen, () => setIsOpen(false));
 
-  // The hero has its own "Ask AI" button (it dispatches 'assistant:open'),
-  // so the floating launcher only appears once the hero has scrolled away.
-  const [heroVisible, setHeroVisible] = useState(true);
-  useEffect(() => {
-    const open = () => setIsOpen(true);
-    window.addEventListener('assistant:open', open);
-    const hero = document.getElementById('home');
-    let io;
-    if (hero && 'IntersectionObserver' in window) {
-      io = new IntersectionObserver(([entry]) => setHeroVisible(entry.isIntersecting), { threshold: 0.15 });
-      io.observe(hero);
-    }
-    return () => { window.removeEventListener('assistant:open', open); io?.disconnect(); };
-  }, []);
-
   // Lock outer webpage scrolling and Lenis scroll when mobile fullscreen modal is open
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -447,12 +432,10 @@ const ChatWidget = () => {
     <>
       <button
         type="button"
-        className={`chat-launcher${heroVisible ? ' is-tucked' : ''}`}
+        className="chat-launcher"
         onClick={() => setIsOpen(true)}
         aria-label="Ask the portfolio assistant"
         aria-expanded={isOpen}
-        tabIndex={heroVisible ? -1 : 0}
-        aria-hidden={heroVisible || undefined}
       >
         <MessageSquareText size={18} /> <span>Ask AI</span>
       </button>

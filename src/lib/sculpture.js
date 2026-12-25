@@ -1,11 +1,11 @@
-import { gaugeHandoff, isIntroDone } from './intro';
+import { isIntroDone, markIntroDone } from './intro';
 
 // A closed tube swept along a changing knot. Each pair of rows is a triangle strip.
 const shared = `#version 300 es
 precision highp float;
 uniform vec2 angle, scale;
 uniform float twist;
-uniform vec4 opening; // x/y offset, initial outer radius, unfolding progress
+uniform float opening;
 uniform vec3 pointer;
 uniform vec2 sweep;
 
@@ -33,8 +33,15 @@ vec3 spine(float t) {
   vec3 bloom = vec3((.62+.22*cos(5.*t))*s,.35*sin(5.*t));
   vec3 loop = vec3(.84*sin(t),.49*sin(2.*t),.42*cos(t));
   vec3 shape = weights.x*knot + weights.y*bloom + weights.z*loop;
-  // The two turns coincide at first, then peel apart without changing topology.
-  return mix(vec3(r*opening.z*(87.5/95.),0.),shape,opening.w);
+  // Uncoil the three lobes in turn while keeping the knot continuous.
+  if (opening < 1.) {
+    float wave = sin(3.*t - 4.*opening);
+    float expand = smoothstep(0.,1.,opening);
+    shape.xy = rotate((1.-expand)*.29*wave)*shape.xy;
+    shape.z += .12*wave*(1.-expand);
+    shape *= .42+.58*expand;
+  }
+  return shape;
 }
 vec3 orient(vec3 v) {
   v.xy = rotate(twist + .48 + .13*sin(time*.43))*v.xy;
@@ -44,7 +51,9 @@ vec3 orient(vec3 v) {
 }
 float radius(float t) {
   float tube = (.20+.018*cos(6.*t-time))*(1.+.32*weights.z);
-  return mix(opening.z*(7.5/95.),tube,smoothstep(0.,.85,opening.w));
+  if (opening >= 1.) return tube;
+  float swell = smoothstep(.0,.84,opening+.13*sin(3.*t-4.*opening));
+  return tube*(.18+.82*swell);
 }
 `;
 
@@ -80,15 +89,13 @@ void main() {
   normal = normalize(cross(bent,rim));
 
   gl_Position=vec4(position.xy*scale,-position.z*.42,1.-position.z*.09);
-  gl_Position.xy += opening.xy*(1.-opening.w)*gl_Position.w;
 }`;
 
 const fragment = `#version 300 es
 precision highp float;
 in vec3 normal, position;
 in float visibility;
-uniform float time, pulse, fill;
-uniform vec4 opening;
+uniform float time, pulse, opening;
 out vec4 pixel;
 float band(float x, float width) { return exp(-x*x/(width*width)); }
 void main() {
@@ -121,13 +128,9 @@ void main() {
   c += ember*band(horizon+.98,.24)*.72;
   c = mix(c, .54*silver+.32*wash, .54*edge);
   c *= (.83+.21*position.z)*visibility;
-  // A travelling softbox and its narrow reflection follow the gauge tip.
-  if (opening.w < .72) {
-    float phase = 6.2831853*fill + 6.*opening.w;
-    float alignment = dot(normalize(position.xy+vec2(.0001)),vec2(sin(phase),cos(phase)));
-    float fade = 1.-smoothstep(.02,.72,opening.w);
-    c += fade*(ember*.62*smoothstep(.65,1.,alignment)
-         + silver*.7*smoothstep(.983,1.,alignment)*band(horizon-.12,.62));
+  if (opening < 1.) {
+    float sheen = band(position.x+.3*position.y+1.-2.25*opening,.16);
+    c += silver*sheen*(.18+.44*edge)*sin(3.14159*opening);
   }
   pixel=vec4(c,1.);
 }`;
@@ -258,10 +261,9 @@ void main() {
     alpha = pulse*.72;
     gl_PointSize = dpi*(1.+random(i+51.)*1.3+pulse);
   }
-  // Release the currents from the dial outwards, keeping the surface trails attached.
+  // Send the currents outward as the knot opens.
   float reach = pass==2 ? 0. : distance*(1.-inside);
-  pos += opening.xy*(1.-opening.w)*(1.-reach);
-  alpha *= smoothstep(.04,.46,opening.w-.51*reach)*(1.-smoothstep(.9,1.,abs(pos.y)));
+  alpha *= smoothstep(.35,.68,opening-.32*reach)*(1.-smoothstep(.9,1.,abs(pos.y)));
   if (light>.5) {
     color = layer<1. ? vec3(.06,.59,1.) : layer<2. ? vec3(.59,.32,1.) : vec3(1.,.39,.13);
     alpha *= bead ? .84 : 1.68;
@@ -306,6 +308,7 @@ export function mountSculpture(canvas) {
   if (!program) {
     canvas.style.background = 'center / contain no-repeat url(/sculpture.webp)';
     canvas.parentElement.disabled = true;
+    markIntroDone();
     return;
   }
   const profile = programFor(gl,profileVertex,profileFragment);
@@ -324,8 +327,6 @@ export function mountSculpture(canvas) {
   const angle = uniform('angle'), scale = uniform('scale'), time = uniform('time'), weights = uniform('weights');
   const opening = uniform('opening');
   const twist = uniform('twist');
-  const fill = uniform('fill');
-  const loader = document.getElementById('loader');
   const pulse = uniform('pulse');
   const pointer = uniform('pointer');
   const sweep = uniform('sweep');
@@ -339,23 +340,23 @@ export function mountSculpture(canvas) {
   let scaleX = 1, scaleY = 1, dpi = 1;
   let streamCount;
   let elapsed = 2;
-  let origin;
+  let started;
+  let centerOffset = 0;
   function unfold(now) {
-    if (motion.matches) return 1;
-    const dock = gaugeHandoff();
-    if (!dock) return isIntroDone() ? 1 : 0;
-    const t = dock.start == null ? 0 : Math.max(0, Math.min(1, (now-dock.start)/1510));
-    if (t < 1 && !origin) {
-      const box = canvas.getBoundingClientRect();
-      origin = [
-        2*(dock.x-box.left)/box.width-1,
-        1-2*(dock.y-box.top)/box.height,
-        2*dock.radius/(box.height*scaleY),
-      ];
+    if (motion.matches || (started == null && isIntroDone())) {
+      if (canvas.style.transform) canvas.style.transform = '';
+      return 1;
     }
-    // Start separating the two turns during the fill, then ease out into the knot.
-    const seed = .043*dock.fill*dock.fill;
-    return seed+(1-seed)*t*t*(3-2*t);
+    if (started == null) {
+      started = now;
+      const bounds = canvas.parentElement.getBoundingClientRect();
+      centerOffset = (window.innerHeight - bounds.height) / 2 - bounds.top;
+    }
+    const t = Math.min(1, Math.max(0, now - started) / 1080);
+    const lift = 1 - t*t*(3-2*t);
+    if (t === 1) started = null;
+    canvas.style.transform = t < 1 ? 'translateY(' + centerOffset*lift + 'px)' : '';
+    return t;
   }
   let attraction = 0, pressure = 0;
   let targetX = 0, targetY = 0, followX = 0, followY = 0;
@@ -412,29 +413,28 @@ export function mountSculpture(canvas) {
     const burst = !motion.matches && elapsed < .93
       ? Math.sin(Math.PI*elapsed/.93)**2 : 0;
     const progress = unfold(now);
-    // Continue the clockwise rotation of the dial and settle into the idle pose.
+    // Settle the opening twist into the normal interactive pose.
     const turn = (1-progress)**2;
-    const roll = 1.18*turn;
-    const bank = .38*progress*turn*6.;
+    const roll = -.98*turn;
+    const bank = -.64*turn;
     const spin = yaw+leanX+.23*Math.sin(clock*.58);
     const tilt = pitch+leanY+.17*Math.sin(clock*.7);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.uniform1f(time,clock);
     gl.uniform3fv(weights,mix);
-    gl.uniform4f(opening,origin?.[0] ?? 0,origin?.[1] ?? 0,origin?.[2] ?? 1,progress);
+    gl.uniform1f(opening,progress);
     gl.uniform3f(pointer,focusX,focusY,attraction*progress);
     gl.uniform2f(sweep,stretchX*progress,stretchY*progress);
     gl.uniform1f(pulse,burst);
-    gl.uniform1f(fill,gaugeHandoff()?.fill ?? 1);
     gl.uniform1f(twist,roll);
     gl.uniform2f(angle,spin*progress+bank,tilt*progress-.4*bank);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,770,64);
-    if (!isIntroDone() && origin) loader?.classList.add('has-chrome');
-    if (current && progress > .04) {
+    if (!isIntroDone() && progress >= .36) markIntroDone();
+    if (current && progress > .35) {
       const light = document.documentElement.classList.contains('light-theme');
       const sync = (target) => {
         gl.uniform1f(target.twist,roll);
-        gl.uniform4f(target.opening,origin?.[0] ?? 0,origin?.[1] ?? 0,origin?.[2] ?? 1,progress);
+        gl.uniform1f(target.opening,progress);
         gl.uniform1f(target.time,clock);
         gl.uniform2f(target.angle,spin*progress+bank,tilt*progress-.4*bank);
         gl.uniform2f(target.scale,scaleX,scaleY);
@@ -473,7 +473,6 @@ export function mountSculpture(canvas) {
     if (!motion.matches) request();
   }
   const resize = new ResizeObserver(() => {
-    origin = null;
     streamCount = Math.min(18000, Math.max(7200, canvas.clientWidth*12));
     dpi = Math.min(devicePixelRatio, 2);
     canvas.width = Math.round(canvas.clientWidth*dpi);

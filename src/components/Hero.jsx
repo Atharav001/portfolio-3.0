@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUpRight, MessageSquareText } from 'lucide-react';
+import { ArrowDown, ArrowUpRight } from 'lucide-react';
 import ChatWidget from './ChatWidget';
 import Sculpture from './Sculpture';
 import { useIntroDone } from '../lib/intro';
@@ -8,8 +8,6 @@ const RESUME_URL = '/Atharav Narang.pdf';
 
 export default function Hero() {
   const ready = useIntroDone();
-  const openAssistant = () => window.dispatchEvent(new Event('assistant:open'));
-
   return (
     <section className={`hero${ready ? ' is-ready' : ''}`} id="home" aria-label="Introduction">
       <div className="hero-intro">
@@ -25,9 +23,6 @@ export default function Hero() {
           <a href={RESUME_URL} className="btn btn-secondary" target="_blank" rel="noopener noreferrer">
             Resume <ArrowUpRight size={16} aria-hidden="true" />
           </a>
-          <button type="button" className="btn btn-secondary" onClick={openAssistant}>
-            <MessageSquareText size={16} aria-hidden="true" /> Ask AI
-          </button>
         </div>
         <p className="hero-meta">Open to SWE and AI internships <span>Bengaluru · remote or relocation</span></p>
       </div>

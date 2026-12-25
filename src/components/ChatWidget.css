@@ -680,7 +680,7 @@ body.light-theme .chat-bullet-dot,
   cursor: pointer;
   transition: border-color 0.25s ease, background-color 0.25s ease, opacity 0.4s ease, transform 0.5s var(--ease-out);
 }
-.chat-launcher.is-tucked { opacity: 0; transform: translateY(12px); pointer-events: none; }
+html.is-loading .chat-launcher { visibility: hidden; opacity: 0; transform: translateY(8px); }
 .chat-launcher:hover { border-color: var(--border-subtle); }
 .chat-launcher svg { color: var(--accent); }
 html.light-theme .chat-launcher {
