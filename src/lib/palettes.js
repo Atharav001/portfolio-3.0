@@ -9,8 +9,8 @@
  */
 const PALETTES = [
   {
-    name: 'Blue',
-    dark: { tubes: ['#2f6bff', '#38bdf8', '#818cf8'], lights: ['#6ba4ff', '#7dd3fc', '#8b93ff', '#93c5fd'] },
+    name: 'Blue mist',
+    dark: { tubes: ['#237bff', '#fa55b0', '#873bff'], lights: ['#59baff', '#ff76bb', '#b483ff', '#6066ff'] },
     light: { tubes: ['#1d4ed8', '#0ea5e9', '#4f46e5'], lights: ['#2563eb', '#0ea5e9', '#4f46e5', '#38bdf8'] },
   },
   // ---- from the original cursor (a little lighter: its glow was stronger) ----

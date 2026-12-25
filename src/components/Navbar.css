@@ -39,9 +39,10 @@
 }
 
 .site-brand {
+  font-family: 'Manrope Variable', var(--font-body);
   font-size: var(--fs-small);
-  font-weight: 620;
-  letter-spacing: -0.01em;
+  font-weight: 740;
+  letter-spacing: -.035em;
   color: var(--text-primary);
   white-space: nowrap;
 }

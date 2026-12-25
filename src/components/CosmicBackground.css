@@ -8,6 +8,7 @@ html.light-theme {
     radial-gradient(ellipse 55% 55% at -6% 108%, rgba(110, 125, 255, 0.14), transparent 70%),
     radial-gradient(ellipse 40% 35% at 55% 60%, rgba(255, 200, 120, 0.08), transparent 70%);
 }
+.cursor-layer,
 .cosmic-background-wrapper {
   position: fixed;
   inset: 0;
@@ -16,6 +17,8 @@ html.light-theme {
   z-index: var(--z-canvas, -1);
   pointer-events: none;
   overflow: hidden;
+}
+.cosmic-background-wrapper {
   background-color: var(--bg-canvas);
   background-image: var(--hero-wash);
 }
@@ -33,4 +36,22 @@ html.light-theme {
 
 /* Dark: the bloom pass draws on opaque black, so screen it onto the ink.
    Light: the tubes render on a transparent canvas and sit on the paper. */
-html:not(.light-theme) .cosmic-canvas { mix-blend-mode: screen; }
+html:not(.light-theme) .cursor-layer {
+  mix-blend-mode: screen;
+}
+
+/* Leave the gaps between cards and the blank ends of lines open to bloom. */
+html:not(.light-theme) :is(.project, .build).glass {
+  background: #13141a;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html.light-theme :is(.project, .build).glass {
+  background: #f5f1e9;
+}
+::highlight(cursor-ink) {
+  background-color: color-mix(in srgb, var(--bg-primary) 82%, transparent);
+}
+html:not(.light-theme) :is(.section-head, .builds-head, .about, .experience-body, .outside-work-copy, .contact, .hero-meta) {
+  text-shadow: 0 0 3px var(--bg-primary), 0 0 7px var(--bg-primary);
+}

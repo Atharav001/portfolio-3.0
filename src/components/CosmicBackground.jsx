@@ -6,20 +6,17 @@ import { fitResolution } from '../lib/quality';
 import './CosmicBackground.css';
 
 // Per-theme rendering: softly lit ribbons on ink, satin ribbons on paper.
-// Dark is kept dim on purpose: bloom adds light on top of the metal's own
-// highlights, so a strong bloom or strong lights burn the knot to white.
+// Only the dark cursor receives bloom. The hero has its own renderer.
 const LOOK = {
-  dark: { metalness: 0.85, roughness: 0.45, intensity: 65, bloom: true },
-  light: { metalness: 0.3, roughness: 0.35, intensity: 380, bloom: false },
+  dark: { metalness: 1, roughness: 0.25, intensity: 200, bloom: true, lerp: .5, noise: .05 },
+  light: { metalness: 0.3, roughness: 0.35, intensity: 380, bloom: false, lerp: .66, noise: .04 },
 };
 
-// Bloom (dark theme only): a faint halo, not a flare (library default 1.5).
-const BLOOM = { strength: 0.14, radius: 0.22, threshold: 0.36 };
-
-// Follow tuning: the head lerps this far toward the pointer each frame
-// (library default 0.5). Higher = tighter to the cursor, less trailing lag.
-const FOLLOW_LERP = 0.66;
-const FOLLOW_NOISE = 0.04;
+// The reference uses the bundled bloom defaults. Light bypasses that pass.
+function randomColors(count) {
+  return Array.from({ length: count }, () =>
+    '#' + Math.floor(Math.random() * 0xffffff).toString(16).padStart(6, '0'));
+}
 
 // Switch between the bloom pass (dark) and a direct, transparent render
 // (light), and set the tube material to match.
@@ -37,6 +34,9 @@ function applyLook(inst, theme) {
     render.apply(three, args);
     cleared = inst.trailHidden;
   };
+  inst.cursorLook = look;
+  inst.tubes.options.lerp = look.lerp;
+  inst.tubes.options.noise = look.noise;
   inst.tubes?.tubes?.forEach((tube) => {
     if (!tube.material) return;
     tube.material.metalness = look.metalness;
@@ -49,8 +49,26 @@ export default function CosmicBackground({ theme = 'dark' }) {
   const canvasRef = useRef(null);
   const tubesInstance = useRef(null);
   const [isWebGLReady, setIsWebGLReady] = useState(false);
-  const colorIndexRef = useRef(0);
+  const colors = useRef({ light: palette(0, 'light'), dark: palette(0, 'dark') });
+  const lightIndex = useRef(0);
   const themeRef = useRef(theme);
+
+  // Native highlights follow wrapped lines, sticky headings and font changes
+  // without measuring text on every pointer move or scroll.
+  useEffect(() => {
+    if (!isWebGLReady || !window.CSS?.highlights) return;
+    const ink = new Highlight();
+    const blocks = document.querySelectorAll(
+      '.section-head, .builds-head, .about, .experience-body, .outside-work-copy, .contact, .hero-meta'
+    );
+    for (const block of blocks) {
+      const range = document.createRange();
+      range.selectNodeContents(block);
+      ink.add(range);
+    }
+    CSS.highlights.set('cursor-ink', ink);
+    return () => { CSS.highlights.delete('cursor-ink'); };
+  }, [isWebGLReady]);
 
   // Initialize tubes effect once on mount
   useEffect(() => {
@@ -78,14 +96,11 @@ export default function CosmicBackground({ theme = 'dark' }) {
         const initTubes = module.default || module.initTubes;
 
         if (typeof initTubes === 'function' && canvasRef.current && !isCancelled) {
-          const activePalette = palette(colorIndexRef.current, themeRef.current);
+          const activePalette = colors.current[themeRef.current];
 
           tubesInstance.current = initTubes(canvasRef.current, {
-            bloom: BLOOM,
             tubes: {
               colors: activePalette.tubes,
-              lerp: FOLLOW_LERP,
-              noise: FOLLOW_NOISE,
               lights: {
                 intensity: LOOK[themeRef.current === 'light' ? 'light' : 'dark'].intensity,
                 colors: activePalette.lights,
@@ -134,7 +149,7 @@ export default function CosmicBackground({ theme = 'dark' }) {
     themeRef.current = theme;
     if (!tubesInstance.current?.tubes) return;
 
-    const activePalette = palette(colorIndexRef.current, theme);
+    const activePalette = colors.current[theme];
 
     if (typeof tubesInstance.current.tubes.setColors === 'function') {
       tubesInstance.current.tubes.setColors(activePalette.tubes);
@@ -147,8 +162,11 @@ export default function CosmicBackground({ theme = 'dark' }) {
 
   // Cycle palette function with in-place color update at current cursor position
   const cycleNextPalette = useCallback(() => {
-    colorIndexRef.current += 1;
-    const nextPalette = palette(colorIndexRef.current, themeRef.current);
+    const theme = themeRef.current;
+    const nextPalette = theme === 'light'
+      ? palette(++lightIndex.current, 'light')
+      : { tubes: randomColors(3), lights: randomColors(4) };
+    colors.current[theme] = nextPalette;
 
     if (tubesInstance.current && tubesInstance.current.tubes) {
       if (typeof tubesInstance.current.tubes.setColors === 'function') {
@@ -185,7 +203,8 @@ export default function CosmicBackground({ theme = 'dark' }) {
 
   return (
     <>
-    <div className="cosmic-background-wrapper" aria-hidden="true">
+    <div className="cosmic-background-wrapper" aria-hidden="true" />
+    <div className="cursor-layer" aria-hidden="true">
       {/* Interactive WebGL Canvas */}
       <canvas
         ref={canvasRef}

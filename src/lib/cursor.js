@@ -1,21 +1,9 @@
 import { smooth } from './signal';
 
-/*
- * The tubes cursor: where its head goes, frame by frame.
- *
- *  - Pointer on the page: the tubes follow it.
- *  - Pointer gone, hero's signal on screen: they slip in behind the tangled
- *    strands and drift there quietly (signal.swim).
- *  - Pointer gone, anywhere else on the page: they draw a slow infinity.
- *  - Pointer back: they run to it.
- *
- * Near the hero's ring the tubes drop back and pass behind it, so they never
- * cut through solid metal. They stay exactly under the pointer as seen on
- * screen; only their depth changes.
- */
+// The trail rests below the hero until the action row reaches the header.
+// A short magnetic approach ends in direct pointer tracking.
 const CAMERA_Z = 5; // the bundle puts the camera at z = 5
-const LOOP_SECONDS = 2.6; // one infinity
-const LEAVE_SECONDS = 1.5; // from where the pointer left to the new path
+const LEAVE_SECONDS = .72;
 
 const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - ((-2 * t + 2) ** 3) / 2);
 
@@ -101,12 +89,10 @@ function fastTubes(tubes, cover, thickness) {
 
 export function installCursor(inst) {
   const { three, tubes } = inst;
-  const baseLerp = tubes.options.lerp;
 
   const pointer = { x: 0, y: 0, on: false };
-  let leftAt = performance.now(); // when the pointer left (or the page opened)
   const onMove = (e) => { pointer.x = e.clientX; pointer.y = e.clientY; pointer.on = true; };
-  const onLeave = () => { if (pointer.on) { pointer.on = false; leftAt = performance.now(); } };
+  const onLeave = () => { pointer.on = false; };
   window.addEventListener('pointermove', onMove, { passive: true });
   document.documentElement.addEventListener('mouseleave', onLeave);
   window.addEventListener('blur', onLeave);
@@ -120,20 +106,73 @@ export function installCursor(inst) {
 
   const head = { x: 0, y: 0, z: 0 }; // world
   const from = { x: 0, y: 0, z: 0 };
-  const path = { x: 0, y: 0, z: 0 };
-  let was = true; // pointer on, last frame
+  let returning = LEAVE_SECONDS;
+  let following = false;
+  let tracking = 0;
   let chase = 0; // seconds spent running back to the pointer
-  let angle = Math.PI / 2;
-  let swimming = 0; // 0 = infinity, 1 = in the strands
-  let loose = 0; // 0 = following the pointer, 1 = on its own
+  let dockTop = 110;
+  const hero = document.getElementById('home');
+  const actions = hero?.querySelector('.hero-actions');
+  const header = document.querySelector('.site-header');
+  let heroEnd = 0, release = 0;
+  function measure() {
+    if (!actions) return;
+    heroEnd = hero.getBoundingClientRect().bottom + window.scrollY;
+    dockTop = (header?.offsetHeight || 64) + 46;
+    release = actions.getBoundingClientRect().top + window.scrollY - dockTop + 28;
+  }
+  const layout = new ResizeObserver(measure);
+  for (const el of [hero, actions, header]) if (el) layout.observe(el);
+  measure();
+  let loose = 1; // 0 = following the pointer, 1 = on its own
 
   three.onBeforeRender = (frame) => {
     const dt = Math.min(frame.delta || 0.016, 0.05);
     const { wWidth, wHeight, width, height } = three.size;
     if (!width || !height) { tubes.update(frame); return; }
-    const signal = inst.signal;
-
-    if (pointer.on) {
+    const scroll = window.scrollY;
+    const docked = scroll < release;
+    const previousX = head.x, previousY = head.y;
+    if (docked || !pointer.on) {
+      // The anchor stays still relative to the page until it reaches the header.
+      // Only the tubes' own noise moves around this stationary target.
+      const inset = Math.min(88, width * .09);
+      const x = (.5 - inset / width) * wWidth;
+      const y = (.5 - Math.max(dockTop, heroEnd - scroll + 46) / height) * wHeight;
+      if (following) {
+        Object.assign(from, head);
+        returning = 0;
+        following = false;
+      }
+      returning = Math.min(LEAVE_SECONDS, returning + dt);
+      const e = easeInOut(returning / LEAVE_SECONDS);
+      const nextX = from.x + (x - from.x) * e;
+      const nextY = from.y + (y - from.y) * e;
+      // Move the entire history together. A scroll or return should never
+      // register as a stroke, even when jumping several sections at once.
+      const dx = nextX - head.x, dy = nextY - head.y;
+      // Fold any long stroke back in during the return, preserving local noise.
+      const contraction = returning < LEAVE_SECONDS ? 1 - Math.exp(-dt * 12) : 0;
+      if (dx || dy || contraction) {
+        for (const tube of tubes.tubes) {
+          for (const point of tube.points) {
+            point.x += dx;
+            point.y += dy;
+            if (contraction) {
+              const offset = Math.hypot(point.x - nextX, point.y - nextY);
+              const pull = contraction * smooth(.12, .35, offset);
+              point.x += (nextX - point.x) * pull;
+              point.y += (nextY - point.y) * pull;
+            }
+          }
+        }
+      }
+      head.x = nextX;
+      head.y = nextY;
+      loose = 1;
+      chase = 0;
+    } else {
+      following = true;
       const x = (pointer.x / width - 0.5) * wWidth;
       const y = -(pointer.y / height - 0.5) * wHeight;
       // Coming back, run to the pointer rather than jump: a soft start that
@@ -141,47 +180,32 @@ export function installCursor(inst) {
       const gap = Math.hypot(x - head.x, y - head.y, head.z);
       const running = loose > 0 && gap > 0.04;
       chase = running ? chase + dt : 0;
-      const k = running ? 1 - Math.exp(-dt * (16 + 80 * chase)) : 1;
+      const k = running ? 1 - Math.exp(-dt * (31 + 140 * chase)) : 1;
       head.x += (x - head.x) * k; head.y += (y - head.y) * k; head.z += (0 - head.z) * k;
       loose = running ? Math.max(0.001, loose - dt * 1.6) : 0;
-      was = true;
-    } else {
-      if (was) { Object.assign(from, head); was = false; }
-      loose += (1 - loose) * Math.min(1, dt * 2);
-      angle += (dt * Math.PI * 2) / LOOP_SECONDS;
-      const home = Boolean(signal?.visible);
-      swimming += ((home ? 1 : 0) - swimming) * Math.min(1, dt * 3);
-
-      // infinity (a lemniscate), in the middle of the window
-      const size = Math.min(wWidth * 0.3, wHeight * 0.62);
-      const d = 1 + Math.sin(angle) ** 2;
-      path.x = (size * Math.cos(angle)) / d;
-      path.y = (size * 1.05 * Math.sin(angle) * Math.cos(angle)) / d;
-      path.z = 0;
-      if (signal && swimming > 0.001) {
-        const s = signal.swim(dt);
-        path.x += (s.x - path.x) * swimming;
-        path.y += (s.y - path.y) * swimming;
-        path.z += (s.z - path.z) * swimming;
-      }
-      const e = easeInOut(Math.min(1, (performance.now() - leftAt) / (LEAVE_SECONDS * 1000)));
-      head.x = from.x + (path.x - from.x) * e;
-      head.y = from.y + (path.y - from.y) * e;
-      head.z = from.z + (path.z - from.z) * e;
     }
 
-    const idleWidth = window.scrollY < height ? 0 : 1;
-    trailWidth = pointer.on ? idleWidth : trailWidth + (idleWidth - trailWidth) * (1 - Math.exp(-dt * 10));
+    const revealed = Math.min(scroll, scroll + height - heroEnd);
+    trailWidth = hero ? smooth(0, 74, revealed) : 1;
 
     inst.trailHidden = trailWidth < .001;
 
-    // on its own the tail trails longer, long enough to draw the figure
-    tubes.options.lerp = baseLerp + (0.5 - baseLerp) * loose;
+    // A tapered tube is widest halfway down its history. Speed that history
+    // up during strokes, then ease back to the original stationary motion.
+    const look = inst.cursorLook;
+    if (look?.bloom) {
+      const pixels = Math.hypot((head.x - previousX) * width / wWidth, (head.y - previousY) * height / wHeight);
+      const speed = following ? smooth(0, 80, pixels / dt) : 0;
+      tracking = Math.max(speed, tracking * Math.exp(-dt * 12));
+      tubes.options.lerp = look.lerp + (.86 - look.lerp) * tracking;
+      tubes.options.noise = look.noise * (1 - .72 * tracking);
+    }
     tubes.target.set(head.x, head.y, head.z);
     tubes.update(frame);
   };
 
   return () => {
+    layout.disconnect();
     window.removeEventListener('pointermove', onMove);
     document.documentElement.removeEventListener('mouseleave', onLeave);
     window.removeEventListener('blur', onLeave);
