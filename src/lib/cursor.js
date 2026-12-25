@@ -108,7 +108,7 @@ export function installCursor(inst) {
   const from = { x: 0, y: 0, z: 0 };
   let returning = LEAVE_SECONDS;
   let following = false;
-  let tracking = 0;
+  let normalX = 0, normalY = 1, spread = 0;
   let chase = 0; // seconds spent running back to the pointer
   let dockTop = 110;
   const hero = document.getElementById('home');
@@ -190,18 +190,36 @@ export function installCursor(inst) {
 
     inst.trailHidden = trailWidth < .001;
 
-    // A tapered tube is widest halfway down its history. Speed that history
-    // up during strokes, then ease back to the original stationary motion.
-    const look = inst.cursorLook;
-    if (look?.bloom) {
-      const pixels = Math.hypot((head.x - previousX) * width / wWidth, (head.y - previousY) * height / wHeight);
-      const speed = following ? smooth(0, 80, pixels / dt) : 0;
-      tracking = Math.max(speed, tracking * Math.exp(-dt * 12));
-      tubes.options.lerp = look.lerp + (.86 - look.lerp) * tracking;
-      tubes.options.noise = look.noise * (1 - .72 * tracking);
+    tubes.target.set(head.x, head.y, head.z);
+    if (!inst.splitTrail) {
+      spread = 0;
+      tubes.update(frame);
+      return;
+    }
+
+    // Separate the two bundles across the stroke. Keep the same side on
+    // reversals so the strands don't swap places when the pointer doubles back.
+    const dx = head.x - previousX, dy = head.y - previousY;
+    const distance = Math.hypot(dx, dy);
+    if (following && distance > .0001) {
+      const sign = dx * normalY - dy * normalX < 0 ? -1 : 1;
+      const turn = 1 - Math.exp(-dt * 45);
+      normalX += (-sign * dy / distance - normalX) * turn;
+      normalY += (sign * dx / distance - normalY) * turn;
+      const length = Math.hypot(normalX, normalY);
+      normalX /= length;
+      normalY /= length;
+    }
+    const moving = following ? smooth(0, 90, distance * width / wWidth / dt) : 0;
+    spread = Math.max(moving, spread * Math.exp(-dt * 9));
+    const offset = spread * Math.min(19 * wWidth / width, .17);
+    const { lerp, noise } = tubes.options;
+    for (let i = 0; i < tubes.tubes.length; i++) {
+      const side = i % 2 ? offset : -offset;
+      tubes.target.set(head.x + side * normalX, head.y + side * normalY, head.z);
+      tubes.tubes[i].lerpTo(tubes.target, lerp, noise, frame.elapsed);
     }
     tubes.target.set(head.x, head.y, head.z);
-    tubes.update(frame);
   };
 
   return () => {

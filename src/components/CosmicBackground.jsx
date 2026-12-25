@@ -8,8 +8,8 @@ import './CosmicBackground.css';
 // Per-theme rendering: softly lit ribbons on ink, satin ribbons on paper.
 // Only the dark cursor receives bloom. The hero has its own renderer.
 const LOOK = {
-  dark: { metalness: 1, roughness: 0.25, intensity: 200, bloom: true, lerp: .5, noise: .05 },
-  light: { metalness: 0.3, roughness: 0.35, intensity: 380, bloom: false, lerp: .66, noise: .04 },
+  dark: { metalness: 1, roughness: 0.25, intensity: 200, bloom: true },
+  light: { metalness: 0.3, roughness: 0.35, intensity: 380, bloom: false },
 };
 
 // The reference uses the bundled bloom defaults. Light bypasses that pass.
@@ -34,9 +34,7 @@ function applyLook(inst, theme) {
     render.apply(three, args);
     cleared = inst.trailHidden;
   };
-  inst.cursorLook = look;
-  inst.tubes.options.lerp = look.lerp;
-  inst.tubes.options.noise = look.noise;
+  inst.splitTrail = theme === 'dark';
   inst.tubes?.tubes?.forEach((tube) => {
     if (!tube.material) return;
     tube.material.metalness = look.metalness;
@@ -100,6 +98,8 @@ export default function CosmicBackground({ theme = 'dark' }) {
 
           tubesInstance.current = initTubes(canvasRef.current, {
             tubes: {
+              lerp: .66,
+              noise: .04,
               colors: activePalette.tubes,
               lights: {
                 intensity: LOOK[themeRef.current === 'light' ? 'light' : 'dark'].intensity,
