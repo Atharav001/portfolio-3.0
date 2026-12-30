@@ -69,6 +69,7 @@ export default defineConfig({
     target: ['es2020', 'edge88', 'firefox78', 'chrome80', 'safari13.1'],
     cssMinify: 'esbuild',
     rollupOptions: {
+      input: { main: 'index.html', snow: 'weather/snow/index.html', rain: 'weather/rain/index.html' },
       output: {
         entryFileNames: 'assets/[name]-v2-[hash].js',
         chunkFileNames: 'assets/[name]-v2-[hash].js',

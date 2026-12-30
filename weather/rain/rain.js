@@ -1,6 +1,7 @@
+import { sign } from './sign.js'
 import { stage } from '../stage.js'
 
-const colors = ['#7cecff', '#ff78da', '#a99bff', '#c0ecff']
+const colors = ['#98faff', '#ff8cda', '#b4adcf', '#c5c3d7', '#ffeeba']
 const random = Math.random
 const pick = () => colors[Math.floor(random() * colors.length)]
 
@@ -16,17 +17,17 @@ function city() {
   function build(hero) {
     hero.prepend(canvas)
     const w = (canvas.width = hero.clientWidth)
-    const h = (canvas.height = Math.round(hero.clientHeight * 0.4))
+    const h = (canvas.height = Math.round(hero.clientHeight * 0.36))
     windows.length = beacons.length = 0
     for (let layer = 0; layer < 3; layer++) {
       for (let x = -20; x < w; ) {
-        const width = Math.floor(26 + random() * 58)
+        const width = Math.floor(17 + random() * 43)
         const y = Math.round(
           h *
             (0.1 +
               0.2 * layer +
               random() * 0.34 +
-              0.21 * Math.sin((Math.PI * x) / w)),
+              0.39 * Math.sin((Math.PI * x) / w)),
         )
         c.fillStyle = ['#302355', '#1b1841', '#0c0b23'][layer]
         c.fillRect(x, y, width, h - y)
@@ -66,7 +67,7 @@ function city() {
     if (
       !canvas.isConnected ||
       canvas.width !== hero.clientWidth ||
-      canvas.height !== Math.round(hero.clientHeight * 0.4)
+      canvas.height !== Math.round(hero.clientHeight * 0.36)
     )
       build(hero)
     if (time < next) return
@@ -83,6 +84,7 @@ function city() {
   }
 }
 
+sign()
 stage('rain', (s) => {
   const { ctx, pointer: p } = s
   const lightCity = city()
@@ -92,19 +94,23 @@ stage('rain', (s) => {
     return {
       x: random() * (s.w + 0.16 * s.h),
       y: initial ? random() * s.h : -30,
+      // Distant streaks pass behind the hero controls.
+      distant: depth < 0.56,
+      behindTube: depth < 0.2,
       speed: 430 + depth * 690,
       length: 9 + depth * 18,
-      alpha: 0.13 + depth * 0.39,
+      alpha: 0.09 + depth * 0.31,
       color: pick(),
     }
   }
-  function splash(d, color) {
-    for (let i = 0; i < 3 && sparks.length < 500; i++) {
+  function splash(d, color, drift = 0) {
+    const bottom = d.y >= s.h - 1
+    for (let i = 0; i < (bottom ? 1 : 3) && sparks.length < 500; i++) {
       sparks.push({
         x: d.x,
         y: d.y,
-        vx: (random() - 0.5) * 175,
-        vy: -45 - random() * 110,
+        vx: (random() - 0.5) * 175 + drift,
+        vy: bottom ? -30 - random() * 55 : -45 - random() * 110,
         life: 0.22 + random() * 0.2,
         color,
       })
@@ -113,20 +119,52 @@ stage('rain', (s) => {
   function draw(dt, time) {
     lightCity(time)
     const title = document.querySelector('#home h1')?.getBoundingClientRect()
-    ctx.lineWidth = 1.15
+    ctx.lineWidth = 0.95
     ctx.lineCap = 'round'
     for (let i = 0; i < drops.length; i++) {
       const d = drops[i]
       const distance = d.speed * dt
+      let hidden = false
       const steps = Math.ceil(distance / 2) || 1
       let spent = false
       for (let n = 0; n < steps; n++) {
         d.y += distance / steps
         d.x -= (0.16 * distance) / steps
         const cursor = Math.hypot(d.x - p.x, d.y - p.y) < 48
-        if (cursor || s.hit(d.x, d.y)) {
+        const tube = s.surfaces.hit(d.x, d.y)
+        const rim = d.y >= s.h - 1
+        if (tube && d.behindTube) {
+          hidden = true
+          continue
+        }
+        const ledge = s.surfaces.ledges.some((edge) => {
+          if (
+            edge.key === 'tube' ||
+            d.y < edge.y ||
+            d.y > edge.y + edge.radius + 2
+          )
+            return false
+          const h = edge.edge(Math.floor(d.x - edge.x))
+          return d.y >= edge.y + h && d.y <= edge.y + h + 2
+        })
+        if (rim && d.distant) {
+          spent = true
+          break
+        }
+        if (cursor || tube || rim || ledge || (!d.distant && s.hit(d.x, d.y))) {
+          if (tube || rim) {
+            const tilt =
+              Number(s.surfaces.hit(d.x - 4, d.y)) -
+              Number(s.surfaces.hit(d.x + 4, d.y))
+            splash(d, tube ? '#c4eaff' : d.color, tilt * 85)
+            spent = true
+            break
+          }
           const neon =
-            title && d.y >= title.top && d.y < title.bottom && !cursor
+            title &&
+            d.y + s.top >= title.top &&
+            d.y + s.top < title.bottom &&
+            !cursor
           splash(d, neon ? colors[Number(d.x < s.w / 2)] : d.color)
           spent = true
           break
@@ -136,6 +174,7 @@ stage('rain', (s) => {
         drops[i] = drop()
         continue
       }
+      if (hidden) continue
       ctx.globalAlpha = d.alpha
       ctx.strokeStyle = d.color
       ctx.beginPath()
@@ -150,7 +189,7 @@ stage('rain', (s) => {
       a.x += a.vx * dt
       ctx.fillStyle = a.color
       ctx.globalAlpha = Math.min(0.95, a.life * 4)
-      ctx.fillRect(a.x, a.y, 1.9, 1.9)
+      if (!s.surfaces.hit(a.x, a.y)) ctx.fillRect(a.x, a.y, 1.9, 1.9)
     }
     ctx.globalAlpha = 1
   }
@@ -158,7 +197,7 @@ stage('rain', (s) => {
     draw,
     resize() {
       drops = Array.from(
-        { length: Math.max(60, Math.min(340, (s.w * s.h) / 6500)) },
+        { length: Math.max(60, Math.min(460, (s.w * s.h) / 3600)) },
         () => drop(true),
       )
       sparks = []

@@ -1,0 +1,37 @@
+#home {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 78% 10%, #192539, transparent 62%),
+    linear-gradient(#0a0e16, #101829 65%, #0c1018);
+}
+html.light-theme #home {
+  background:
+    radial-gradient(ellipse at 75% 8%, #f3f7fb, transparent 60%),
+    linear-gradient(#b4cadb, #96b2cb 67%, #d4e4ef);
+}
+.site-header:not(.is-scrolled)::before {
+  background: color-mix(in srgb, var(--bg-primary) 64%, transparent);
+  backdrop-filter: blur(3px);
+}
+#home .hero-intro p,
+#home .hero-meta {
+  color: #d1dfed;
+}
+html.light-theme #home .hero-intro p,
+html.light-theme #home .hero-meta {
+  color: #253955;
+}
+#home .hero-meta::highlight(cursor-ink),
+#home .hero-meta span::highlight(cursor-ink) {
+  background: transparent;
+}
+#home .hero-meta {
+  text-shadow: 0 1px 6px var(--bg-primary);
+}
+#home .hero-intro::before {
+  content: none;
+}
+/* Keep Pause reachable even while Snowroll is capturing a ball drag. */
+.weather-toggle {
+  z-index: 2147483001 !important;
+}

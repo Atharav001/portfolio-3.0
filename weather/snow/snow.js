@@ -1,231 +1,266 @@
+import { powder } from './dust.js'
+import {panel} from "./snowroll/panel.js"
+import {tuning} from "./snowroll/settings.js"
+import {historyFor} from "./snowroll/history.js"
+import { groundHistory,setSnowSurfaces } from './snowroll/floor.js'
+import { letterSnow } from './letter-snow.js'
 import { stage } from '../stage.js'
 
-stage('snow', (s) => {
-  const { ctx, pointer: p } = s
-  const random = Math.random
-  const piles = new Map()
-  let flakes = [],
-    balls = [],
-    held,
-    previous,
-    rate = 0
-  const key = (x, y) => Math.floor(y / 3) * 100000 + Math.floor(x / 3)
-  const blocked = (x, y) =>
-    y >= s.h ||
-    Math.hypot(x - p.x, y - p.y) < 10 ||
-    s.hit(x, y) ||
-    piles.has(key(x, y))
-  const near = (x, y, b, r) => Math.hypot(x - b.x, y - b.y) < r
+// Apparent diameter, fall speed and opacity by focal plane.
+const layers = [
+  [1.85, 47, 0.59],
+  [3.15, 77, 0.78],
+  [5.2, 110, 0.86],
+  [11, 168, 0.39],
+]
 
-  function flake(x = random() * s.w, y = -4, vx = 0, vy = 0) {
-    const size = 0.75 + random() * 1.45
-    return { x, y, vx, vy, size, phase: random() * 6.28 }
+// Bake clusters once. Only the closest flakes fall outside the focal range.
+function sprite(level, light) {
+  const tile = document.createElement('canvas')
+  tile.width = tile.height = 48
+  const ink = tile.getContext('2d')
+  const soft = level === 3
+  if (light) {
+    const g = ink.createRadialGradient(24, 27, 0, 24, 27, 21)
+    g.addColorStop(0, 'rgba(58,89,120,.55)')
+    g.addColorStop(1, 'rgba(58,89,120,0)')
+    ink.fillStyle = g
+    ink.fillRect(0, 0, 48, 48)
   }
-  function burst(b) {
-    for (let i = 0; i < b.r * 2; i++)
-      flakes.push(flake(b.x, b.y, (random() - 0.5) * 280, -random() * 190))
+  ink.filter = soft ? 'blur(5px)' : level === 2 ? 'blur(1.3px)' : 'blur(2px)'
+  ink.fillStyle = '#f6fbff'
+  ink.translate(24, 24)
+  ink.rotate(Math.random() * Math.PI)
+  ink.beginPath()
+  for (let i = 0; i < 10; i++) {
+    const x = (Math.random() - 0.5) * 17,
+      y = (Math.random() - 0.5) * 23
+    const r = 4 + Math.random() * 6
+    ink.moveTo(x + r, y)
+    ink.arc(x, y, r, 0, 2 * Math.PI)
   }
-  function settle(f) {
-    let x = Math.floor(f.x / 3) * 3 + 1.5
-    let y = Math.floor(f.y / 3) * 3 + 1.5
-    while (y > 0 && blocked(x, y)) y -= 3
-    // Let a grain slip down either flank before it freezes.
-    const side = random() < 0.5 ? 3 : -3
-    for (const dx of [side, -side]) {
-      if (!blocked(x + dx, y) && !blocked(x + dx, y + 3)) {
-        Object.assign(f, { x: x + dx, y, vy: 45, vx: dx * 4 })
-        return true
-      }
+  ink.fill()
+  return tile
+}
+
+stage('snow', (s) => {
+  const { ctx, far, pointer: p } = s
+  const random = Math.random
+  const letters = letterSnow()
+  const dust = powder(s)
+  const tiles = [false, true].map((light) =>
+    layers.map((_, level) =>
+      Array.from({ length: 6 }, () => sprite(level, light)),
+    ),
+  )
+  let flakes = [],
+    previous,
+    active = false
+  function flake(x = random() * s.w, y = -12, vx = 0, vy = 0, plane) {
+    const sample = random()
+    const level =
+      plane ?? (sample < 0.42 ? 0 : sample < 0.78 ? 1 : sample < 0.967 ? 2 : 3)
+    const [radius, speed, alpha] = layers[level]
+    const scale = 0.65 + random() * 0.8
+    return {
+      x,
+      y,
+      vx,
+      vy,
+      level,
+      variant: Math.floor(random() * 6),
+      phase: random() * 6.28,
+      speed: speed * scale,
+      radius: radius * scale,
+      alpha: alpha * (0.6 + 0.4 * random()),
     }
-    if (y > 0 && piles.size < 18000) piles.set(key(x, y), { x, y })
-    return false
   }
-  function circle(x, y, r) {
-    ctx.moveTo(x + r, y)
-    ctx.arc(x, y, r, 0, Math.PI * 2)
+  // Use the upstream extension's public event interface without its Claude hooks.
+  function send(type, enabled = true) {
+    document.dispatchEvent(
+      new CustomEvent('snowroll:to-page', {
+        detail: JSON.stringify({ type, tuning:{...tuning,enabled} }),
+      }),
+    )
+  }
+  const save=historyFor([letters,dust,groundHistory])
+  panel(type=>{
+    if(!active)return
+    if(type==="tuning"){
+      flakes.length=Math.min(flakes.length,count())
+      while(flakes.length<count())flakes.push(flake(random()*s.w,random()*s.h,0,65))
+      letters.limit()
+    }else{
+      save()
+      letters[type]()
+      dust[type]()
+    }
+    send(type)
+  })
+  function remember(e){
+    if(!active||e.target.closest?.(".snow-settings")||e.composedPath()[0].closest?.('input,textarea,button:not(.sculpture button),a'))return
+    const {clientX:x,clientY:y}=e
+    if(y>s.h-tuning.ground-32||e.target.dataset?.snowroll==='balls'||
+       Math.abs(y-letters.ledge.y)<165||
+       s.surfaces.ledges.some(edge=>x>=edge.x&&x<=edge.x+edge.width&&Math.abs(y-edge.y-edge.edge(Math.floor(x-edge.x),y-edge.y,26))<26))save(true)
+  }
+  window.addEventListener('pointerdown',remember,true)
+  window.addEventListener('pointermove',remember,true)
+  function resume() {
+    if (active) return
+    active = true
+    send('tuning')
+    if(tuning.ground)send('fill')
   }
   function move(e) {
-    const now = performance.now()
-    const from = previous && now - previous.t < 120 ? previous : p
-    const dx = p.x - from.x,
-      dy = p.y - from.y
-    const dt = Math.max(10, now - from.t || 16) / 1000
-    previous = { x: p.x, y: p.y, t: now }
-    if (!held && p.down) held = balls.find((b) => near(p.x, p.y, b, b.r + 6))
-    if (
-      !held &&
-      p.down &&
-      e.target.closest('.sculpture') &&
-      Math.abs(p.x - s.w / 2) < s.h * 0.24
-    )
-      return
-    if (!held && p.down && e.type === 'pointerdown' && balls.length < 24) {
-      held = { x: p.x, y: p.y, r: 5, vx: 0, vy: 0 }
-      balls.push(held)
-    }
-    if (!held && !dx && !dy) return
-    for (const [id, g] of piles) {
-      const u = Math.max(
+    if(e.target.closest?.(".snow-settings")){previous=null;return}
+    const now = e.timeStamp
+    const a = previous
+    previous = { x: p.x, y: p.y, time: now }
+    if (!a || now - a.time > 220) return
+    const dx = p.x - a.x,
+      dy = p.y - a.y
+    const len = Math.hypot(dx, dy)
+    if (!len) return
+    const speed = Math.min(1, len / Math.max(1, now - a.time))
+    // Distance to the swept segment, independent of pointer event frequency.
+    for (const f of flakes) {
+      const t = Math.max(
         0,
+        Math.min(1, ((f.x - a.x) * dx + (f.y - a.y) * dy) / (len * len)),
+      )
+      const rx = f.x - a.x - t * dx,
+        ry = f.y - a.y - t * dy
+      const d = Math.hypot(rx, ry)
+      if (d > 108) continue
+      const impulse = Math.min(len, 55) * (1 - d / 108) ** 2 * (5 + speed * 6)
+      f.vx = Math.max(
+        -440,
+        Math.min(440, f.vx + impulse * (rx / (d + 1) + (0.48 * dx) / len)),
+      )
+      f.vy = Math.max(
+        -300,
         Math.min(
-          1,
-          ((g.x - from.x) * dx + (g.y - from.y) * dy) /
-            (dx * dx + dy * dy || 1),
+          340,
+          f.vy + impulse * (ry / (d + 1) + (0.44 * dy) / len - 0.3),
         ),
       )
-      if (!near(from.x + u * dx, from.y + u * dy, g, held ? held.r + 10 : 17))
-        continue
-      piles.delete(id)
-      if (held) held.r = Math.sqrt(held.r ** 2 + 3)
-      else
+    }
+    letters.brush(a, p, (x, y) => {
+      if (flakes.length < count() + 160)
         flakes.push(
           flake(
-            g.x,
-            g.y,
-            Math.sign(dx || g.x - p.x) * (60 + random() * 130),
-            -40 - random() * 130,
+            x,
+            y,
+            (dx / len) * speed * 140 + (random() - 0.5) * 100,
+            -60 - random() * 115,
+            2,
           ),
         )
-    }
-    if (held) {
-      const limit = (v) => Math.max(-750, Math.min(750, v))
-      Object.assign(held, {
-        x: p.x,
-        y: p.y,
-        vx: limit(dx / dt),
-        vy: limit(dy / dt),
-      })
-      if (held.r > 34) {
-        burst(held)
-        balls.splice(balls.indexOf(held), 1)
-        held = null
-      }
-    }
+    })
   }
-  function release() {
-    if (held && performance.now() - previous.t > 90) held.vx = held.vy = 0
-    held = null
-    previous = null
-  }
+  function fall(f, dt, time, wind, light) {
+    const oldY = f.y
+    const wave = time * (0.65 + f.level * 0.16) + f.phase
+    const dx = f.x - p.x,
+      dy = f.y - p.y
+    const gust = Math.max(0, 1 - (dx * dx + dy * dy) / 6400)
+    f.vx *= Math.exp(-3 * dt)
+    f.vy += (f.speed - f.vy) * (1 - Math.exp(-3.8 * dt))
+    const air =
+      wind +
+      13 * Math.sin(f.y * 0.009 + time * 0.74 - f.x * 0.004) +
+      6 * Math.cos(f.x * 0.018 + time)
 
-  function roll(b, dt) {
-    if (b === held) return true
-    b.vy += 740 * dt
-    const steps = Math.ceil((Math.hypot(b.vx, b.vy) * dt) / 2) || 1
-    for (let i = 0; i < steps; i++) {
-      b.x += (b.vx * dt) / steps
-      b.y += (b.vy * dt) / steps
-      if (b.x < b.r || b.x > s.w - b.r) {
-        b.vx *= -0.55
-        b.x = Math.max(b.r, Math.min(s.w - b.r, b.x))
-      }
-      if (b.vy < 0) continue
-      const base = balls.find(
-        (a) =>
-          a !== b &&
-          a !== held &&
-          !a.head &&
-          a.y > b.y &&
-          near(b.x, b.y, a, a.r + b.r) &&
-          Math.abs(a.x - b.x) < a.r,
-      )
-      if (base || blocked(b.x, b.y + b.r)) {
-        if (b.vy > 820) {
-          burst(b)
-          return false
-        }
-        if (base) {
-          base.head = Math.min(b.r, base.r * 0.84)
-          return false
-        }
-        while (b.y > 0 && blocked(b.x, b.y + b.r)) b.y--
-        b.vy = b.vy > 135 ? -b.vy * 0.26 : 0
-        b.vx *= Math.exp(-3 * dt)
-        break
-      }
+    f.x +=
+      dt *
+      (f.vx +
+        air * (0.48 + f.level * 0.32) +
+        Math.sin(wave) * 9 +
+        dx * gust * 6)
+    f.y += dt * (f.vy + Math.cos(wave * 1.7) * 5 + dy * gust * 4)
+    if (f.x < -10) f.x += s.w + 20
+    if (f.x > s.w + 10) f.x -= s.w + 20
+    if (letters.land(f, oldY) || dust.land(f, oldY)) {
+      Object.assign(f, flake(random() * s.w, -9, 0, 180, f.level))
+      return true
     }
+    if (f.y >= s.h) {
+      if (flakes.length > count()) return false
+      Object.assign(f, flake(random() * s.w, -9, 0, f.speed, f.level))
+      return true
+    }
+    if (f.level !== 3 && s.surfaces.hit(f.x, f.y)) return true
+    const c = f.level < 2 ? far : ctx
+    const size = f.radius * tuning.flakeSize/100 * (light ? 1.25 : 1)
+    const flutter = Math.sin(wave * 2.3)
+    const width = size * (0.84 + 0.16 * flutter)
+    c.globalAlpha = Math.min(
+      1,
+      f.alpha * (light ? 1.55 : 1) * (0.88 + 0.12 * flutter),
+    )
+    c.drawImage(
+      tiles[Number(light)][f.level][f.variant],
+      f.x - width / 2,
+      f.y - size * 0.56,
+      width,
+      size * 1.12,
+    )
     return true
   }
-  function fall(f, dt, time) {
-    f.vx *= Math.exp(-2 * dt)
-    f.vy = Math.min(35 * f.size, f.vy + 310 * dt)
-    f.x += (f.vx + 13 * Math.sin(time / 940 + f.phase)) * dt
-    if (f.x < 0 || f.x >= s.w) return false
-    const steps = Math.ceil(Math.abs(dt * f.vy) / 1.5) || 1
-    for (let i = 0; i < steps; i++) {
-      f.y += (dt * f.vy) / steps
-      if (f.vy <= 0) continue
-      if (near(f.x, f.y, p, 10) && f.y <= p.y) {
-        f.y -= 1
-        return settle(f)
-      }
-      if (blocked(f.x, f.y)) return settle(f)
-    }
-    return true
-  }
+  // When Amount is off and accumulation is unlinked, keep sampling
+  // surface contacts at the ordinary rate without drawing airborne flakes.
+  let drift = []
   function draw(dt, time) {
     const light = document.documentElement.dataset.theme === 'light'
-    const white = light ? '#b0c6df' : '#f2f7ff'
-    ctx.fillStyle = white
-    ctx.beginPath()
-    for (const [id, g] of piles) {
-      if (!blocked(g.x, g.y + 3) && !near(g.x, g.y + 3, p, 11)) {
-        piles.delete(id)
-        flakes.push(flake(g.x, g.y))
-      } else circle(g.x, g.y, 1.92)
-    }
-    ctx.fill()
-    rate += (dt * s.w) / 62
-    while (rate >= 1) {
-      flakes.push(flake())
-      rate--
-    }
-    balls = balls.filter((b) => roll(b, dt))
-    flakes = flakes.slice(-2400).filter((f) => fall(f, dt, time))
-    for (const f of flakes) {
-      ctx.globalAlpha = 0.2 + 0.32 * f.size
-      ctx.beginPath()
-      circle(f.x, f.y, f.size)
-      ctx.fill()
-    }
-    ctx.globalAlpha = 1
-    for (const b of balls) {
-      ctx.fillStyle = white
-      ctx.beginPath()
-      circle(b.x, b.y, b.r)
-      if (b.head) circle(b.x, b.y - b.r - b.head * 0.75, b.head)
-      ctx.fill()
-      if (!b.head) continue
-      const y = b.y - b.r - b.head * 0.75
-      ctx.fillStyle = '#172432'
-      ctx.beginPath()
-      for (const side of [-1, 1]) circle(b.x + side * b.head * 0.35, y - 1, 1)
-      circle(b.x, b.y, 1.2)
-      ctx.fill()
-      ctx.fillStyle = '#ee854b'
-      ctx.fillRect(b.x - 1, y + 1, b.head * 0.75, 2)
-    }
+    const seconds = time / 1000
+    const wind =
+      12 + 19 * Math.sin(seconds * 0.46) + 7 * Math.cos(seconds * 1.08)
+    letters.locate()
+    setSnowSurfaces([...s.surfaces.ledges, letters.ledge])
+
+    flakes = flakes.filter((f) => fall(f,dt*tuning.flakeSpeed/100,seconds,wind,light))
+    if (!tuning.linkFlakes && !tuning.flakes && tuning.buildSpeed) {
+      const n = Math.ceil(Math.min(1150, Math.max(110, s.w * s.h / 1520)))
+      while (drift.length < n) drift.push(flake(random()*s.w,random()*s.h,0,65))
+      drift.length = n
+      for (const f of drift) {
+        const oldY = f.y
+        f.y += dt * f.speed
+        if (letters.land(f,oldY) || dust.land(f,oldY) || f.y >= s.h)
+          Object.assign(f,flake(random()*s.w,-9,0,65))
+      }
+    } else drift = []
+    letters.paint()
+    dust.paint(dt, (x, y, brushed) => {
+      if (flakes.length < count() + 160)
+        flakes.push(flake(x, y, (random() - 0.5) * 140, brushed ? -100 : 20, 2))
+    })
+    while (flakes.length < count()) flakes.push(flake())
+    ctx.globalAlpha = far.globalAlpha = 1
+  }
+  function count() {
+    return Math.ceil(Math.min(1150, Math.max(110, (s.w * s.h) / 1520))*tuning.flakes/100)
   }
   return {
     draw,
     move,
-    release,
-    resize() {
-      release()
-      balls = []
-      piles.clear()
-      flakes = Array.from({ length: Math.min(380, (s.w * s.h) / 4000) }, () =>
-        flake(random() * s.w, random() * s.h),
-      )
+    resume,
+    pause() {
+      letters.clear()
+      dust.clear()
+      active = false
+      send('tuning', false)
     },
-    scroll() {
-      for (const g of piles.values()) {
-        if (random() < 0.25)
-          flakes.push(flake(g.x, g.y, (random() - 0.5) * 120, -random() * 120))
-      }
-      piles.clear()
-      balls = []
-      release()
+    release() {
+      previous = null
+    },
+    resize() {
+      previous = null
+      if (active) send('tuning')
+      flakes = Array.from({ length: count() }, () =>
+        flake(random() * s.w, random() * s.h, 0, 65),
+      )
     },
   }
 })
