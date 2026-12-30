@@ -5,6 +5,7 @@ let obstacles=[]
 export function setSnowSurfaces(edges){obstacles=edges}
 let gaze;
 export const groundHistory={};
+export const floorContact={};
 
 // claude-snowroll's own snow along the bottom of the page. Claude's browser snow has no floor (the desktop
 // app does), so this draws one: a canvas placed right after Claude's snow canvas, in the same layer.
@@ -120,11 +121,22 @@ export const groundHistory={};
       left: Math.min(...controls.map(rect => rect.left)),
       right: Math.max(...controls.map(rect => rect.right)),
     };
+    const meta = document.querySelector("#home .hero-meta");
+    if (meta) {
+      const range = document.createRange();
+      range.selectNodeContents(meta);
+      const text = range.getBoundingClientRect();
+      if (text.width && text.bottom <= height() && text.bottom > 0) {
+        controls.push(text);
+        box.left = Math.min(box.left,text.left);
+        box.right = Math.max(box.right,text.right);
+      }
+    }
     const bottom = Math.max(...controls.map(rect => rect.bottom));
     const c = canvas.getBoundingClientRect();
     // Wider at the sides: the softened outline curves in by about two SOFTEN widths at a wall.
     const side = CLEAR_GAP + 2 * SOFTEN * COL;
-    clearZone = { left: box.left - c.left - side, right: box.right - c.left + side, bottom: bottom - c.top + CLEAR_GAP };
+    clearZone = { left: box.left - c.left - side, right: box.right - c.left + side, bottom: bottom - c.top + 5 };
     return clearZone;
   }
 
@@ -177,7 +189,13 @@ export const groundHistory={};
     const r = canvas.getBoundingClientRect();
     Object.assign(top.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
     const columns = Math.ceil(width / COL) + 1;
+    // Keep a stack on screen when switching from desktop to a phone layout.
     if (shape.length === columns) return;
+    if (shape.length) {
+      for (const ball of balls) {
+        if (!ball.onBar && !ball.held) ball.x = clamp(ball.x*columns/shape.length,ball.r,width-ball.r);
+      }
+    }
     const old = snow;
     shape = new Float32Array(columns);
     snow = new Float32Array(columns);
@@ -1019,6 +1037,16 @@ export const groundHistory={};
     draw()
     wake()
   }
+  // Brushed fragments reach the same support as a rolling snowball.
+  floorContact.land = (f) => {
+    if (!depth() || f.vy <= 0 || f.y < surface(f.x)) return false;
+    heap(column(f.x),f.mass*5,2);
+    wake();
+    return true;
+  };
+  addEventListener("scroll", () => {
+    if (depth()) { clearAt = -1e9; wake(); }
+  }, {passive:true});
   // ---- messages ----
   document.addEventListener("snowroll:to-page", (event) => {
     let message;

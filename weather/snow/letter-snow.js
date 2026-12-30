@@ -1,4 +1,5 @@
-import {tuning,buildup} from './snowroll/settings.js'
+import { settle, paintDrift } from './drift.js'
+import { tuning, buildup } from './snowroll/settings.js'
 // Read the upper silhouette of the actual name at one sample per CSS pixel.
 // The accumulated layer belongs to the heading, so it scrolls under the header.
 export function letterSnow() {
@@ -58,16 +59,17 @@ export function letterSnow() {
     }
     for (let i = 1; i < width - 1; i++) {
       const slope = Math.abs(roof[i + 1] - roof[i - 1]) / 2
-      if (slope <= 1.5)
+      if (Number.isFinite(roof[i]) && slope <= 1.5)
         capacity[i] =
           (Math.min(11, height * 0.09) *
-            (0.86 + 0.12 * Math.sin(i * 0.26) + 0.08 * Math.random())) /
+            (0.84 + 0.15 * Math.sin(i * 0.21) + 0.06 * Math.sin(i * 0.47))) /
           (1 + slope)
     }
     canvas.width = width * 2
-    canvas.height = height * 2
+    canvas.height = (height + 100) * 2
     canvas.style.width = width + 'px'
-    canvas.style.height = height + 'px'
+    canvas.style.height = height + 100 + 'px'
+    canvas.style.top = '-100px'
     c.scale(2, 2)
     changed = dirty = false
   }
@@ -98,19 +100,30 @@ export function letterSnow() {
     const rect = heading.getBoundingClientRect()
     x = rect.left
     y = rect.top
-    headerBottom=document.querySelector(".site-header")?.getBoundingClientRect().bottom||0
+    headerBottom =
+      document.querySelector('.site-header')?.getBoundingClientRect().bottom ||
+      0
   }
-  function cap(i){
-    return Math.min(capacity[i]*tuning.height/100,Math.max(0,y+roof[i]-headerBottom))
+  function cap(i) {
+    return Math.min(
+      (capacity[i] * tuning.height) / 100,
+      Math.max(0, y + roof[i] - headerBottom),
+    )
   }
-  let headerBottom=0
-  function limit(){
-    if(!pack)return
-    for(let i=0;i<width;i++)pack[i]=Math.min(pack[i],cap(i))
-    changed=true
+  let headerBottom = 0
+  function limit() {
+    if (!pack) return
+    for (let i = 0; i < width; i++) pack[i] = Math.min(pack[i], cap(i))
+    changed = true
   }
   function land(f, oldY) {
-    if (!roof || f.level === 3 || f.vy <= 0 || f.y < y || oldY > y + height)
+    if (
+      !roof ||
+      f.level === 3 ||
+      f.vy <= 0 ||
+      f.y < y - 100 ||
+      oldY > y + height
+    )
       return false
     const k = Math.floor(f.x - x)
     if (!Number.isFinite(roof[k])) return false
@@ -126,7 +139,11 @@ export function letterSnow() {
       if (Math.abs(roof[i] - roof[k]) > 3) continue
       pack[i] = Math.min(
         cap(i),
-        pack[i] + buildup()/(tuning.flakes/100||1) * (0.36 + 0.24 * f.level) * (1 - Math.abs(i - k) / 5),
+        pack[i] +
+          (f.mass ??
+            (buildup() / (tuning.flakes / 100 || 1)) *
+              (0.66 + 0.26 * f.level)) *
+            (1 - Math.abs(i - k) / 5),
       )
     }
     changed = true
@@ -162,29 +179,37 @@ export function letterSnow() {
       if (distance >= reach) continue
       const removed = pack[i] * Math.min(1, 2 * (1 - distance / reach))
       pack[i] -= removed
-      if (Math.random() < removed * 0.14) emit(px, py)
+      if (Math.random() < removed * 0.14) emit(px, py, removed)
       changed = true
     }
   }
-  function paint() {
-    if (!changed) return
+  let settling = false,
+    lastTheme
+  function paint(dt = 0) {
+    if (!pack) return
+    const theme = document.documentElement.dataset.theme
+    if (!changed && !settling && theme === lastTheme) return
+    lastTheme = theme
+    settling = settle(roof, pack, dt)
     changed = false
-    c.clearRect(0, 0, width, height)
-    for (let i = 1; i < width - 1; i++) {
-      if (!pack[i]) continue
-      const depth = (pack[i - 1] + 2 * pack[i] + pack[i + 1]) * 0.25
-      const top = roof[i] - depth
-      c.fillStyle = '#c1d6e9'
-      c.fillRect(i, top, 1, depth + 1)
-      c.fillStyle = '#f5fcff'
-      c.fillRect(i, top - 0.35, 1, depth * 0.78 + 0.65)
-    }
+    c.clearRect(0, 0, width, height + 100)
+    paintDrift(c, roof, pack, 0, 100, theme === 'light')
   }
   return {
     limit,
-    snapshot:()=>pack?.slice(),
-    restore(value){if(value&&value.length===pack?.length){pack=value;changed=true}},
-    fill(){if(pack){for(let i=0;i<width;i++)pack[i]=cap(i);changed=true}},
+    snapshot: () => pack?.slice(),
+    restore(value) {
+      if (value && value.length === pack?.length) {
+        pack = value
+        changed = true
+      }
+    },
+    fill() {
+      if (pack) {
+        for (let i = 0; i < width; i++) pack[i] = cap(i)
+        changed = true
+      }
+    },
     locate,
     ledge,
     brush,
