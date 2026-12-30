@@ -1,0 +1,31 @@
+@media (max-width: 520px), (max-height: 600px) {
+  .weather-toggle {
+    width: 40px;
+    height: 40px;
+    padding: 0 !important;
+    font-size: 0 !important;
+    left: max(9px, env(safe-area-inset-left)) !important;
+    bottom: max(16px, env(safe-area-inset-bottom)) !important;
+  }
+  .weather-toggle::before {
+    display: inline-block;
+    content: '';
+    width: 5px;
+    height: 13px;
+    border-inline: 3px solid currentColor;
+    box-sizing: content-box;
+  }
+  .weather-toggle[data-playing='false']::before {
+    width: 0;
+    height: 0;
+    margin-left: 3px;
+    border: 7px solid transparent;
+    border-right: 0;
+    border-left: 11px solid currentColor;
+  }
+}
+@media (min-width: 560px) and (max-height: 600px) {
+  html[data-snow] #home .hero-bottom {
+    padding-left: 42px;
+  }
+}

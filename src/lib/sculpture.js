@@ -429,6 +429,11 @@ export function mountSculpture(canvas) {
     gl.uniform1f(twist,roll);
     gl.uniform2f(angle,spin*progress+bank,tilt*progress-.4*bank);
     gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,770,64);
+    // Optional weather previews use the same pose without reading GPU pixels.
+    if (canvas.hasAttribute("data-weather")) canvas.weatherPose = {clock, mix, progress, roll, scaleX, scaleY,
+      spin: spin*progress+bank, tilt: tilt*progress-.4*bank,
+      focusX, focusY, attraction: attraction*progress,
+      sweepX: stretchX*progress, sweepY: stretchY*progress};
     if (!isIntroDone() && progress >= .36) markIntroDone();
     if (current && progress > .35) {
       const light = document.documentElement.classList.contains('light-theme');

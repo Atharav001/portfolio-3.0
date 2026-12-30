@@ -1,0 +1,57 @@
+html[data-snow] #home {
+  isolation: isolate;
+  background:
+    radial-gradient(ellipse at 78% 10%, #192539, transparent 62%),
+    linear-gradient(#0a0e16, #101829 65%, #0c1018);
+}
+html[data-snow].light-theme #home {
+  background:
+    radial-gradient(ellipse at 75% 8%, #f3f7fb, transparent 60%),
+    linear-gradient(#b4cadb, #96b2cb 67%, #d4e4ef);
+}
+html[data-snow] .site-header:not(.is-scrolled)::before {
+  background: color-mix(in srgb, var(--bg-primary) 64%, transparent);
+  backdrop-filter: blur(3px);
+}
+html[data-snow] #home .hero-intro p,
+html[data-snow] #home .hero-meta {
+  color: #d1dfed;
+}
+html[data-snow].light-theme #home .hero-intro p,
+html[data-snow].light-theme #home .hero-meta {
+  color: #253955;
+}
+html[data-snow] #home .hero-meta::highlight(cursor-ink),
+html[data-snow] #home .hero-meta span::highlight(cursor-ink) {
+  background: transparent;
+}
+html[data-snow] #home .hero-meta {
+  text-shadow: 0 1px 6px var(--bg-primary);
+}
+html[data-snow] #home .hero-intro::before {
+  content: none;
+}
+/* Keep Pause reachable even while Snowroll is capturing a ball drag. */
+.weather-toggle {
+  z-index: 2147483001 !important;
+}
+html:not([data-snow]) :is(.snow-settings,.weather-toggle[data-effect="snow"]) {
+  display:none !important;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  html[data-snow] #home.hero {
+    padding-bottom: max(72px, calc(env(safe-area-inset-bottom) + 52px));
+    grid-template-rows: auto minmax(140px, 1fr) auto;
+  }
+}
+.snow-touch-strip { display:none }
+@media (any-pointer: coarse) {
+  html[data-snow] .snow-touch-strip {
+    display:block;
+    position:absolute;
+    bottom:0;
+    inset-inline:0;
+    z-index:6;
+    touch-action:none;
+  }
+}
