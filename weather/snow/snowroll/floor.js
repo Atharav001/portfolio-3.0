@@ -140,9 +140,33 @@ export const floorContact={};
     return clearZone;
   }
 
+  // Only a stroke beginning in the hero snow may capture a touch.
+  // The rest of the page keeps native scrolling and link behavior.
+  const strip = document.createElement("div");
+  strip.className = "snow-touch-strip";
+  strip.setAttribute("aria-hidden","true");
+  let touchId = null;
+  strip.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.pointerType !== "touch" || !depth()) return;
+    touchId = event.pointerId;
+    travel = sweepSpeed = 0;
+    lastPointer = {x:event.clientX,y:event.clientY,time:event.timeStamp};
+    grab(event);
+  });
+  function endTouch(event){
+    if(event.pointerId !== touchId)return;
+    touchId=null;
+    lastPointer=null;
+    travel=0;
+    if(top)top.style.pointerEvents="none";
+  }
+  window.addEventListener("pointerup",endTouch,true);
+  window.addEventListener("pointercancel",endTouch,true);
   function place() {
     const host = tuning?.enabled ? claudeCanvas() : null;
     if (!host) {
+      strip.remove();
+      touchId=null;
       if (canvas?.isConnected) canvas.remove();
       if (top?.isConnected) top.remove();
       balls = [];
@@ -169,6 +193,8 @@ export const floorContact={};
       top.addEventListener("pointerup", (event) => safely(() => release(event)));
       top.addEventListener("pointercancel", (event) => safely(() => release(event)));
     }
+    if (!strip.isConnected) document.getElementById("home")?.append(strip);
+    strip.style.height = Math.min(52,depth())+"px";
     if (canvas.previousElementSibling !== host) host.after(canvas);
     if (!top.isConnected) document.documentElement.append(top);
     fit();
@@ -988,7 +1014,7 @@ export const floorContact={};
   addEventListener(
     "pointermove",
     (event) => {
-      if (!canvas?.isConnected || event.pointerType === "touch" || (!held && event.target.closest?.(".snow-settings"))) return;
+      if (!canvas?.isConnected || (event.pointerType === "touch" && event.pointerId !== touchId) || (!held && event.target.closest?.(".snow-settings"))) return;
       const r = canvas.getBoundingClientRect();
       const x = event.clientX - r.left;
       const y = event.clientY - r.top;
@@ -1000,7 +1026,7 @@ export const floorContact={};
           const prev = lastPointer;
           const before = balls.length;
           if (!pointer(x, y, event.timeStamp) && prev && balls.length === before) plough(prev.x, x, y);
-          if((event.buttons&1) && balls.length>before && event.button!==2){
+          if(((event.buttons&1)||event.pointerId===touchId) && balls.length>before && event.button!==2){
             const b=balls.at(-1)
             const pos=centre(b)
             Object.assign(b,{held:true,air:false,y:pos.y,grip:{x:x-pos.x,y:y-pos.y},moved:event.timeStamp})

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { motion, AnimatePresence, useScroll, useSpring } from 'framer-motion';
-import { Moon, Sun, ArrowUpRight } from 'lucide-react';
+import { Moon, Sun, Snowflake, ArrowUpRight } from 'lucide-react';
 import { useModalFocus } from '../hooks/useModalFocus';
 import { useIntroDone } from '../lib/intro';
 import './Navbar.css';
@@ -44,6 +44,16 @@ const scrollToId = (id) => {
   }
 };
 
+const snowPreview = typeof window !== 'undefined' && window.location.pathname.startsWith('/weather/snow');
+const rainPreview = typeof window !== 'undefined' && window.location.pathname.startsWith('/weather/rain');
+
+function initialSnow() {
+  if (typeof window === 'undefined' || rainPreview) return false;
+  if (snowPreview) return true;
+  try { return localStorage.getItem('portfolio.snow') === 'on'; }
+  catch { return false; }
+}
+
 const Navbar = ({ onThemeChange }) => {
   const ready = useIntroDone();
   const [active, setActive] = useState(null);
@@ -51,6 +61,31 @@ const Navbar = ({ onThemeChange }) => {
   const [hidden, setHidden] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [theme, setTheme] = useState(() => (typeof document !== 'undefined' ? document.documentElement.dataset.theme || 'dark' : 'dark'));
+  const [snow, setSnow] = useState(initialSnow);
+  useEffect(() => {
+    let cancelled = false;
+    const root = document.documentElement;
+    root.toggleAttribute('data-snow', snow);
+    window.dispatchEvent(new Event('portfolio-snow'));
+    if (snow) {
+      import('../../weather/snow/snow.js').catch((error) => {
+        if (!cancelled) {
+          console.error('Snowfall could not load', error);
+          setSnow(false);
+        }
+      });
+    }
+    return () => { cancelled = true; };
+  }, [snow]);
+
+  function toggleSnow() {
+    if (!snowPreview) {
+      try { localStorage.setItem('portfolio.snow', snow ? 'off' : 'on'); }
+      catch { /* The control works even without browser storage. */ }
+    }
+    setSnow(!snow);
+  }
+
   const menuRef = useRef(null);
   const switchingRef = useRef(false);
   const { scrollYProgress } = useScroll();
@@ -192,6 +227,13 @@ const Navbar = ({ onThemeChange }) => {
         </nav>
 
         <div className="site-actions">
+          {!rainPreview && (
+            <button type="button" className="theme-switch snow-switch"
+              aria-label="Snowfall" aria-pressed={snow} onClick={toggleSnow}
+              title={snow ? 'Turn off snowfall' : 'Turn on snowfall'}>
+              <Snowflake size={17} aria-hidden="true" />
+            </button>
+          )}
           <button
             type="button"
             className="theme-switch"

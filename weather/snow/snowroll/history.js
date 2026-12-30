@@ -17,7 +17,7 @@ export function historyFor(parts){
  }
  document.addEventListener('input',()=>{touched=false})
  document.addEventListener('keydown',e=>{
-   if(!touched||!tuning.undo||e.altKey||!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=='z'||e.composedPath()[0].closest?.('input,textarea,[contenteditable]'))return
+   if(!document.documentElement.hasAttribute("data-snow")||!touched||!tuning.undo||e.altKey||!(e.metaKey||e.ctrlKey)||e.key.toLowerCase()!=='z'||e.composedPath()[0].closest?.('input,textarea,[contenteditable]'))return
    const from=e.shiftKey?future:past,to=e.shiftKey?past:future
    if(!from.length)return
    e.preventDefault()

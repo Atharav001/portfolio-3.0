@@ -1,3 +1,4 @@
+import './snow.css'
 import { advanceClump } from './drift.js'
 import { powder } from './dust.js'
 import { panel } from './snowroll/panel.js'

@@ -217,3 +217,23 @@
 
 /* keep the assistant button out of the open menu */
 html:has(.site-menu) .chat-launcher { opacity: 0; pointer-events: none; }
+
+.snow-switch[aria-pressed="true"] {
+  color: #bde4ff;
+  border-color: #9cd4ff77;
+  background: #75bdff22;
+}
+.light-theme .snow-switch[aria-pressed="true"] {
+  color: #14567d;
+  background: #cceaff;
+  border-color: #76aece;
+}
+@media (max-width: 430px) {
+  .site-header-inner { gap: .4rem; }
+  .site-actions { gap: .3rem; }
+}
+@media (max-width: 360px) {
+  .site-header-inner { padding-inline: .65rem; }
+  .site-brand { font-size: .79rem; }
+  .site-actions .theme-switch { width: 34px; height: 34px; }
+}

@@ -1,12 +1,12 @@
 # Weather previews
 
-Check out the review/weather branch of Atharav001/portfolio-3.0. Run npm ci and npm run dev from the portfolio root. Open /weather/snow/ or /weather/rain/ on the local server. The root homepage stays unchanged.
+Check out the review/weather branch of Atharav001/portfolio-3.0. Run npm ci and npm run dev from the portfolio root. Open /weather/snow/ or /weather/rain/ on the local server. On the homepage, use the snowflake beside the theme switch to enable Snowfall. The choice persists locally.
 
 ## Snowfall
 
 The foreground and background flakes pass on opposite sides of the navigation bar. Swipe the pointer through the air to push flakes aside or along the name to brush settled snow off the lettering. The header never collects snow.
 
-Open ❄ beside Pause snow to adjust the 14 settings. Ground snow starts off, as in the original. Set ground snow to 80 px and click Fill now to try rolling immediately. Use Ctrl or Command + Z to undo and add Shift to redo. Settings stay in this browser.
+Open ❄ beside Pause snow to adjust the 14 settings. Ground snow starts at 60 px and falling snow at 60%. Roll along the bottom left or right, away from the protected text in the center. Use Ctrl or Command + Z to undo and add Shift to redo. Settings stay in this browser.
 
 The complete MIT-licensed upstream source at [17ecb0a](https://github.com/Soheab/claude-snowroll/tree/17ecb0a3dff375e235e1bfdc6d6684e1ee21dd9e) is in src/vendor/claude-snowroll. The preview uses its popup markup, styles and translations. The browser extension depends on Claude's own page and storage APIs. The portfolio supplies its own surfaces, snowfall and history and saves settings locally.
 

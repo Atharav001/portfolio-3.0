@@ -153,7 +153,7 @@ export function stage(name, create) {
   }
 
   function move(e) {
-    if (!enabled || !e.isPrimary) return
+    if (!enabled || !inView || !e.isPrimary) return
     pointer.x = e.clientX - state.left
     pointer.y = e.clientY - state.top
     effect.move?.(e)
@@ -170,6 +170,7 @@ export function stage(name, create) {
   addEventListener('pointerdown', (e) => {
     if (
       !enabled ||
+      !inView ||
       !e.isPrimary ||
       e.button ||
       e.target.closest('button:not(.sculpture button),a,input,textarea')
@@ -224,9 +225,14 @@ export function stage(name, create) {
   toggle.style.cssText =
     'position:fixed;left:14px;bottom:14px;z-index:9999;border:1px solid #ffffff40;border-radius:24px;background:#12131ce6;color:white;font:12px system-ui;padding:7px 13px;cursor:pointer'
   toggle.className = 'weather-toggle'
+  toggle.dataset.effect = name
   if (rain) toggle.style.position = 'absolute'
   host.append(toggle)
-  let inView = true
+  let inView = rain || document.documentElement.hasAttribute('data-snow')
+  if (!rain) window.addEventListener('portfolio-snow', () => {
+    inView = document.documentElement.hasAttribute('data-snow')
+    sync()
+  })
   function sync() {
     toggle.textContent = (enabled ? 'Pause ' : 'Start ') + name
     toggle.setAttribute('aria-label', toggle.textContent)
